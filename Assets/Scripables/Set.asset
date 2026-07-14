@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09c0a4e42a010664982dae9f427f9f93, type: 3}
+  m_Name: Set
+  m_EditorClassIdentifier: Assembly-CSharp::ObstaclePrefabSet
+  obstacleA: {fileID: 1916798961283188435, guid: 813d18ea7b1ec6c4db0abb782fdbbce0, type: 3}
+  obstacleB: {fileID: 1916798961283188435, guid: dd11e61709558e04a831cf61b2f45e06, type: 3}
+  obstacleUp: {fileID: 1916798961283188435, guid: ed4c54967501af64f831915bed448254, type: 3}
+  obstacleDown: {fileID: 1916798961283188435, guid: 767549077d290f04ab40297b09d03283, type: 3}
+  obstacleAUp: {fileID: 0}
+  obstacleADown: {fileID: 0}
+  obstacleBUp: {fileID: 0}
+  obstacleBDown: {fileID: 0}

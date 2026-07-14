@@ -1,0 +1,238 @@
+{
+    "source": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Assets\\Music\\qm.mp3",
+    "difficulty": "easy",
+    "tempo": 144.23077392578126,
+    "duration": 40.97050094604492,
+    "events": [
+        {
+            "time": 1.3869999647140504,
+            "type": "B",
+            "intensity": 1.0,
+            "travelTime": 0.0
+        },
+        {
+            "time": 2.138000011444092,
+            "type": "B",
+            "intensity": 0.09399999678134918,
+            "travelTime": 0.0
+        },
+        {
+            "time": 2.687999963760376,
+            "type": "A",
+            "intensity": 0.05700000002980232,
+            "travelTime": 0.0
+        },
+        {
+            "time": 3.5409998893737795,
+            "type": "B",
+            "intensity": 0.02199999988079071,
+            "travelTime": 0.0
+        },
+        {
+            "time": 5.02400016784668,
+            "type": "B",
+            "intensity": 0.18700000643730164,
+            "travelTime": 0.0
+        },
+        {
+            "time": 5.684999942779541,
+            "type": "B",
+            "intensity": 0.17100000381469727,
+            "travelTime": 0.0
+        },
+        {
+            "time": 6.432000160217285,
+            "type": "A",
+            "intensity": 0.15000000596046449,
+            "travelTime": 0.0
+        },
+        {
+            "time": 7.263999938964844,
+            "type": "B",
+            "intensity": 0.03700000047683716,
+            "travelTime": 0.0
+        },
+        {
+            "time": 8.095999717712403,
+            "type": "B",
+            "intensity": 0.039000000804662707,
+            "travelTime": 0.0
+        },
+        {
+            "time": 9.364999771118164,
+            "type": "A",
+            "intensity": 0.07999999821186066,
+            "travelTime": 0.0
+        },
+        {
+            "time": 10.581000328063965,
+            "type": "B",
+            "intensity": 0.06800000369548798,
+            "travelTime": 0.0
+        },
+        {
+            "time": 11.413000106811524,
+            "type": "B",
+            "intensity": 0.17499999701976777,
+            "travelTime": 0.0
+        },
+        {
+            "time": 12.255999565124512,
+            "type": "B",
+            "intensity": 0.16699999570846559,
+            "travelTime": 0.0
+        },
+        {
+            "time": 13.269000053405762,
+            "type": "A",
+            "intensity": 0.024000000208616258,
+            "travelTime": 0.0
+        },
+        {
+            "time": 14.293000221252442,
+            "type": "A",
+            "intensity": 0.024000000208616258,
+            "travelTime": 0.0
+        },
+        {
+            "time": 15.531000137329102,
+            "type": "B",
+            "intensity": 0.03200000151991844,
+            "travelTime": 0.0
+        },
+        {
+            "time": 16.267000198364259,
+            "type": "B",
+            "intensity": 0.029999999329447748,
+            "travelTime": 0.0
+        },
+        {
+            "time": 17.204999923706056,
+            "type": "A",
+            "intensity": 0.1850000023841858,
+            "travelTime": 0.0
+        },
+        {
+            "time": 18.836999893188478,
+            "type": "B",
+            "intensity": 0.014999999664723874,
+            "travelTime": 0.0
+        },
+        {
+            "time": 19.711999893188478,
+            "type": "B",
+            "intensity": 0.11299999803304672,
+            "travelTime": 0.0
+        },
+        {
+            "time": 20.523000717163087,
+            "type": "A",
+            "intensity": 0.07900000363588333,
+            "travelTime": 0.0
+        },
+        {
+            "time": 21.364999771118165,
+            "type": "A",
+            "intensity": 0.16099999845027924,
+            "travelTime": 0.0
+        },
+        {
+            "time": 22.60300064086914,
+            "type": "B",
+            "intensity": 0.07999999821186066,
+            "travelTime": 0.0
+        },
+        {
+            "time": 23.434999465942384,
+            "type": "B",
+            "intensity": 0.0949999988079071,
+            "travelTime": 0.0
+        },
+        {
+            "time": 24.628999710083009,
+            "type": "A",
+            "intensity": 0.03400000184774399,
+            "travelTime": 0.0
+        },
+        {
+            "time": 25.503999710083009,
+            "type": "B",
+            "intensity": 0.10300000011920929,
+            "travelTime": 0.0
+        },
+        {
+            "time": 26.325000762939454,
+            "type": "A",
+            "intensity": 0.07800000160932541,
+            "travelTime": 0.0
+        },
+        {
+            "time": 27.93600082397461,
+            "type": "A",
+            "intensity": 0.02500000037252903,
+            "travelTime": 0.0
+        },
+        {
+            "time": 28.81100082397461,
+            "type": "A",
+            "intensity": 0.07999999821186066,
+            "travelTime": 0.0
+        },
+        {
+            "time": 30.452999114990236,
+            "type": "B",
+            "intensity": 0.026000000536441804,
+            "travelTime": 0.0
+        },
+        {
+            "time": 31.28499984741211,
+            "type": "B",
+            "intensity": 0.08500000089406967,
+            "travelTime": 0.0
+        },
+        {
+            "time": 32.106998443603519,
+            "type": "B",
+            "intensity": 0.03200000151991844,
+            "travelTime": 0.0
+        },
+        {
+            "time": 32.93899917602539,
+            "type": "A",
+            "intensity": 0.03500000014901161,
+            "travelTime": 0.0
+        },
+        {
+            "time": 33.78099822998047,
+            "type": "A",
+            "intensity": 0.1379999965429306,
+            "travelTime": 0.0
+        },
+        {
+            "time": 35.01900100708008,
+            "type": "B",
+            "intensity": 0.06599999964237213,
+            "travelTime": 0.0
+        }
+    ],
+    "sections": [
+        {
+            "start": 4.829999923706055,
+            "end": 12.829999923706055,
+            "type": "chorus",
+            "energy": 0.7910000085830689
+        },
+        {
+            "start": 1.2100000381469727,
+            "end": 4.090000152587891,
+            "type": "calm",
+            "energy": 0.7760000228881836
+        },
+        {
+            "start": 15.229999542236329,
+            "end": 23.799999237060548,
+            "type": "chaotic",
+            "energy": 0.968999981880188
+        }
+    ]
+}

@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ce3683ea39effb84e8905fe5cc5810c6, type: 3}
+  m_Name: SfxSet
+  m_EditorClassIdentifier: Assembly-CSharp::ObstacleSfxSet
+  hitA: {fileID: 0}
+  hitB: {fileID: 0}
+  hitUp: {fileID: 0}
+  hitDown: {fileID: 0}
+  hitAUp: {fileID: 0}
+  hitADown: {fileID: 0}
+  hitBUp: {fileID: 0}
+  hitBDown: {fileID: 0}
