@@ -16,7 +16,8 @@ MonoBehaviour:
   obstacleB: {fileID: 1916798961283188435, guid: dd11e61709558e04a831cf61b2f45e06, type: 3}
   obstacleUp: {fileID: 1916798961283188435, guid: ed4c54967501af64f831915bed448254, type: 3}
   obstacleDown: {fileID: 1916798961283188435, guid: 767549077d290f04ab40297b09d03283, type: 3}
-  obstacleAUp: {fileID: 0}
-  obstacleADown: {fileID: 0}
-  obstacleBUp: {fileID: 0}
-  obstacleBDown: {fileID: 0}
+  obstacleAB: {fileID: 1916798961283188435, guid: f881f05e21a27bd4c8700fca3d829544, type: 3}
+  obstacleAUp: {fileID: 1916798961283188435, guid: c0688f66e6b7c7e4e9c22901aa091b40, type: 3}
+  obstacleADown: {fileID: 1916798961283188435, guid: 638dde6c731477c428504bb68071b76c, type: 3}
+  obstacleBUp: {fileID: 1916798961283188435, guid: 43bcb9fdfdf9a7b49847aada29ff33ca, type: 3}
+  obstacleBDown: {fileID: 1916798961283188435, guid: 6375b43b3ab8df74d90b54d237cb7e75, type: 3}

@@ -1,0 +1,14 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="result-screen" class="screen result-screen">
+        <ui:Label name="result-title" text="CLEAR!" class="mega-title" />
+        <ui:VisualElement name="result-character" class="character character-left" />
+        <ui:VisualElement class="score-block">
+            <ui:Label name="base-score" text="BASE POINTS 0" class="score-line" />
+            <ui:Label name="bonus-score" text="+ FORM BONUS 0" class="score-line bonus" />
+            <ui:VisualElement class="score-rule" />
+            <ui:Label name="final-score" text="TOTAL 0" class="score-total" />
+        </ui:VisualElement>
+        <ui:Label name="result-dialogue" text="That's a clear!" class="dialogue-box" />
+        <ui:Label name="result-prompt" text="CONTINUE" class="prompt result-prompt" />
+    </ui:VisualElement>
+</ui:UXML>

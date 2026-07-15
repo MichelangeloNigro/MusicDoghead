@@ -7,6 +7,7 @@ public class ObstaclePrefabSet : ScriptableObject
     public GameObject obstacleB;
     public GameObject obstacleUp;
     public GameObject obstacleDown;
+    public GameObject obstacleAB;
 
     public GameObject obstacleAUp;
     public GameObject obstacleADown;
@@ -28,6 +29,9 @@ public class ObstaclePrefabSet : ScriptableObject
 
             case "DOWN":
                 return obstacleDown;
+
+            case "A_B":
+                return obstacleAB;
 
             case "A_UP":
                 return obstacleAUp;

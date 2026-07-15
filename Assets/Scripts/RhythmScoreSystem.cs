@@ -1,6 +1,7 @@
+using System.Collections.Generic;
 using System;
 using UnityEngine;
-using System.Collections.Generic;
+
 public enum RhythmJudgement
 {
     Perfect,
@@ -11,10 +12,10 @@ public enum RhythmJudgement
 
 public enum RhythmFinalForm
 {
-    Crown,
-    Normal,
-    Small,
-    Broken
+    Worm,
+    Frog,
+    Rabbit,
+    Queen
 }
 
 public class RhythmScoreSystem : MonoBehaviour
@@ -51,6 +52,12 @@ public class RhythmScoreSystem : MonoBehaviour
     public float freestyleMultiplierPerCharge = 0.06f;
     public float maxFreestyleMultiplierBonus = 0.30f;
 
+    [Header("Queen Life Score Multiplier")]
+    [Tooltip("Extra filled life rings collected while already in Queen form. This score multiplier does not affect coupon growth.")]
+    [Min(0)] public int queenLifeMultiplierCharges;
+    [Min(0)] public int maxQueenLifeScoreMultiplierCharges = 20;
+    [Min(0f)] public float queenLifeMultiplierPerCharge = 0.08f;
+
     [Header("Song Section Multiplier")]
     public float calmSectionMultiplier = 0.95f;
     public float normalSectionMultiplier = 1.00f;
@@ -64,14 +71,28 @@ public class RhythmScoreSystem : MonoBehaviour
     public int maxCouponValue = 14;
     public float maxCouponMultiplierBonus = 2.00f;
     [Header("Coupon Growth Meter")]
-    public float couponGrowthCharge = 0f;
-    public float couponGrowthBaseThreshold = 0.65f;
-    public float couponGrowthThresholdPerPower = 0.010f;
+    public float[] couponGrowthCharges = new float[7];
+    public float[] lastCouponGrowthContributions = new float[7];
+    public float couponGrowthBaseThreshold = 1.25f;
+    [Min(1f)] public float couponThresholdGrowthPerLevel = 1.28f;
+    [Range(0f, 1f)] public float couponInfluenceFalloff = 0.65f;
+    [Range(0f, 1f)] public float minimumCouponInfluence = 0.18f;
+    public float perfectCouponGrowthBase = 0.12f;
+    public float goodCouponGrowthBase = 0.04f;
+    public float perfectMultiplierGrowth = 0.55f;
+    public float goodMultiplierGrowth = 0.25f;
+    [Range(1, 2)] public int maxCouponUpgradesPerHit = 2;
 
-    public float perfectCouponGrowthWeight = 1.45f;
-    public float goodCouponGrowthWeight = 0.65f;
-
-    public int maxCouponDeltaPerHit = 2;
+    [Header("Preferred Coupon Slots")]
+    [Range(0, 6)] public int preferredCouponA = 0;
+    [Range(0, 6)] public int preferredCouponB = 4;
+    [Range(0, 6)] public int preferredCouponUp = 2;
+    [Range(0, 6)] public int preferredCouponDown = 5;
+    [Range(0, 6)] public int preferredCouponAB = 2;
+    [Range(0, 6)] public int preferredCouponAUp = 1;
+    [Range(0, 6)] public int preferredCouponADown = 3;
+    [Range(0, 6)] public int preferredCouponBUp = 5;
+    [Range(0, 6)] public int preferredCouponBDown = 6;
 
     [Header("Failure Penalties")]
     public int badScorePenalty = 75;
@@ -82,8 +103,6 @@ public class RhythmScoreSystem : MonoBehaviour
     public float missCouponRemainingPercent = 0.15f;
 
     public float badCouponChargeLoss = 1.25f;
-    public float missCouponChargeLoss = 999f;
-
     [Header("Music Energy / Flow")]
     [Range(0f, 1f)]
     public float musicEnergy = 0f;
@@ -99,7 +118,6 @@ public class RhythmScoreSystem : MonoBehaviour
     public int freestyleCharge;
 
     [Header("Coupons")]
-    public int couponSlotCount = 7;
     public int[] couponShapes = new int[7];
 
     [Header("Runtime Score")]
@@ -111,6 +129,15 @@ public class RhythmScoreSystem : MonoBehaviour
     public event Action OnScoreChanged;
     public event Action<int[]> OnCouponsChanged;
     public event Action<string, RhythmJudgement, int[]> OnCouponReaction;
+    public event Action<RhythmJudgement, string> OnJudgementResolved;
+    public event Action<int, float> OnQueenLifeScoreMultiplierChanged;
+
+    // Backwards-compatible event name for older UI/components.
+    public event Action<int, float> OnQueenLifeMultiplierChanged;
+
+    public float FormCouponGrowthMultiplier { get; private set; } = 1f;
+    public float QueenLifeScoreMultiplier => GetQueenLifeScoreMultiplier();
+    public float QueenLifeMultiplier => QueenLifeScoreMultiplier;
 
     private void Awake()
     {
@@ -127,12 +154,16 @@ public class RhythmScoreSystem : MonoBehaviour
         clearStreak = 0;
         highestStreak = 0;
         freestyleCharge = 0;
+        queenLifeMultiplierCharges = 0;
         musicEnergy = 0f;
-        couponGrowthCharge = 0f;
+        couponShapes ??= new int[7];
+        couponGrowthCharges = new float[couponShapes.Length];
+        lastCouponGrowthContributions = new float[couponShapes.Length];
 
         for (int i = 0; i < couponShapes.Length; i++)
             couponShapes[i] = 0;
 
+        NotifyQueenLifeChanged();
         NotifyChanged();
     }
     private float GetTimingMultiplier(
@@ -211,6 +242,7 @@ public class RhythmScoreSystem : MonoBehaviour
         }
 
         NotifyChanged();
+        OnJudgementResolved?.Invoke(judgement, obstacleType);
     }
 
     public void RegisterFreestyleInput()
@@ -219,6 +251,16 @@ public class RhythmScoreSystem : MonoBehaviour
         musicEnergy = Mathf.Clamp01(musicEnergy + freestyleEnergyGain);
 
         NotifyChanged();
+    }
+
+    public void RegisterWrongInput()
+    {
+        clearStreak = 0;
+        freestyleCharge = 0;
+        EnsureCouponGrowthCharges();
+        Array.Clear(lastCouponGrowthContributions, 0, lastCouponGrowthContributions.Length);
+        NotifyChanged();
+        OnJudgementResolved?.Invoke(RhythmJudgement.Bad, string.Empty);
     }
 
     private void RegisterSuccess(
@@ -233,6 +275,7 @@ public class RhythmScoreSystem : MonoBehaviour
         int scoreBefore = hiddenScore;
         int streakBefore = clearStreak;
         int freestyleBefore = freestyleCharge;
+        int queenLifeChargesBefore = queenLifeMultiplierCharges;
         float flowBefore = musicEnergy;
 
         int[] couponsBefore = CopyCoupons();
@@ -252,6 +295,7 @@ public class RhythmScoreSystem : MonoBehaviour
         float comboMultiplier = GetComboMultiplier();
         float freestyleMultiplier = GetFreestyleMultiplier();
         float couponMultiplier = GetCouponMultiplier();
+        float queenLifeMultiplier = GetQueenLifeScoreMultiplier();
 
         float couponGrowthMultiplier =
             timingMultiplier *
@@ -261,7 +305,8 @@ public class RhythmScoreSystem : MonoBehaviour
 
         float totalMultiplier =
             couponGrowthMultiplier *
-            couponMultiplier;
+            couponMultiplier *
+            queenLifeMultiplier;
 
         int rawGain = judgementBaseScore;
         int multipliedGain = Mathf.Max(1, Mathf.RoundToInt(rawGain * totalMultiplier));
@@ -270,23 +315,15 @@ public class RhythmScoreSystem : MonoBehaviour
 
         int scoreAfterRawGain = hiddenScore;
 
-        float couponGrowthChargeBefore = couponGrowthCharge;
-        float couponGrowthThreshold = GetCouponGrowthThreshold();
-
-        int couponDelta = CalculateCouponDelta(
-     judgement,
-     couponGrowthMultiplier,
-     timingMultiplier
- );
-
-        couponDelta = Mathf.Clamp(
-            couponDelta,
-            0,
-            maxCouponDeltaPerHit
+        int preferredCouponSlot = GetPreferredSlot(obstacleType);
+        float couponGrowthChargeBefore = couponGrowthCharges[preferredCouponSlot];
+        float couponGrowthThreshold = GetCouponUpgradeThreshold(couponShapes[preferredCouponSlot]);
+        int couponDelta = ApplyCouponGrowthProgress(
+            obstacleType,
+            judgement,
+            couponGrowthMultiplier
         );
-
-        float couponGrowthChargeAfter = couponGrowthCharge;
-        ApplyCouponDelta(obstacleType, couponDelta);
+        float couponGrowthChargeAfter = couponGrowthCharges[preferredCouponSlot];
 
         int couponPowerAfter = GetCouponPower();
 
@@ -328,6 +365,9 @@ public class RhythmScoreSystem : MonoBehaviour
             comboMultiplier = comboMultiplier,
             freestyleMultiplier = freestyleMultiplier,
             couponMultiplier = couponMultiplier,
+            queenLifeMultiplier = queenLifeMultiplier,
+            queenLifeChargesBefore = queenLifeChargesBefore,
+            queenLifeChargesAfter = queenLifeMultiplierCharges,
 
             energyMultiplier = totalMultiplier,
             multipliedGain = multipliedGain,
@@ -362,7 +402,7 @@ public class RhythmScoreSystem : MonoBehaviour
 
     private void AddScoreDebugEntry(RhythmScoreDebugEntry entry)
     {
-        if (!enableScoreDebug)
+        if (!RhythmDebugManager.ShouldRecordScoreDebug(enableScoreDebug))
             return;
 
         debugEntries.Add(entry);
@@ -370,7 +410,7 @@ public class RhythmScoreSystem : MonoBehaviour
         while (debugEntries.Count > maxDebugEntries)
             debugEntries.RemoveAt(0);
 
-        if (logScoreDebugToConsole)
+        if (RhythmDebugManager.ShouldLogScoreDebug(logScoreDebugToConsole))
         {
             Debug.Log(
                 $"[Score] {entry.judgement} {entry.eventType} | " +
@@ -381,6 +421,7 @@ public class RhythmScoreSystem : MonoBehaviour
                 $"Timing {entry.timingDifference:0.000}s x{entry.timingMultiplier:0.00} | " +
                 $"freestyle x{entry.freestyleMultiplier:0.00}, " +
                 $"coupon x{entry.couponMultiplier:0.00}, " +
+                $"queen-life x{entry.queenLifeMultiplier:0.00}, " +
                 $"total x{entry.energyMultiplier:0.00} | " +
                 $"Gain +{entry.multipliedGain} | " +
                 $"Coupon delta {entry.couponDelta:+#;-#;0} | " +
@@ -397,6 +438,7 @@ public class RhythmScoreSystem : MonoBehaviour
         int scoreBefore = hiddenScore;
         int streakBefore = clearStreak;
         int freestyleBefore = freestyleCharge;
+        int queenLifeChargesBefore = queenLifeMultiplierCharges;
         float flowBefore = musicEnergy;
 
         int[] couponsBefore = CopyCoupons();
@@ -417,6 +459,7 @@ public class RhythmScoreSystem : MonoBehaviour
         float comboMultiplier = 1f;
         float freestyleMultiplier = 1f;
         float couponMultiplier = GetCouponMultiplier();
+        float queenLifeMultiplier = 1f;
 
         float couponGrowthMultiplier =
             timingMultiplier *
@@ -439,19 +482,14 @@ public class RhythmScoreSystem : MonoBehaviour
 
         int scoreAfterRawGain = hiddenScore;
 
-        float couponGrowthChargeBefore = couponGrowthCharge;
-        float couponGrowthThreshold = GetCouponGrowthThreshold();
-
-        int couponDelta = CalculateCouponDelta(
-            judgement,
-            couponGrowthMultiplier,
-            timingMultiplier
-        );
+        float couponGrowthChargeBefore = GetTotalCouponGrowthCharge();
+        float couponGrowthThreshold = 0f;
+        int couponDelta = ApplyCouponFailure(judgement);
 
         if (couponDelta != 0)
-            ApplyCouponDelta("", couponDelta);
+            ApplyCouponDelta(couponDelta);
 
-        float couponGrowthChargeAfter = couponGrowthCharge;
+        float couponGrowthChargeAfter = GetTotalCouponGrowthCharge();
 
         int couponPowerAfter = GetCouponPower();
 
@@ -489,6 +527,9 @@ public class RhythmScoreSystem : MonoBehaviour
             comboMultiplier = comboMultiplier,
             freestyleMultiplier = freestyleMultiplier,
             couponMultiplier = couponMultiplier,
+            queenLifeMultiplier = queenLifeMultiplier,
+            queenLifeChargesBefore = queenLifeChargesBefore,
+            queenLifeChargesAfter = queenLifeMultiplierCharges,
 
             couponGrowthMultiplier = couponGrowthMultiplier,
             couponGrowthChargeBefore = couponGrowthChargeBefore,
@@ -602,79 +643,113 @@ public class RhythmScoreSystem : MonoBehaviour
 
         return power;
     }
-    private float GetCouponGrowthThreshold()
+    public float GetCouponUpgradeThreshold(int currentLevel)
     {
-        return couponGrowthBaseThreshold +
-               GetCouponPower() * couponGrowthThresholdPerPower;
+        return couponGrowthBaseThreshold * Mathf.Pow(
+            couponThresholdGrowthPerLevel,
+            Mathf.Clamp(currentLevel, 0, maxCouponValue)
+        );
     }
-    private int CalculatePositiveCouponDelta(
-      float couponGrowthMultiplier,
-      float timingMultiplier,
-      float judgementWeight
-  )
+
+    private int ApplyCouponGrowthProgress(
+        string obstacleType,
+        RhythmJudgement judgement,
+        float preCouponMultiplier
+    )
     {
-        float multiplierPower = Mathf.Max(0f, couponGrowthMultiplier - 1f);
-        float timingPower = Mathf.Max(0f, timingMultiplier - 1f);
+        EnsureCouponGrowthCharges();
+        Array.Clear(lastCouponGrowthContributions, 0, lastCouponGrowthContributions.Length);
 
-        float baseHitPower = judgementWeight >= 1f
-            ? 0.35f
-            : 0.12f;
+        bool perfect = judgement == RhythmJudgement.Perfect;
+        float multiplierAboveOne = Mathf.Max(0f, preCouponMultiplier - 1f);
+        float baseGrowth = perfect ? perfectCouponGrowthBase : goodCouponGrowthBase;
+        float multiplierGrowth = perfect ? perfectMultiplierGrowth : goodMultiplierGrowth;
+        float growthPower = (baseGrowth + multiplierAboveOne * multiplierGrowth) *
+                            FormCouponGrowthMultiplier;
+        int preferredSlot = GetPreferredSlot(obstacleType);
+        float preferredMaturity = Mathf.Clamp01(
+            (float)couponShapes[preferredSlot] / maxCouponValue
+        );
+        int upgrades = 0;
 
-        float growthPower =
-            baseHitPower +
-            multiplierPower * judgementWeight +
-            timingPower * 0.65f;
-
-        couponGrowthCharge += growthPower;
-
-        int delta = 0;
-
-        while (couponGrowthCharge >= GetCouponGrowthThreshold() &&
-               delta < maxCouponDeltaPerHit)
+        for (int slot = 0; slot < couponShapes.Length; slot++)
         {
-            couponGrowthCharge -= GetCouponGrowthThreshold();
-            delta++;
+            if (couponShapes[slot] >= maxCouponValue)
+                continue;
+
+            int directDistance = Mathf.Abs(slot - preferredSlot);
+            int wrappedDistance = couponShapes.Length - directDistance;
+            int distance = Mathf.Min(directDistance, wrappedDistance);
+            float influence = GetCouponInfluence(distance, preferredMaturity);
+
+            float contribution = growthPower * influence;
+            lastCouponGrowthContributions[slot] = contribution;
+            couponGrowthCharges[slot] += contribution;
+            float threshold = GetCouponUpgradeThreshold(couponShapes[slot]);
+
+            if (couponGrowthCharges[slot] < threshold ||
+                upgrades >= maxCouponUpgradesPerHit)
+                continue;
+
+            couponGrowthCharges[slot] -= threshold;
+            couponShapes[slot]++;
+            upgrades++;
         }
 
-        return Mathf.Clamp(delta, 0, maxCouponDeltaPerHit);
+        return upgrades;
     }
-    private int CalculateCouponDelta(
-    RhythmJudgement judgement,
-    float couponGrowthMultiplier,
-    float timingMultiplier
-)
+
+    private float GetCouponInfluence(int distance, float preferredMaturity)
     {
-        switch (judgement)
+        if (distance == 0)
         {
-            case RhythmJudgement.Perfect:
-                return CalculatePositiveCouponDelta(
-                    couponGrowthMultiplier,
-                    timingMultiplier,
-                    perfectCouponGrowthWeight
-                );
-
-            case RhythmJudgement.Good:
-                return CalculatePositiveCouponDelta(
-                    couponGrowthMultiplier,
-                    timingMultiplier,
-                    goodCouponGrowthWeight
-                );
-
-            case RhythmJudgement.Bad:
-                couponGrowthCharge = Mathf.Max(
-                    0f,
-                    couponGrowthCharge - badCouponChargeLoss
-                );
-
-                return -badCouponDecay;
-
-            case RhythmJudgement.Miss:
-                couponGrowthCharge = 0f;
-                return -GetMissCouponDecayAmount();
-
-            default:
-                return 0;
+            // Mature preferred coupons yield more of their growth to their neighbors.
+            return Mathf.Lerp(1f, minimumCouponInfluence, preferredMaturity);
         }
+
+        float normalInfluence = Mathf.Pow(couponInfluenceFalloff, distance);
+        float redistributedInfluence = Mathf.Pow(couponInfluenceFalloff, distance - 1);
+
+        return Mathf.Max(
+            minimumCouponInfluence,
+            Mathf.Lerp(normalInfluence, redistributedInfluence, preferredMaturity)
+        );
+    }
+
+    private int ApplyCouponFailure(RhythmJudgement judgement)
+    {
+        EnsureCouponGrowthCharges();
+        Array.Clear(lastCouponGrowthContributions, 0, lastCouponGrowthContributions.Length);
+
+        if (judgement == RhythmJudgement.Miss)
+            Array.Clear(couponGrowthCharges, 0, couponGrowthCharges.Length);
+        else if (judgement == RhythmJudgement.Bad)
+            for (int i = 0; i < couponGrowthCharges.Length; i++)
+                couponGrowthCharges[i] = Mathf.Max(0f, couponGrowthCharges[i] - badCouponChargeLoss);
+
+        return judgement == RhythmJudgement.Miss
+            ? -GetMissCouponDecayAmount()
+            : -badCouponDecay;
+    }
+
+    private void EnsureCouponGrowthCharges()
+    {
+        if (couponGrowthCharges == null || couponGrowthCharges.Length != couponShapes.Length)
+            couponGrowthCharges = new float[couponShapes.Length];
+        if (lastCouponGrowthContributions == null ||
+            lastCouponGrowthContributions.Length != couponShapes.Length)
+            lastCouponGrowthContributions = new float[couponShapes.Length];
+    }
+
+    private float GetTotalCouponGrowthCharge()
+    {
+        EnsureCouponGrowthCharges();
+        float total = 0f;
+
+        for (int i = 0; i < couponGrowthCharges.Length; i++)
+            total += couponGrowthCharges[i];
+
+        return total;
     }
     private int GetMissCouponDecayAmount()
     {
@@ -704,148 +779,31 @@ public class RhythmScoreSystem : MonoBehaviour
             );
         }
     }
-    private void ApplyCouponGrowth(string obstacleType, int amount)
+    private int GetPreferredSlot(string obstacleType)
     {
-        for (int i = 0; i < amount; i++)
+        int preferredSlot;
+
+        switch (obstacleType)
         {
-            int targetSlot = GetNextLayeredCouponSlot();
-
-            if (targetSlot < 0)
-                return;
-
-            couponShapes[targetSlot] = Mathf.Clamp(
-                couponShapes[targetSlot] + 1,
-                0,
-                maxCouponValue
-            );
+            case "A": preferredSlot = preferredCouponA; break;
+            case "B": preferredSlot = preferredCouponB; break;
+            case "UP": preferredSlot = preferredCouponUp; break;
+            case "DOWN": preferredSlot = preferredCouponDown; break;
+            case "A_B": preferredSlot = preferredCouponAB; break;
+            case "A_UP": preferredSlot = preferredCouponAUp; break;
+            case "A_DOWN": preferredSlot = preferredCouponADown; break;
+            case "B_UP": preferredSlot = preferredCouponBUp; break;
+            case "B_DOWN": preferredSlot = preferredCouponBDown; break;
+            default: preferredSlot = GetCouponPower(); break;
         }
+
+        return Mathf.Abs(preferredSlot) % couponShapes.Length;
     }
-    private int GetNextLayeredCouponSlot()
-    {
-        if (couponShapes == null || couponShapes.Length == 0)
-            return -1;
 
-        int activeCount = 0;
-        int activeMin = int.MaxValue;
-        int activeMax = int.MinValue;
-
-        for (int i = 0; i < couponShapes.Length; i++)
-        {
-            int value = couponShapes[i];
-
-            if (value > 0)
-            {
-                activeCount++;
-                activeMin = Mathf.Min(activeMin, value);
-                activeMax = Mathf.Max(activeMax, value);
-            }
-        }
-
-        // First ever coupon.
-        if (activeCount == 0)
-            return 0;
-
-        // If every active coupon has the same level, sometimes open a new slot.
-        //
-        // This rule creates:
-        // 1
-        // 1 1
-        // 2 1
-        // 2 2
-        // 2 2 1
-        // 2 2 2
-        // 3 2 2
-        // 3 3 2
-        // 3 3 3
-        // 3 3 3 1
-        if (activeMin == activeMax &&
-            activeMin == activeCount &&
-            activeCount < couponShapes.Length)
-        {
-            int emptySlot = GetFirstEmptyCouponSlot();
-
-            if (emptySlot >= 0)
-                return emptySlot;
-        }
-
-        // Otherwise raise the lowest active coupon.
-        int lowestActiveSlot = GetLowestActiveCouponSlot();
-
-        if (lowestActiveSlot >= 0)
-            return lowestActiveSlot;
-
-        // Fallback: if all active coupons are maxed, open an empty one.
-        return GetFirstEmptyCouponSlot();
-    }
-    private int GetLowestActiveCouponSlot()
-    {
-        int bestSlot = -1;
-        int bestValue = int.MaxValue;
-
-        for (int i = 0; i < couponShapes.Length; i++)
-        {
-            int value = couponShapes[i];
-
-            if (value <= 0)
-                continue;
-
-            if (value >= maxCouponValue)
-                continue;
-
-            if (value < bestValue)
-            {
-                bestValue = value;
-                bestSlot = i;
-            }
-        }
-
-        return bestSlot;
-    }
-    private int GetFirstEmptyCouponSlot()
-    {
-        for (int i = 0; i < couponShapes.Length; i++)
-        {
-            if (couponShapes[i] <= 0)
-                return i;
-        }
-
-        return -1;
-    }
-    private int GetBestDeterministicGrowthSlot(int preferredSlot)
-    {
-        preferredSlot = Mathf.Clamp(preferredSlot, 0, couponShapes.Length - 1);
-
-        if (couponShapes[preferredSlot] < maxCouponValue)
-            return preferredSlot;
-
-        int bestSlot = preferredSlot;
-        int bestValue = int.MaxValue;
-        int bestDistance = int.MaxValue;
-
-        for (int i = 0; i < couponShapes.Length; i++)
-        {
-            if (couponShapes[i] >= maxCouponValue)
-                continue;
-
-            int value = couponShapes[i];
-            int distance = Mathf.Abs(i - preferredSlot);
-
-            if (value < bestValue || value == bestValue && distance < bestDistance)
-            {
-                bestValue = value;
-                bestDistance = distance;
-                bestSlot = i;
-            }
-        }
-
-        return bestSlot;
-    }
-    private void ApplyCouponDelta(string obstacleType, int delta)
+    private void ApplyCouponDelta(int delta)
     {
         if (delta > 0)
-        {
-            ApplyCouponGrowth(obstacleType, delta);
-        }
+            return;
         else if (delta < 0)
         {
             ApplyCouponDecay(-delta);
@@ -869,39 +827,113 @@ public class RhythmScoreSystem : MonoBehaviour
         return bestSlot;
     }
 
-    private int GetPreferredSlotForObstacleType(string type)
-    {
-        switch (type)
-        {
-            case "A": return 0;
-            case "B": return 1;
-            case "UP": return 2;
-            case "DOWN": return 3;
-            case "A_UP": return 4;
-            case "A_DOWN": return 5;
-            case "B_UP": return 5;
-            case "B_DOWN": return 6;
-            default: return 6;
-        }
-    }
-
     public int CalculateEndBonus(RhythmFinalForm finalForm)
     {
         switch (finalForm)
         {
-            case RhythmFinalForm.Crown:
-                return Mathf.FloorToInt(hiddenScore / 3.0f);
-
-            case RhythmFinalForm.Normal:
+            case RhythmFinalForm.Queen:
+                return Mathf.FloorToInt(hiddenScore / 3.3333f);
+            case RhythmFinalForm.Rabbit:
                 return Mathf.FloorToInt(hiddenScore / 5.0f);
-
-            case RhythmFinalForm.Small:
-                return Mathf.FloorToInt(hiddenScore / 7.0f);
-
-            case RhythmFinalForm.Broken:
+            case RhythmFinalForm.Frog:
+                return Mathf.FloorToInt(hiddenScore / 6.6666f);
+            case RhythmFinalForm.Worm:
             default:
                 return 0;
         }
+    }
+
+    public int QueenLifeScoreMultiplierCharges => queenLifeMultiplierCharges;
+    public int QueenLifeMultiplierCharges => QueenLifeScoreMultiplierCharges;
+
+    public void AddQueenLifeMultiplierLevel(int amount = 1)
+    {
+        AddQueenLifeScoreMultiplierLevel(amount);
+    }
+
+    public void AddQueenLifeMultiplierCharge(int amount = 1)
+    {
+        AddQueenLifeScoreMultiplierCharge(amount);
+    }
+
+    public void ResetQueenLifeMultiplier()
+    {
+        ResetQueenLifeScoreMultiplier();
+    }
+
+    public void AddQueenLifeScoreMultiplierLevel(int amount = 1)
+    {
+        AddQueenLifeScoreMultiplierCharge(amount);
+    }
+
+    public void AddQueenLifeScoreMultiplierCharge(int amount = 1)
+    {
+        if (amount <= 0)
+            return;
+
+        int maxCharges = Mathf.Max(0, maxQueenLifeScoreMultiplierCharges);
+        queenLifeMultiplierCharges = Mathf.Clamp(queenLifeMultiplierCharges + amount, 0, maxCharges);
+
+        NotifyChanged();
+        NotifyQueenLifeChanged();
+    }
+
+    public void ResetQueenLifeScoreMultiplier()
+    {
+        if (queenLifeMultiplierCharges == 0)
+            return;
+
+        queenLifeMultiplierCharges = 0;
+        NotifyChanged();
+        NotifyQueenLifeChanged();
+    }
+
+    private float GetQueenLifeScoreMultiplier()
+    {
+        int maxCharges = Mathf.Max(0, maxQueenLifeScoreMultiplierCharges);
+        int charges = Mathf.Clamp(queenLifeMultiplierCharges, 0, maxCharges);
+        return 1f + charges * Mathf.Max(0f, queenLifeMultiplierPerCharge);
+    }
+
+    public void SetFormCouponGrowthMultiplier(float multiplier)
+    {
+        FormCouponGrowthMultiplier = Mathf.Max(0f, multiplier);
+    }
+
+    private void NotifyQueenLifeChanged()
+    {
+        float multiplier = GetQueenLifeScoreMultiplier();
+        OnQueenLifeScoreMultiplierChanged?.Invoke(queenLifeMultiplierCharges, multiplier);
+        OnQueenLifeMultiplierChanged?.Invoke(queenLifeMultiplierCharges, multiplier);
+    }
+
+    public int ApplyEndBonus(RhythmFinalForm finalForm)
+    {
+        int bonus = CalculateEndBonus(finalForm);
+        hiddenScore = Mathf.Clamp(hiddenScore + bonus, 0, maxScore);
+        NotifyChanged();
+        return bonus;
+    }
+
+    public void DebugSetCouponsToMaximum()
+    {
+        EnsureCouponGrowthCharges();
+        for (int i = 0; i < couponShapes.Length; i++)
+        {
+            couponShapes[i] = maxCouponValue;
+            couponGrowthCharges[i] = 0f;
+            lastCouponGrowthContributions[i] = 0f;
+        }
+        NotifyChanged();
+    }
+
+    public void DebugResetCoupons()
+    {
+        EnsureCouponGrowthCharges();
+        Array.Clear(couponShapes, 0, couponShapes.Length);
+        Array.Clear(couponGrowthCharges, 0, couponGrowthCharges.Length);
+        Array.Clear(lastCouponGrowthContributions, 0, lastCouponGrowthContributions.Length);
+        NotifyChanged();
     }
 
     private void NotifyChanged()

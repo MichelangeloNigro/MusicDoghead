@@ -357,6 +357,25 @@ private void DrawTopControlsArea()
         selectedEvent.intensity = EditorGUILayout.Slider("Intensity", selectedEvent.intensity, 0f, 1f);
 
         EditorGUI.BeginChangeCheck();
+        selectedEvent.rotateOnApproach = EditorGUILayout.Toggle(
+            new GUIContent("Rotate On Approach", "Start this individual note rotated and make it upright at the hit point."),
+            selectedEvent.rotateOnApproach
+        );
+        if (EditorGUI.EndChangeCheck() && selectedEvent.rotateOnApproach &&
+            Mathf.Approximately(selectedEvent.spawnRotationDegrees, 0f))
+            selectedEvent.spawnRotationDegrees = 180f;
+
+        if (selectedEvent.rotateOnApproach)
+        {
+            selectedEvent.spawnRotationDegrees = EditorGUILayout.Slider(
+                new GUIContent("Spawn Rotation", "Rotation in degrees when this note appears."),
+                selectedEvent.spawnRotationDegrees,
+                -360f,
+                360f
+            );
+        }
+
+        EditorGUI.BeginChangeCheck();
 
         float newTravelTime = EditorGUILayout.FloatField(
             "Travel Time Override",
@@ -488,7 +507,7 @@ private void DrawLegendPanel()
 }
 private void FindRunningGameController()
 {
-    linkedGameController = UnityEngine.Object.FindFirstObjectByType<RhythmGameController>();
+    linkedGameController = UnityEngine.Object.FindAnyObjectByType<RhythmGameController>();
 
     if (linkedGameController == null)
     {
@@ -745,6 +764,8 @@ GUI.enabled = canUseEditorAudio || canUseRuntimeAudio;
 
     EditorGUI.DrawRect(rect, Color.black);
 
+    DrawPreviewSections(rect);
+
     float centerY = rect.y + rect.height * 0.5f;
 
     DrawPreviewTrackLine(rect, centerY);
@@ -761,6 +782,43 @@ GUI.enabled = canUseEditorAudio || canUseRuntimeAudio;
     GUI.Label(
         new Rect(rect.x + 10, rect.y + 32, 400, 20),
         "Obstacle reaches the hit line at its event.time"
+    );
+}
+private void DrawPreviewSections(Rect rect)
+{
+    if (!showSections || chart == null || chart.sections == null || chart.sections.Count == 0)
+        return;
+
+    float duration = Mathf.Max(0.001f, chart.duration);
+    RhythmSection currentSection = null;
+
+    foreach (RhythmSection section in chart.sections)
+    {
+        float startX = Mathf.Lerp(rect.x, rect.xMax, Mathf.Clamp01(section.start / duration));
+        float endX = Mathf.Lerp(rect.x, rect.xMax, Mathf.Clamp01(section.end / duration));
+        Color stripColor = GetSectionColor(section.type);
+        stripColor.a = 0.85f;
+        EditorGUI.DrawRect(
+            new Rect(startX, rect.yMax - 8f, Mathf.Max(2f, endX - startX), 8f),
+            stripColor
+        );
+
+        if (currentTime >= section.start && currentTime <= section.end)
+            currentSection = section;
+    }
+
+    if (currentSection == null)
+        return;
+
+    Color background = GetSectionColor(currentSection.type);
+    background.a = 0.16f;
+    EditorGUI.DrawRect(new Rect(rect.x, rect.y, rect.width, rect.height - 8f), background);
+
+    GUI.color = Color.white;
+    GUI.Label(
+        new Rect(rect.xMax - 230f, rect.y + 10f, 220f, 20f),
+        $"Section: {currentSection.type} ({currentSection.energy:0.00})",
+        EditorStyles.boldLabel
     );
 }
 private void DrawPreviewTrackLine(Rect rect, float centerY)
@@ -879,8 +937,8 @@ private float GetPreviewTravelTime(RhythmEvent rhythmEvent)
     if (rhythmEvent.travelTime > 0f)
         return rhythmEvent.travelTime;
 
-    // This should match your RhythmGameController default.
-    return 2.0f;
+    // A zero value means "use the controller fallback", just like runtime.
+    return linkedGameController != null ? linkedGameController.travelTime : 2.8f;
 }
 private float GetPreviewLaneOffset(string type)
 {
@@ -905,6 +963,9 @@ private float GetPreviewLaneOffset(string type)
 
         case "B":
             return 18f;
+
+        case "A_B":
+            return 0f;
 
         default:
             return 0f;
@@ -969,6 +1030,7 @@ private void DrawPreviewHitFlash(Rect markerRect)
 
         DrawLegendButton("A", GetColorForType("A"));
         DrawLegendButton("B", GetColorForType("B"));
+        DrawLegendButton("A_B", GetColorForType("A_B"));
         DrawLegendButton("UP", GetColorForType("UP"));
         DrawLegendButton("DOWN", GetColorForType("DOWN"));
         DrawLegendButton("A_UP", GetColorForType("A_UP"));
@@ -1247,7 +1309,9 @@ private Color GetSectionColor(string type)
     time = time,
     type = selectedObstacleType,
     intensity = 1f,
-    travelTime = defaultNewEventTravelTime
+    travelTime = defaultNewEventTravelTime,
+    rotateOnApproach = false,
+    spawnRotationDegrees = 180f
 };
 
         chart.events.Add(newEvent);
@@ -1580,6 +1644,9 @@ private void DrawTravelTimeBars()
             case "B":
                 return centerY + 18f;
 
+            case "A_B":
+                return centerY;
+
             default:
                 return centerY;
         }
@@ -1594,6 +1661,9 @@ private void DrawTravelTimeBars()
 
             case "B":
                 return new Color(1f, 0.25f, 0.25f);
+
+            case "A_B":
+                return new Color(0.85f, 0.25f, 0.85f);
 
             case "UP":
                 return new Color(0.2f, 1f, 0.35f);

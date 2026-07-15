@@ -19,6 +19,8 @@ public class RhythmEvent
     public string type;
     public float intensity;
     public float travelTime;
+    public bool rotateOnApproach;
+    public float spawnRotationDegrees;
 }
 
 [Serializable]

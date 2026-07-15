@@ -1,0 +1,2 @@
+/* Name-entry-only overrides belong here. */
+.name-screen .large-title { top: 8%; }

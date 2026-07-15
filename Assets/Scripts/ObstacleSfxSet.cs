@@ -8,6 +8,7 @@ public class ObstacleSfxSet : ScriptableObject
     public AudioClip successB;
     public AudioClip successUp;
     public AudioClip successDown;
+    public AudioClip successAB;
     public AudioClip successAUp;
     public AudioClip successADown;
     public AudioClip successBUp;
@@ -18,6 +19,7 @@ public class ObstacleSfxSet : ScriptableObject
     public AudioClip failB;
     public AudioClip failUp;
     public AudioClip failDown;
+    public AudioClip failAB;
     public AudioClip failAUp;
     public AudioClip failADown;
     public AudioClip failBUp;
@@ -31,6 +33,7 @@ public class ObstacleSfxSet : ScriptableObject
             case "B": return successB;
             case "UP": return successUp;
             case "DOWN": return successDown;
+            case "A_B": return successAB;
             case "A_UP": return successAUp;
             case "A_DOWN": return successADown;
             case "B_UP": return successBUp;
@@ -47,6 +50,7 @@ public class ObstacleSfxSet : ScriptableObject
             case "B": return failB;
             case "UP": return failUp;
             case "DOWN": return failDown;
+            case "A_B": return failAB;
             case "A_UP": return failAUp;
             case "A_DOWN": return failADown;
             case "B_UP": return failBUp;

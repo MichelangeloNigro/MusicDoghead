@@ -1,0 +1,11 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="selection-screen" class="screen selection-screen">
+        <ui:Label name="selection-title" text="MUSIC SELECT" class="mega-title selection-title" />
+        <ui:VisualElement class="selection-frame">
+            <ui:VisualElement class="song-balloon selection-balloon"><ui:Label name="selection-song" text="SONG" /></ui:VisualElement>
+            <ui:Label name="selection-difficulty" text="SELECT A SONG" class="selected-difficulty" />
+            <ui:VisualElement name="selection-list" class="selection-list" />
+        </ui:VisualElement>
+        <ui:Label name="selection-prompt" text="UP / DOWN: SELECT" class="prompt" />
+    </ui:VisualElement>
+</ui:UXML>

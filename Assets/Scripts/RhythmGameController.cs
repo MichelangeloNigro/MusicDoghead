@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 #if UNITY_EDITOR
@@ -5,6 +6,10 @@ using UnityEditor;
 #endif
 public class RhythmGameController : MonoBehaviour
 {
+    public event Action SongStarted;
+    public event Action SongStopped;
+    public event Action SongEnded;
+
     [Header("Freestyle")]
     public float freestyleSafeDistanceFromObstacle = 0.30f;
     public float freestyleCooldown = 0.25f;
@@ -29,10 +34,12 @@ public class RhythmGameController : MonoBehaviour
     [Header("Song")]
     public AudioSource audioSource;
     public TextAsset chartJson;
+    public bool autoAssignAudioClipFromChart = true;
     [Header("Debug")]
     public bool showDebugGizmos = true;
     public bool showHitWindowGizmo = true;
     public bool showObstacleDebugLabels = true;
+    public bool showRuntimeObstacleInputLabels = true;
     public float debugHitRadius = 0.35f;
     public Color debugSpawnColor = Color.gray;
     public Color debugHitColor = Color.cyan;
@@ -44,8 +51,7 @@ public class RhythmGameController : MonoBehaviour
     public Transform obstacleParent;
 
     [Header("Timing")]
-    public float travelTime = 2.0f;
-    public float despawnAfterHitTime = 1.0f;
+    public float travelTime = 2.8f;
 
     [Header("Hit Windows")]
     public float perfectWindow = 0.05f;
@@ -58,17 +64,8 @@ public class RhythmGameController : MonoBehaviour
     public KeyCode upKey = KeyCode.UpArrow;
     public KeyCode downKey = KeyCode.DownArrow;
 
-    [Header("Score")]
-    public int perfectScore = 1000;
-    public int goodScore = 600;
-    public int badScore = 250;
-    public int missPenalty = 0;
     [Header("Scoring")]
     public RhythmScoreSystem scoreSystem;
-
-    public int Score { get; private set; }
-    public int Combo { get; private set; }
-    public int MaxCombo { get; private set; }
 
     private RhythmChart chart;
     private int nextEventIndex;
@@ -76,9 +73,31 @@ public class RhythmGameController : MonoBehaviour
     private readonly List<RhythmObstacle> activeObstacles = new();
 
     private bool started;
+    private bool songEndRaised;
+
+    public float LastResolvedSongTime { get; private set; }
+    public float ChartTempo => chart != null ? chart.tempo : 0f;
+    public bool IsSongEnded => songEndRaised;
+    public bool IsAudioPlaying => audioSource != null && audioSource.isPlaying;
+    public RhythmChart LoadedChart => chart;
+    public IReadOnlyList<RhythmObstacle> ActiveObstacles => activeObstacles;
+    public int ActiveObstacleCount => activeObstacles.Count;
+    public float TimeUntilNextObstacle
+    {
+        get
+        {
+            if (chart?.events == null || nextEventIndex >= chart.events.Count)
+                return float.PositiveInfinity;
+
+            return Mathf.Max(0f, chart.events[nextEventIndex].time - SongTime);
+        }
+    }
 
     private void Start()
     {
+        if (scoreSystem == null)
+            Debug.LogError("RhythmGameController requires a RhythmScoreSystem.", this);
+
         LoadChart();
 
         if (autoStart)
@@ -94,7 +113,25 @@ public class RhythmGameController : MonoBehaviour
         SpawnDueObstacles(songTime);
         UpdateActiveObstacles(songTime);
         HandleInput(songTime);
+        if (!started)
+            return;
         CleanupMissedObstacles(songTime);
+        if (!started)
+            return;
+        CheckForSongEnd(songTime);
+    }
+
+    private void CheckForSongEnd(float songTime)
+    {
+        if (songEndRaised || audioSource == null || audioSource.clip == null)
+            return;
+
+        if (!audioSource.isPlaying && songTime >= audioSource.clip.length - 0.05f)
+        {
+            songEndRaised = true;
+            started = false;
+            SongEnded?.Invoke();
+        }
     }
     private void UpdateCurrentSection(float songTime)
     {
@@ -133,7 +170,7 @@ public class RhythmGameController : MonoBehaviour
 
         inputLockedUntil = Time.time + lockTime;
 
-        if (debugInputLock)
+        if (RhythmDebugManager.ShouldLogInputLock(debugInputLock))
         {
             Debug.Log($"Input locked for {lockTime:0.000}s after {inputType}");
         }
@@ -181,8 +218,80 @@ public class RhythmGameController : MonoBehaviour
 
         chart.events.Sort((a, b) => a.time.CompareTo(b.time));
 
+        if (autoAssignAudioClipFromChart)
+            TryAssignAudioClipFromChart();
+
         Debug.Log($"Loaded chart with {chart.events.Count} events.");
     }
+
+    private void TryAssignAudioClipFromChart()
+    {
+        if (audioSource == null || chart == null || string.IsNullOrWhiteSpace(chart.source))
+            return;
+
+        if (audioSource.clip != null && AudioClipMatchesChartSource(audioSource.clip, chart.source))
+            return;
+
+#if UNITY_EDITOR
+        AudioClip clip = FindAudioClipForChartSource(chart.source);
+        if (clip == null)
+        {
+            Debug.LogWarning($"Could not find AudioClip for chart source: {chart.source}", this);
+            return;
+        }
+
+        audioSource.clip = clip;
+        UnityEditor.EditorUtility.SetDirty(audioSource);
+        Debug.Log($"Assigned song from chart JSON: {clip.name}", this);
+#else
+        Debug.LogWarning("Auto assigning songs from chart JSON uses the Unity editor AssetDatabase. Assign the AudioSource clip manually for builds.", this);
+#endif
+    }
+
+    private static bool AudioClipMatchesChartSource(AudioClip clip, string source)
+    {
+        if (clip == null || string.IsNullOrWhiteSpace(source))
+            return false;
+
+        string sourceName = System.IO.Path.GetFileNameWithoutExtension(source);
+        return string.Equals(clip.name, sourceName, StringComparison.OrdinalIgnoreCase);
+    }
+
+#if UNITY_EDITOR
+    private static AudioClip FindAudioClipForChartSource(string source)
+    {
+        string normalizedSource = source.Replace('\\', '/');
+        string projectRoot = System.IO.Path.GetFullPath(System.IO.Path.Combine(Application.dataPath, ".."))
+            .Replace('\\', '/');
+
+        if (System.IO.Path.IsPathRooted(normalizedSource) && normalizedSource.StartsWith(projectRoot))
+        {
+            string assetPath = normalizedSource.Substring(projectRoot.Length).TrimStart('/');
+            AudioClip directClip = AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
+            if (directClip != null)
+                return directClip;
+        }
+
+        if (normalizedSource.StartsWith("Assets/"))
+        {
+            AudioClip directClip = AssetDatabase.LoadAssetAtPath<AudioClip>(normalizedSource);
+            if (directClip != null)
+                return directClip;
+        }
+
+        string sourceName = System.IO.Path.GetFileNameWithoutExtension(source);
+        string[] guids = AssetDatabase.FindAssets($"{sourceName} t:AudioClip");
+        foreach (string guid in guids)
+        {
+            string assetPath = AssetDatabase.GUIDToAssetPath(guid);
+            AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
+            if (clip != null && string.Equals(clip.name, sourceName, StringComparison.OrdinalIgnoreCase))
+                return clip;
+        }
+
+        return null;
+    }
+#endif
 
     private void StartSong()
     {
@@ -202,6 +311,8 @@ public class RhythmGameController : MonoBehaviour
 
         audioSource.Play();
         started = true;
+        songEndRaised = false;
+        SongStarted?.Invoke();
     }
     private float GetTravelTimeForEvent(RhythmEvent rhythmEvent)
     {
@@ -232,6 +343,12 @@ public class RhythmGameController : MonoBehaviour
         if (prefabSet == null)
         {
             Debug.LogError("No obstacle prefab set assigned.");
+            return;
+        }
+
+        if (spawnPoint == null || hitPoint == null)
+        {
+            Debug.LogError("Spawn Point and Hit Point must both be assigned.");
             return;
         }
 
@@ -269,39 +386,41 @@ public class RhythmGameController : MonoBehaviour
             eventTravelTime
         );
 
+        obstacle.SetRuntimeDebugLabel(GetRuntimeInputLabel(rhythmEvent.type));
+        // Store only the controller/local preference here. RhythmDebugManager is
+        // checked every time the label draws, so existing obstacles respond when
+        // debug is disabled and re-enabled.
+        obstacle.SetRuntimeDebugLabelVisible(showRuntimeObstacleInputLabels);
+
         activeObstacles.Add(obstacle);
+    }
+
+    private string GetRuntimeInputLabel(string type)
+    {
+        string a = buttonAKey.ToString();
+        string b = buttonBKey.ToString();
+        string up = upKey == KeyCode.UpArrow ? "↑" : upKey.ToString();
+        string down = downKey == KeyCode.DownArrow ? "↓" : downKey.ToString();
+
+        switch (type)
+        {
+            case "A": return a;
+            case "B": return b;
+            case "UP": return up;
+            case "DOWN": return down;
+            case "A_B": return $"{a}+{b}";
+            case "A_UP": return $"{a}+{up}";
+            case "A_DOWN": return $"{a}+{down}";
+            case "B_UP": return $"{b}+{up}";
+            case "B_DOWN": return $"{b}+{down}";
+            default: return type;
+        }
     }
 
     private Vector3 GetLaneOffset(string type)
     {
+        // Keep the method as the single extension point for future lane layouts.
         return Vector3.zero;
-        float laneSpacing = 1.2f;
-
-        switch (type)
-        {
-            case "UP":
-                return Vector3.up * laneSpacing;
-
-            case "DOWN":
-                return Vector3.down * laneSpacing;
-
-            case "A":
-                return Vector3.up * (laneSpacing * 0.35f);
-
-            case "B":
-                return Vector3.down * (laneSpacing * 0.35f);
-
-            case "A_UP":
-            case "B_UP":
-                return Vector3.up * (laneSpacing * 1.5f);
-
-            case "A_DOWN":
-            case "B_DOWN":
-                return Vector3.down * (laneSpacing * 1.5f);
-
-            default:
-                return Vector3.zero;
-        }
     }
 
     private void UpdateActiveObstacles(float songTime)
@@ -325,6 +444,12 @@ public class RhythmGameController : MonoBehaviour
         bool pressedDown = Input.GetKeyDown(downKey);
 
         if (!pressedA && !pressedB && !pressedUp && !pressedDown)
+            return;
+
+        // Human combo presses rarely land on the exact same rendered frame. If the
+        // first half belongs to a currently hittable combo, wait for its partner
+        // instead of scoring an empty single input and locking out the second key.
+        if (ShouldDeferForNearbyCombo(songTime, pressedA, pressedB, pressedUp, pressedDown))
             return;
 
         List<string> pressedTypes = GetPressedTypes(pressedA, pressedB, pressedUp, pressedDown);
@@ -360,17 +485,20 @@ public class RhythmGameController : MonoBehaviour
         bool holdingUp = Input.GetKey(upKey);
         bool holdingDown = Input.GetKey(downKey);
 
+        if ((pressedA || pressedB) && holdingA && holdingB)
+            return new List<string> { "A_B" };
+
         if ((pressedA || pressedUp) && holdingA && holdingUp)
-            types.Add("A_UP");
+            return new List<string> { "A_UP" };
 
         if ((pressedA || pressedDown) && holdingA && holdingDown)
-            types.Add("A_DOWN");
+            return new List<string> { "A_DOWN" };
 
         if ((pressedB || pressedUp) && holdingB && holdingUp)
-            types.Add("B_UP");
+            return new List<string> { "B_UP" };
 
         if ((pressedB || pressedDown) && holdingB && holdingDown)
-            types.Add("B_DOWN");
+            return new List<string> { "B_DOWN" };
 
         if (pressedA)
             types.Add("A");
@@ -385,6 +513,47 @@ public class RhythmGameController : MonoBehaviour
             types.Add("DOWN");
 
         return types;
+    }
+
+    private bool ShouldDeferForNearbyCombo(
+        float songTime,
+        bool pressedA,
+        bool pressedB,
+        bool pressedUp,
+        bool pressedDown)
+    {
+        bool holdingA = Input.GetKey(buttonAKey);
+        bool holdingB = Input.GetKey(buttonBKey);
+        bool holdingUp = Input.GetKey(upKey);
+        bool holdingDown = Input.GetKey(downKey);
+
+        foreach (RhythmObstacle obstacle in activeObstacles)
+        {
+            if (obstacle == null || obstacle.Resolved ||
+                Mathf.Abs(songTime - obstacle.HitTime) > badWindow)
+                continue;
+
+            switch (obstacle.Type)
+            {
+                case "A_B":
+                    if ((pressedA && !holdingB) || (pressedB && !holdingA)) return true;
+                    break;
+                case "A_UP":
+                    if ((pressedA && !holdingUp) || (pressedUp && !holdingA)) return true;
+                    break;
+                case "A_DOWN":
+                    if ((pressedA && !holdingDown) || (pressedDown && !holdingA)) return true;
+                    break;
+                case "B_UP":
+                    if ((pressedB && !holdingUp) || (pressedUp && !holdingB)) return true;
+                    break;
+                case "B_DOWN":
+                    if ((pressedB && !holdingDown) || (pressedDown && !holdingB)) return true;
+                    break;
+            }
+        }
+
+        return false;
     }
 
     private RhythmObstacle FindBestMatchingObstacle(string inputType, float songTime)
@@ -416,82 +585,51 @@ public class RhythmGameController : MonoBehaviour
     {
         float difference = Mathf.Abs(songTime - obstacle.HitTime);
 
-        string judgement;
-        int points;
-
+        RhythmJudgement judgement;
         if (difference <= perfectWindow)
         {
-            judgement = "Perfect";
-            points = perfectScore;
+            judgement = RhythmJudgement.Perfect;
         }
         else if (difference <= goodWindow)
         {
-            judgement = "Good";
-            points = goodScore;
+            judgement = RhythmJudgement.Good;
         }
         else
         {
-            judgement = "Bad";
-            points = badScore;
+            judgement = RhythmJudgement.Bad;
         }
-        if (judgement == "Perfect" || judgement == "Good")
+        bool successfulHit = judgement is RhythmJudgement.Perfect or RhythmJudgement.Good;
+
+        if (successfulHit)
         {
             pendingFreestyleInputs = 0;
         }
         if (scoreSystem != null)
-        {
-            if (judgement == "Perfect")
-            {
-                scoreSystem.RegisterJudgement(
-                    RhythmJudgement.Perfect,
-                    obstacle.Type,
-                    difference,
-                    perfectWindow,
-                    goodWindow,
-                    badWindow
-                );
-            }
-            else if (judgement == "Good")
-            {
-                scoreSystem.RegisterJudgement(
-                    RhythmJudgement.Good,
-                    obstacle.Type,
-                    difference,
-                    perfectWindow,
-                    goodWindow,
-                    badWindow
-                );
-            }
-            else
-            {
-                scoreSystem.RegisterJudgement(
-                    RhythmJudgement.Bad,
-                    obstacle.Type,
-                    difference,
-                    perfectWindow,
-                    goodWindow,
-                    badWindow
-                );
-            }
-        }
-
-        if (judgement == "Perfect" || judgement == "Good")
+            scoreSystem.RegisterJudgement(
+                judgement,
+                obstacle.Type,
+                difference,
+                perfectWindow,
+                goodWindow,
+                badWindow
+            );
+        if (successfulHit)
         {
             PlayObstacleSuccessSfx(obstacle.Type);
-            Combo++;
         }
         else
         {
             PlayObstacleFailSfx(obstacle.Type);
-            Combo = 0;
         }
 
-        MaxCombo = Mathf.Max(MaxCombo, Combo);
+        int score = scoreSystem != null ? scoreSystem.hiddenScore : 0;
+        int streak = scoreSystem != null ? scoreSystem.clearStreak : 0;
+        if (RhythmDebugManager.ShouldLogGameplayEvents())
+            Debug.Log($"{judgement} {obstacle.Type} | diff: {difference:0.000}s | Score: {score} | Streak: {streak}");
 
-
-        int realScore = scoreSystem != null ? scoreSystem.hiddenScore : Score;
-
-        Debug.Log($"{judgement} {obstacle.Type} | diff: {difference:0.000}s | Score: {realScore} | Combo: {Combo}"); activeObstacles.Remove(obstacle);
+        obstacle.Resolve();
+        LastResolvedSongTime = songTime;
+        activeObstacles.Remove(obstacle);
         Destroy(obstacle.gameObject);
     }
     private void CleanupMissedObstacles(float songTime)
@@ -515,15 +653,14 @@ public class RhythmGameController : MonoBehaviour
             if (songTime > obstacle.HitTime + badWindow)
             {
                 MissObstacle(obstacle);
+                if (!started)
+                    break;
             }
         }
     }
 
     private void MissObstacle(RhythmObstacle obstacle)
     {
-        Combo = 0;
-        Score = Mathf.Max(0, Score - missPenalty);
-
         if (scoreSystem != null)
         {
             scoreSystem.RegisterJudgement(
@@ -538,9 +675,12 @@ public class RhythmGameController : MonoBehaviour
 
         PlayObstacleFailSfx(obstacle.Type);
         pendingFreestyleInputs = 0;
-        Debug.Log($"Miss {obstacle.Type} | Score: {Score}");
+        int score = scoreSystem != null ? scoreSystem.hiddenScore : 0;
+        if (RhythmDebugManager.ShouldLogGameplayEvents())
+            Debug.Log($"Miss {obstacle.Type} | Score: {score}");
 
         obstacle.Resolve();
+        LastResolvedSongTime = obstacle.HitTime;
         activeObstacles.Remove(obstacle);
         Destroy(obstacle.gameObject);
     }
@@ -548,7 +688,7 @@ public class RhythmGameController : MonoBehaviour
     {
         if (Time.time - lastFreestyleTime < freestyleCooldown)
         {
-            if (debugFreestyle)
+            if (RhythmDebugManager.ShouldLogFreestyle(debugFreestyle))
                 Debug.Log("Freestyle ignored: cooldown.");
 
             return;
@@ -556,7 +696,7 @@ public class RhythmGameController : MonoBehaviour
 
         if (pendingFreestyleInputs >= maxFreestyleInputsBeforeObstacle)
         {
-            if (debugFreestyle)
+            if (RhythmDebugManager.ShouldLogFreestyle(debugFreestyle))
                 Debug.Log("Freestyle ignored: max pending freestyle reached.");
 
             return;
@@ -568,7 +708,7 @@ public class RhythmGameController : MonoBehaviour
         if (scoreSystem != null)
             scoreSystem.RegisterFreestyleInput();
 
-        if (debugFreestyle)
+        if (RhythmDebugManager.ShouldLogFreestyle(debugFreestyle))
             Debug.Log($"Freestyle +1 ({reason}) | pending={pendingFreestyleInputs}");
     }
     private void OnEmptyInput()
@@ -589,20 +729,16 @@ public class RhythmGameController : MonoBehaviour
         }
         else
         {
-            Combo = 0;
+            if (scoreSystem != null)
+                scoreSystem.RegisterWrongInput();
 
-            if (debugFreestyle)
+            if (RhythmDebugManager.ShouldLogFreestyle(debugFreestyle))
             {
                 Debug.Log($"Wrong input too close to obstacle. No freestyle. diff={diff:0.000}s");
             }
         }
     }
 
-    private void RegisterFreestyle()
-    {
-        if (scoreSystem != null)
-            scoreSystem.RegisterFreestyleInput();
-    }
     public bool IsStarted => started;
 
     public float SongTime
@@ -627,19 +763,106 @@ public class RhythmGameController : MonoBehaviour
         }
     }
 
+    public void PlayChart(TextAsset newChart, AudioClip songClip)
+    {
+        if (newChart == null || audioSource == null)
+            return;
+
+        audioSource.Stop();
+        chartJson = newChart;
+        if (songClip != null)
+            audioSource.clip = songClip;
+
+        LoadChart();
+        if (chart == null || audioSource.clip == null)
+        {
+            Debug.LogError("The selected chart or its AudioClip could not be loaded.", this);
+            return;
+        }
+
+        StartSong();
+    }
+
+    public void StopForGameOver()
+    {
+        if (audioSource != null)
+            audioSource.Stop();
+
+        for (int i = activeObstacles.Count - 1; i >= 0; i--)
+            if (activeObstacles[i] != null)
+                Destroy(activeObstacles[i].gameObject);
+
+        activeObstacles.Clear();
+        started = false;
+        songEndRaised = true;
+        SongStopped?.Invoke();
+    }
+
+    public void DebugEndSongImmediately()
+    {
+        if (songEndRaised)
+            return;
+
+        StopSongWithoutReset();
+        songEndRaised = true;
+        SongEnded?.Invoke();
+    }
+
+    public void DebugPerfectClearRemainingSong()
+    {
+        if (chart?.events == null || scoreSystem == null)
+            return;
+
+        foreach (RhythmObstacle obstacle in activeObstacles.ToArray())
+        {
+            if (obstacle == null || obstacle.Resolved)
+                continue;
+            scoreSystem.RegisterJudgement(RhythmJudgement.Perfect, obstacle.Type, 0f, perfectWindow, goodWindow, badWindow);
+        }
+
+        for (int i = nextEventIndex; i < chart.events.Count; i++)
+            scoreSystem.RegisterJudgement(RhythmJudgement.Perfect, chart.events[i].type, 0f, perfectWindow, goodWindow, badWindow);
+
+        nextEventIndex = chart.events.Count;
+        DebugEndSongImmediately();
+    }
+
+    private void StopSongWithoutReset()
+    {
+        if (audioSource != null)
+            audioSource.Stop();
+        for (int i = activeObstacles.Count - 1; i >= 0; i--)
+            if (activeObstacles[i] != null)
+                Destroy(activeObstacles[i].gameObject);
+        activeObstacles.Clear();
+        started = false;
+    }
+
     public void EditorPlay()
     {
         if (audioSource == null)
             return;
 
+        if (chart == null)
+            LoadChart();
+
+        if (chart == null)
+            return;
+
         if (!started)
         {
-            LoadChart();
+            float resumeTime = Mathf.Clamp(audioSource.time, 0f, SongDuration);
             ResetRuntimeState();
+            ApplyAudioTime(resumeTime);
+            RebuildStateAtTime(resumeTime);
+            UpdateCurrentSection(resumeTime);
             started = true;
+            songEndRaised = false;
         }
 
         audioSource.Play();
+        songEndRaised = false;
+        SongStarted?.Invoke();
     }
 
     public void EditorPause()
@@ -656,10 +879,13 @@ public class RhythmGameController : MonoBehaviour
             return;
 
         audioSource.Stop();
-        audioSource.time = 0f;
+        ApplyAudioTime(0f);
 
         ResetRuntimeState();
+        CurrentSection = null;
+        UpdateCurrentSection(0f);
         started = false;
+        SongStopped?.Invoke();
     }
 
     public void EditorSeek(float time)
@@ -667,21 +893,87 @@ public class RhythmGameController : MonoBehaviour
         if (audioSource == null)
             return;
 
+        if (chart == null)
+            LoadChart();
+
         bool wasPlaying = audioSource.isPlaying;
+        bool shouldRemainStarted = started || wasPlaying;
 
         time = Mathf.Clamp(time, 0f, SongDuration);
 
-        audioSource.Pause();
-        audioSource.time = time;
+        // Stop before setting the time so play-mode scrubbing changes the audible
+        // runtime AudioSource instead of fighting the old playhead for a frame.
+        audioSource.Stop();
+        ApplyAudioTime(time);
 
         ResetRuntimeState();
         RebuildStateAtTime(time);
+        UpdateCurrentSection(time);
+
+        started = shouldRemainStarted;
+        songEndRaised = false;
 
         if (wasPlaying)
+        {
             audioSource.Play();
-
-        started = true;
+            SongStarted?.Invoke();
+        }
+        else
+        {
+            audioSource.Pause();
+        }
     }
+
+    private void ApplyAudioTime(float time)
+    {
+        if (audioSource == null)
+            return;
+
+        if (audioSource.clip != null)
+            time = Mathf.Clamp(time, 0f, Mathf.Max(0f, audioSource.clip.length - 0.001f));
+        else
+            time = Mathf.Max(0f, time);
+
+        try
+        {
+            audioSource.time = time;
+        }
+        catch (Exception)
+        {
+            if (audioSource.clip == null)
+                return;
+        }
+
+        if (audioSource.clip == null)
+            return;
+
+        try
+        {
+            int sample = Mathf.Clamp(
+                Mathf.RoundToInt(time * audioSource.clip.frequency),
+                0,
+                Mathf.Max(0, audioSource.clip.samples - 1)
+            );
+            audioSource.timeSamples = sample;
+        }
+        catch (Exception)
+        {
+            // Some compressed/streaming clips do not allow setting timeSamples.
+            // In that case AudioSource.time above is the authoritative seek.
+        }
+    }
+
+    public void SetRuntimeObstacleLabelsVisible(bool visible)
+    {
+        showRuntimeObstacleInputLabels = visible;
+
+        foreach (RhythmObstacle obstacle in activeObstacles)
+        {
+            if (obstacle != null)
+                obstacle.SetRuntimeDebugLabelVisible(visible);
+        }
+    }
+
     private RhythmObstacle FindNearestObstacle(float songTime)
     {
         RhythmObstacle nearest = null;
@@ -706,6 +998,8 @@ public class RhythmGameController : MonoBehaviour
     private void ResetRuntimeState()
     {
         nextEventIndex = 0;
+        songEndRaised = false;
+        LastResolvedSongTime = 0f;
 
         for (int i = activeObstacles.Count - 1; i >= 0; i--)
         {
@@ -714,10 +1008,6 @@ public class RhythmGameController : MonoBehaviour
         }
 
         activeObstacles.Clear();
-
-        Score = 0;
-        Combo = 0;
-        MaxCombo = 0;
 
         if (scoreSystem != null)
             scoreSystem.ResetScore();
@@ -758,7 +1048,7 @@ public class RhythmGameController : MonoBehaviour
     }
     private void OnDrawGizmos()
     {
-        if (!showDebugGizmos)
+        if (!RhythmDebugManager.SceneGizmosEnabled(showDebugGizmos))
             return;
 
         if (spawnPoint != null)
@@ -791,7 +1081,7 @@ public class RhythmGameController : MonoBehaviour
             Gizmos.DrawLine(spawnPoint.position, hitPoint.position);
         }
 
-        if (!showHitWindowGizmo || hitPoint == null)
+        if (!RhythmDebugManager.HitWindowGizmoEnabled(showHitWindowGizmo) || hitPoint == null)
             return;
 
         Gizmos.color = new Color(0f, 1f, 1f, 0.25f);
@@ -803,7 +1093,8 @@ public class RhythmGameController : MonoBehaviour
 #if UNITY_EDITOR
 private void OnDrawGizmosSelected()
 {
-    if (!showDebugGizmos || !showObstacleDebugLabels)
+    if (!RhythmDebugManager.SceneGizmosEnabled(showDebugGizmos) ||
+        !RhythmDebugManager.ObstacleGizmoLabelsEnabled(showObstacleDebugLabels))
         return;
 
     if (activeObstacles == null)

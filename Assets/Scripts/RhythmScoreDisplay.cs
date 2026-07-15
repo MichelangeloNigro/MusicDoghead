@@ -1,3 +1,4 @@
+using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -13,11 +14,6 @@ public class RhythmScoreDisplay : MonoBehaviour
     public float reactionReturnSpeed = 8f;
     public float comboOrbitSpeedBoost = 2.5f;
     public float comboOrbitBoostDuration = 0.35f;
-    [Header("Visual Coupon Shuffle")]
-    public bool shuffleCouponVisualOrder = true;
-    public bool reshuffleVisualOrderOnEnable = true;
-
-    private int[] visualCouponOrder;
     private Vector3[] reactionOffsets;
     private float orbitBoostUntil = -999f;
     [Header("Debug Panel")]
@@ -43,6 +39,9 @@ public class RhythmScoreDisplay : MonoBehaviour
     public float chaosXAmount = 28f;
     public float chaosYAmount = 22f;
     public float chaosRotationAmount = 12f;
+    [Range(0f, 0.5f)] public float orbitSpeedVariation = 0.18f;
+    [Range(0f, 0.5f)] public float orbitRadiusVariation = 0.22f;
+    [Range(0f, 0.5f)] public float couponScaleVariation = 0.16f;
 
 
     private Vector3[] basePositions;
@@ -60,30 +59,9 @@ public class RhythmScoreDisplay : MonoBehaviour
 
             lastShapes[i] = -1;
         }
-        if (shuffleCouponVisualOrder)
-            ShuffleVisualCouponOrder();
-    }
-    private void ShuffleVisualCouponOrder()
-    {
-        visualCouponOrder = new int[couponImages.Length];
-
-        for (int i = 0; i < visualCouponOrder.Length; i++)
-            visualCouponOrder[i] = i;
-
-        for (int i = visualCouponOrder.Length - 1; i > 0; i--)
-        {
-            int j = UnityEngine.Random.Range(0, i + 1);
-
-            int temp = visualCouponOrder[i];
-            visualCouponOrder[i] = visualCouponOrder[j];
-            visualCouponOrder[j] = temp;
-        }
     }
     private void OnEnable()
     {
-        if (shuffleCouponVisualOrder && reshuffleVisualOrderOnEnable)
-            ShuffleVisualCouponOrder();
-
         if (scoreSystem != null)
         {
             scoreSystem.OnCouponsChanged += UpdateCoupons;
@@ -106,13 +84,21 @@ public class RhythmScoreDisplay : MonoBehaviour
 
         if (showDebugNumber && debugScoreText != null && scoreSystem != null)
             debugScoreText.text = scoreSystem.hiddenScore.ToString();
+        else if (!showDebugNumber && debugScoreText != null)
+            debugScoreText.text = string.Empty;
 
         UpdateDebugPanel();
     }
     private void UpdateDebugPanel()
     {
-        if (!showDebugPanel || scoreSystem == null)
+        if (!RhythmDebugManager.ScoreDebugPanelEnabled(showDebugPanel) || scoreSystem == null)
+        {
+            if (debugDetailsText != null)
+                debugDetailsText.text = string.Empty;
+            if (debugCouponsText != null)
+                debugCouponsText.text = string.Empty;
             return;
+        }
 
         RhythmScoreDebugEntry entry = null;
 
@@ -141,6 +127,7 @@ public class RhythmScoreDisplay : MonoBehaviour
                  $"Combo: x{entry.comboMultiplier:0.00}\n" +
                  $"Freestyle: x{entry.freestyleMultiplier:0.00}\n" +
                  $"Coupons: x{entry.couponMultiplier:0.00}\n" +
+                 $"Queen Life: x{entry.queenLifeMultiplier:0.00} Charges {entry.queenLifeChargesAfter}\n" +
                  $"Final Score Mult: x{entry.energyMultiplier:0.00}\n" +
                  $"Points Gained: {entry.multipliedGain:+#;-#;0}\n" +
                  $"Score: {entry.scoreBefore} -> {entry.scoreAfter}";
@@ -149,60 +136,48 @@ public class RhythmScoreDisplay : MonoBehaviour
     }
 
         if (debugCouponsText != null)
-        {
-            string currentCoupons = FormatCoupons(scoreSystem.couponShapes);
-
-            if (entry == null)
-            {
-                debugCouponsText.text =
-                    "Coupons\n" +
-                    $"Now: {currentCoupons}";
-            }
-            else
-            {
-                debugCouponsText.text =
-                 "Coupons\n" +
-                 $"Before: {FormatCoupons(entry.couponsBefore)}\n" +
-                 $"After:  {FormatCoupons(entry.couponsAfter)}\n" +
-                 $"Now:    {currentCoupons}\n" +
-                 $"Gained: {entry.couponDelta:+#;-#;0}";
-            }
-        }
+            debugCouponsText.text = BuildCouponProgressDebug();
     }
-    private string FormatCoupons(int[] coupons)
+
+    private string BuildCouponProgressDebug()
     {
-        if (coupons == null || coupons.Length == 0)
-            return "-";
+        if (scoreSystem.couponShapes == null || scoreSystem.couponGrowthCharges == null)
+            return "Coupon Progress\nUnavailable";
 
-        if (visualCouponOrder == null || visualCouponOrder.Length != coupons.Length)
-            ShuffleVisualCouponOrder();
+        StringBuilder text = new("Coupon Progress\n");
+        text.AppendLine($"Queen Life: Charges {scoreSystem.queenLifeMultiplierCharges:00}  x{scoreSystem.QueenLifeScoreMultiplier:0.00}");
+        int count = Mathf.Min(
+            scoreSystem.couponShapes.Length,
+            scoreSystem.couponGrowthCharges.Length
+        );
 
-        string result = "";
-
-        for (int visualIndex = 0; visualIndex < coupons.Length; visualIndex++)
+        for (int i = 0; i < count; i++)
         {
-            if (visualIndex > 0)
-                result += " ";
+            int level = scoreSystem.couponShapes[i];
+            float lastContribution = scoreSystem.lastCouponGrowthContributions != null &&
+                                     i < scoreSystem.lastCouponGrowthContributions.Length
+                ? scoreSystem.lastCouponGrowthContributions[i]
+                : 0f;
 
-            int logicIndex = shuffleCouponVisualOrder
-                ? visualCouponOrder[visualIndex]
-                : visualIndex;
+            if (level >= scoreSystem.maxCouponValue)
+            {
+                text.AppendLine($"{i}: Lv {level:00}  MAX  | last +{lastContribution:0.000}");
+                continue;
+            }
 
-            if (logicIndex < 0 || logicIndex >= coupons.Length)
-                result += "??";
-            else
-                result += coupons[logicIndex].ToString("00");
+            float threshold = scoreSystem.GetCouponUpgradeThreshold(level);
+            float remaining = Mathf.Max(0f, threshold - scoreSystem.couponGrowthCharges[i]);
+            text.AppendLine(
+                $"{i}: Lv {level:00}  need {remaining:0.000}  | last +{lastContribution:0.000}"
+            );
         }
 
-        return result;
+        return text.ToString().TrimEnd();
     }
     private void UpdateCoupons(int[] shapes)
     {
         if (shapes == null || shapeSprites == null || shapeSprites.Length == 0)
             return;
-
-        if (visualCouponOrder == null || visualCouponOrder.Length != couponImages.Length)
-            ShuffleVisualCouponOrder();
 
         int count = Mathf.Min(couponImages.Length, shapes.Length);
 
@@ -211,14 +186,7 @@ public class RhythmScoreDisplay : MonoBehaviour
             if (couponImages[visualIndex] == null)
                 continue;
 
-            int logicIndex = shuffleCouponVisualOrder
-                ? visualCouponOrder[visualIndex]
-                : visualIndex;
-
-            if (logicIndex < 0 || logicIndex >= shapes.Length)
-                continue;
-
-            int shape = Mathf.Clamp(shapes[logicIndex], 0, shapeSprites.Length - 1);
+            int shape = Mathf.Clamp(shapes[visualIndex], 0, shapeSprites.Length - 1);
 
             if (shapeSprites[shape] != null)
                 couponImages[visualIndex].sprite = shapeSprites[shape];
@@ -314,10 +282,13 @@ public class RhythmScoreDisplay : MonoBehaviour
 
             RectTransform rect = couponImages[i].rectTransform;
 
-            float phase = time + ((float)i / couponImages.Length) * Mathf.PI * 2f;
+            float visualSeed = Mathf.Sin((i + 1) * 91.345f);
+            float individualSpeed = 1f + visualSeed * orbitSpeedVariation;
+            float phase = time * individualSpeed + ((float)i / couponImages.Length) * Mathf.PI * 2f;
+            float radiusScale = 1f + Mathf.Cos((i + 1) * 47.123f) * orbitRadiusVariation;
 
-            float x = Mathf.Cos(phase) * orbitWidth * 0.5f;
-            float y = Mathf.Sin(phase) * orbitHeight * 0.5f;
+            float x = Mathf.Cos(phase) * orbitWidth * 0.5f * radiusScale;
+            float y = Mathf.Sin(phase) * orbitHeight * 0.5f * radiusScale;
             Vector3 chaosOffset = Vector3.zero;
             float chaosRotation = 0f;
 
@@ -350,7 +321,8 @@ public class RhythmScoreDisplay : MonoBehaviour
          chaosOffset;
             rect.localRotation = Quaternion.Euler(0f, 0f, chaosRotation);
             float depth = Mathf.InverseLerp(-1f, 1f, Mathf.Sin(phase));
-            float scale = Mathf.Lerp(0.85f, 1.15f, depth);
+            float individualScale = 1f + visualSeed * couponScaleVariation;
+            float scale = Mathf.Lerp(0.85f, 1.15f, depth) * individualScale;
 
             if (scoreSystem != null &&
                 scoreSystem.couponShapes != null &&
@@ -367,4 +339,5 @@ public class RhythmScoreDisplay : MonoBehaviour
             );
         }
     }
+
 }

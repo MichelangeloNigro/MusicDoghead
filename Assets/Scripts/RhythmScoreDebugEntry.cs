@@ -29,6 +29,9 @@ public class RhythmScoreDebugEntry
     public float comboMultiplier;
     public float freestyleMultiplier;
     public float couponMultiplier;
+    public float queenLifeMultiplier;
+    public int queenLifeChargesBefore;
+    public int queenLifeChargesAfter;
     public float energyMultiplier;
 
     public int multipliedGain;

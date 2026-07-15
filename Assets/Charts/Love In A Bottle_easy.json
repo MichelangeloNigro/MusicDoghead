@@ -1,0 +1,760 @@
+{
+  "source": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Assets\\Music\\Love In A Bottle.mp3",
+  "difficulty": "easy",
+  "tempo": 100.44642857142857,
+  "duration": 123.048,
+  "events": [
+    {
+      "time": 0.256,
+      "type": "A",
+      "intensity": 0.306,
+      "travelTime": 0.0
+    },
+    {
+      "time": 1.152,
+      "type": "B",
+      "intensity": 0.008,
+      "travelTime": 0.0
+    },
+    {
+      "time": 1.984,
+      "type": "B",
+      "intensity": 0.054,
+      "travelTime": 0.0
+    },
+    {
+      "time": 2.688,
+      "type": "A",
+      "intensity": 0.028,
+      "travelTime": 0.0
+    },
+    {
+      "time": 3.936,
+      "type": "B",
+      "intensity": 0.021,
+      "travelTime": 0.0
+    },
+    {
+      "time": 4.747,
+      "type": "B",
+      "intensity": 0.058,
+      "travelTime": 0.0
+    },
+    {
+      "time": 5.397,
+      "type": "A",
+      "intensity": 0.008,
+      "travelTime": 0.0
+    },
+    {
+      "time": 7.125,
+      "type": "B",
+      "intensity": 0.02,
+      "travelTime": 0.0
+    },
+    {
+      "time": 7.957,
+      "type": "B",
+      "intensity": 0.041,
+      "travelTime": 0.0
+    },
+    {
+      "time": 8.704,
+      "type": "B",
+      "intensity": 0.018,
+      "travelTime": 0.0
+    },
+    {
+      "time": 10.411,
+      "type": "A",
+      "intensity": 0.084,
+      "travelTime": 0.0
+    },
+    {
+      "time": 11.573,
+      "type": "B",
+      "intensity": 0.057,
+      "travelTime": 0.0
+    },
+    {
+      "time": 12.789,
+      "type": "B",
+      "intensity": 0.022,
+      "travelTime": 0.0
+    },
+    {
+      "time": 13.899,
+      "type": "A",
+      "intensity": 0.047,
+      "travelTime": 0.0
+    },
+    {
+      "time": 14.88,
+      "type": "B",
+      "intensity": 0.017,
+      "travelTime": 0.0
+    },
+    {
+      "time": 15.829,
+      "type": "B",
+      "intensity": 0.059,
+      "travelTime": 0.0
+    },
+    {
+      "time": 17.035,
+      "type": "B",
+      "intensity": 0.257,
+      "travelTime": 0.0
+    },
+    {
+      "time": 18.933,
+      "type": "A",
+      "intensity": 0.014,
+      "travelTime": 0.0
+    },
+    {
+      "time": 20.192,
+      "type": "B",
+      "intensity": 0.014,
+      "travelTime": 0.0
+    },
+    {
+      "time": 21.152,
+      "type": "A",
+      "intensity": 0.028,
+      "travelTime": 0.0
+    },
+    {
+      "time": 21.952,
+      "type": "B",
+      "intensity": 0.021,
+      "travelTime": 0.0
+    },
+    {
+      "time": 22.699,
+      "type": "B",
+      "intensity": 0.125,
+      "travelTime": 0.0
+    },
+    {
+      "time": 23.947,
+      "type": "B",
+      "intensity": 0.056,
+      "travelTime": 0.0
+    },
+    {
+      "time": 25.429,
+      "type": "A",
+      "intensity": 0.046,
+      "travelTime": 0.0
+    },
+    {
+      "time": 27.392,
+      "type": "A",
+      "intensity": 0.027,
+      "travelTime": 0.0
+    },
+    {
+      "time": 28.437,
+      "type": "B",
+      "intensity": 0.057,
+      "travelTime": 0.0
+    },
+    {
+      "time": 29.952,
+      "type": "B",
+      "intensity": 0.24,
+      "travelTime": 0.0
+    },
+    {
+      "time": 31.04,
+      "type": "A",
+      "intensity": 0.077,
+      "travelTime": 0.0
+    },
+    {
+      "time": 31.701,
+      "type": "B",
+      "intensity": 0.131,
+      "travelTime": 0.0
+    },
+    {
+      "time": 32.352,
+      "type": "A",
+      "intensity": 0.061,
+      "travelTime": 0.0
+    },
+    {
+      "time": 33.088,
+      "type": "A",
+      "intensity": 0.04,
+      "travelTime": 0.0
+    },
+    {
+      "time": 34.219,
+      "type": "B",
+      "intensity": 0.045,
+      "travelTime": 0.0
+    },
+    {
+      "time": 34.869,
+      "type": "A",
+      "intensity": 0.229,
+      "travelTime": 0.0
+    },
+    {
+      "time": 35.616,
+      "type": "B",
+      "intensity": 0.036,
+      "travelTime": 0.0
+    },
+    {
+      "time": 36.565,
+      "type": "B",
+      "intensity": 0.103,
+      "travelTime": 0.0
+    },
+    {
+      "time": 37.397,
+      "type": "B",
+      "intensity": 0.023,
+      "travelTime": 0.0
+    },
+    {
+      "time": 38.304,
+      "type": "A",
+      "intensity": 0.044,
+      "travelTime": 0.0
+    },
+    {
+      "time": 39.072,
+      "type": "B",
+      "intensity": 0.075,
+      "travelTime": 0.0
+    },
+    {
+      "time": 39.829,
+      "type": "A",
+      "intensity": 0.031,
+      "travelTime": 0.0
+    },
+    {
+      "time": 40.853,
+      "type": "A",
+      "intensity": 0.149,
+      "travelTime": 0.0
+    },
+    {
+      "time": 42.571,
+      "type": "B",
+      "intensity": 0.042,
+      "travelTime": 0.0
+    },
+    {
+      "time": 43.253,
+      "type": "A",
+      "intensity": 0.166,
+      "travelTime": 0.0
+    },
+    {
+      "time": 44.0,
+      "type": "A",
+      "intensity": 0.051,
+      "travelTime": 0.0
+    },
+    {
+      "time": 45.067,
+      "type": "A",
+      "intensity": 0.446,
+      "travelTime": 0.0
+    },
+    {
+      "time": 46.229,
+      "type": "B",
+      "intensity": 0.014,
+      "travelTime": 0.0
+    },
+    {
+      "time": 47.147,
+      "type": "A",
+      "intensity": 0.036,
+      "travelTime": 0.0
+    },
+    {
+      "time": 48.011,
+      "type": "B",
+      "intensity": 0.032,
+      "travelTime": 0.0
+    },
+    {
+      "time": 48.8,
+      "type": "B",
+      "intensity": 0.032,
+      "travelTime": 0.0
+    },
+    {
+      "time": 49.568,
+      "type": "A",
+      "intensity": 0.283,
+      "travelTime": 0.0
+    },
+    {
+      "time": 50.325,
+      "type": "B",
+      "intensity": 0.156,
+      "travelTime": 0.0
+    },
+    {
+      "time": 51.168,
+      "type": "A",
+      "intensity": 0.026,
+      "travelTime": 0.0
+    },
+    {
+      "time": 51.936,
+      "type": "B",
+      "intensity": 0.046,
+      "travelTime": 0.0
+    },
+    {
+      "time": 52.821,
+      "type": "B",
+      "intensity": 0.057,
+      "travelTime": 0.0
+    },
+    {
+      "time": 54.549,
+      "type": "A",
+      "intensity": 0.025,
+      "travelTime": 0.0
+    },
+    {
+      "time": 55.243,
+      "type": "A",
+      "intensity": 0.071,
+      "travelTime": 0.0
+    },
+    {
+      "time": 56.043,
+      "type": "B",
+      "intensity": 0.263,
+      "travelTime": 0.0
+    },
+    {
+      "time": 57.067,
+      "type": "B",
+      "intensity": 0.355,
+      "travelTime": 0.0
+    },
+    {
+      "time": 57.931,
+      "type": "B",
+      "intensity": 0.048,
+      "travelTime": 0.0
+    },
+    {
+      "time": 58.731,
+      "type": "A",
+      "intensity": 0.041,
+      "travelTime": 0.0
+    },
+    {
+      "time": 59.435,
+      "type": "B",
+      "intensity": 0.037,
+      "travelTime": 0.0
+    },
+    {
+      "time": 60.203,
+      "type": "A",
+      "intensity": 0.037,
+      "travelTime": 0.0
+    },
+    {
+      "time": 60.992,
+      "type": "B",
+      "intensity": 0.025,
+      "travelTime": 0.0
+    },
+    {
+      "time": 62.155,
+      "type": "B",
+      "intensity": 0.037,
+      "travelTime": 0.0
+    },
+    {
+      "time": 62.816,
+      "type": "A",
+      "intensity": 0.06,
+      "travelTime": 0.0
+    },
+    {
+      "time": 63.531,
+      "type": "A",
+      "intensity": 0.034,
+      "travelTime": 0.0
+    },
+    {
+      "time": 64.256,
+      "type": "B",
+      "intensity": 0.228,
+      "travelTime": 0.0
+    },
+    {
+      "time": 65.429,
+      "type": "A",
+      "intensity": 0.059,
+      "travelTime": 0.0
+    },
+    {
+      "time": 66.336,
+      "type": "A",
+      "intensity": 0.042,
+      "travelTime": 0.0
+    },
+    {
+      "time": 67.125,
+      "type": "A",
+      "intensity": 0.034,
+      "travelTime": 0.0
+    },
+    {
+      "time": 68.437,
+      "type": "B",
+      "intensity": 0.042,
+      "travelTime": 0.0
+    },
+    {
+      "time": 69.664,
+      "type": "A",
+      "intensity": 0.273,
+      "travelTime": 0.0
+    },
+    {
+      "time": 70.997,
+      "type": "B",
+      "intensity": 0.048,
+      "travelTime": 0.0
+    },
+    {
+      "time": 72.32,
+      "type": "A",
+      "intensity": 0.032,
+      "travelTime": 0.0
+    },
+    {
+      "time": 73.227,
+      "type": "B",
+      "intensity": 0.051,
+      "travelTime": 0.0
+    },
+    {
+      "time": 74.443,
+      "type": "A",
+      "intensity": 0.067,
+      "travelTime": 0.0
+    },
+    {
+      "time": 75.339,
+      "type": "A",
+      "intensity": 0.064,
+      "travelTime": 0.0
+    },
+    {
+      "time": 76.128,
+      "type": "B",
+      "intensity": 0.037,
+      "travelTime": 0.0
+    },
+    {
+      "time": 76.864,
+      "type": "B",
+      "intensity": 0.285,
+      "travelTime": 0.0
+    },
+    {
+      "time": 77.909,
+      "type": "B",
+      "intensity": 0.036,
+      "travelTime": 0.0
+    },
+    {
+      "time": 78.667,
+      "type": "A",
+      "intensity": 0.292,
+      "travelTime": 0.0
+    },
+    {
+      "time": 79.531,
+      "type": "B",
+      "intensity": 0.036,
+      "travelTime": 0.0
+    },
+    {
+      "time": 80.928,
+      "type": "B",
+      "intensity": 0.046,
+      "travelTime": 0.0
+    },
+    {
+      "time": 81.632,
+      "type": "A",
+      "intensity": 0.041,
+      "travelTime": 0.0
+    },
+    {
+      "time": 82.432,
+      "type": "B",
+      "intensity": 0.067,
+      "travelTime": 0.0
+    },
+    {
+      "time": 83.445,
+      "type": "A",
+      "intensity": 0.057,
+      "travelTime": 0.0
+    },
+    {
+      "time": 84.309,
+      "type": "B",
+      "intensity": 0.03,
+      "travelTime": 0.0
+    },
+    {
+      "time": 85.12,
+      "type": "B",
+      "intensity": 0.034,
+      "travelTime": 0.0
+    },
+    {
+      "time": 85.845,
+      "type": "A",
+      "intensity": 0.079,
+      "travelTime": 0.0
+    },
+    {
+      "time": 87.04,
+      "type": "B",
+      "intensity": 0.036,
+      "travelTime": 0.0
+    },
+    {
+      "time": 88.235,
+      "type": "A",
+      "intensity": 0.036,
+      "travelTime": 0.0
+    },
+    {
+      "time": 89.035,
+      "type": "B",
+      "intensity": 0.032,
+      "travelTime": 0.0
+    },
+    {
+      "time": 89.739,
+      "type": "A",
+      "intensity": 0.033,
+      "travelTime": 0.0
+    },
+    {
+      "time": 90.667,
+      "type": "B",
+      "intensity": 0.245,
+      "travelTime": 0.0
+    },
+    {
+      "time": 91.467,
+      "type": "A",
+      "intensity": 0.026,
+      "travelTime": 0.0
+    },
+    {
+      "time": 92.149,
+      "type": "B",
+      "intensity": 0.035,
+      "travelTime": 0.0
+    },
+    {
+      "time": 93.227,
+      "type": "B",
+      "intensity": 0.044,
+      "travelTime": 0.0
+    },
+    {
+      "time": 93.952,
+      "type": "B",
+      "intensity": 0.122,
+      "travelTime": 0.0
+    },
+    {
+      "time": 94.731,
+      "type": "A",
+      "intensity": 0.046,
+      "travelTime": 0.0
+    },
+    {
+      "time": 95.925,
+      "type": "A",
+      "intensity": 0.028,
+      "travelTime": 0.0
+    },
+    {
+      "time": 97.099,
+      "type": "B",
+      "intensity": 0.036,
+      "travelTime": 0.0
+    },
+    {
+      "time": 98.144,
+      "type": "B",
+      "intensity": 0.045,
+      "travelTime": 0.0
+    },
+    {
+      "time": 98.997,
+      "type": "A",
+      "intensity": 0.032,
+      "travelTime": 0.0
+    },
+    {
+      "time": 99.648,
+      "type": "A",
+      "intensity": 0.082,
+      "travelTime": 0.0
+    },
+    {
+      "time": 100.427,
+      "type": "A",
+      "intensity": 0.024,
+      "travelTime": 0.0
+    },
+    {
+      "time": 101.12,
+      "type": "B",
+      "intensity": 0.033,
+      "travelTime": 0.0
+    },
+    {
+      "time": 102.528,
+      "type": "A",
+      "intensity": 0.04,
+      "travelTime": 0.0
+    },
+    {
+      "time": 103.232,
+      "type": "A",
+      "intensity": 0.038,
+      "travelTime": 0.0
+    },
+    {
+      "time": 104.309,
+      "type": "A",
+      "intensity": 0.028,
+      "travelTime": 0.0
+    },
+    {
+      "time": 105.003,
+      "type": "B",
+      "intensity": 0.021,
+      "travelTime": 0.0
+    },
+    {
+      "time": 105.952,
+      "type": "B",
+      "intensity": 0.049,
+      "travelTime": 0.0
+    },
+    {
+      "time": 106.891,
+      "type": "B",
+      "intensity": 0.038,
+      "travelTime": 0.0
+    },
+    {
+      "time": 107.968,
+      "type": "A",
+      "intensity": 0.034,
+      "travelTime": 0.0
+    },
+    {
+      "time": 109.323,
+      "type": "B",
+      "intensity": 0.035,
+      "travelTime": 0.0
+    },
+    {
+      "time": 110.24,
+      "type": "B",
+      "intensity": 0.024,
+      "travelTime": 0.0
+    },
+    {
+      "time": 111.061,
+      "type": "A",
+      "intensity": 0.029,
+      "travelTime": 0.0
+    },
+    {
+      "time": 112.107,
+      "type": "A",
+      "intensity": 0.042,
+      "travelTime": 0.0
+    },
+    {
+      "time": 113.323,
+      "type": "A",
+      "intensity": 0.066,
+      "travelTime": 0.0
+    },
+    {
+      "time": 114.208,
+      "type": "B",
+      "intensity": 0.111,
+      "travelTime": 0.0
+    },
+    {
+      "time": 115.083,
+      "type": "B",
+      "intensity": 0.033,
+      "travelTime": 0.0
+    },
+    {
+      "time": 117.579,
+      "type": "B",
+      "intensity": 0.042,
+      "travelTime": 0.0
+    },
+    {
+      "time": 118.421,
+      "type": "A",
+      "intensity": 0.051,
+      "travelTime": 0.0
+    },
+    {
+      "time": 121.003,
+      "type": "A",
+      "intensity": 0.037,
+      "travelTime": 0.0
+    }
+  ],
+  "sections": [
+    {
+      "start": 0.0,
+      "end": 32.0,
+      "type": "calm",
+      "energy": 0.138
+    },
+    {
+      "start": 32.0,
+      "end": 120.0,
+      "type": "normal",
+      "energy": 0.233
+    },
+    {
+      "start": 120.0,
+      "end": 123.048,
+      "type": "calm",
+      "energy": 0.05
+    }
+  ]
+}

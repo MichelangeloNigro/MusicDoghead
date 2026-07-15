@@ -1,0 +1,4 @@
+/* Result/Clear/Game Over overrides belong here. */
+.game-over-layout .mega-title { left: 22%; right: 48%; top: 24%; }
+.game-over-layout .character { left: 54%; right: auto; top: 18%; }
+.game-over-layout .dialogue-box { left: 4%; bottom: 5%; width: 40%; }

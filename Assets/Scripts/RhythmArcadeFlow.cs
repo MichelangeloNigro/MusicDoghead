@@ -1,0 +1,1330 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.UIElements;
+using UnityEngine.Video;
+
+[DisallowMultipleComponent]
+public class RhythmArcadeFlow : MonoBehaviour
+{
+    private enum ScreenState
+    {
+        Hidden,
+        Clear,
+        GameOver,
+        NameEntry,
+        HighScoreCinematic,
+        Leaderboard,
+        SongSelection,
+        DifficultySelection
+    }
+
+    [Serializable]
+    private class ScoreEntry
+    {
+        public string name;
+        public int score;
+    }
+
+    [Serializable]
+    private class ScoreTable
+    {
+        public List<ScoreEntry> entries = new();
+    }
+
+    private const string DefaultNameCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-";
+
+    public enum HighScoreCelebrationMode
+    {
+        None,
+        Video,
+        InEngineEvent
+    }
+
+    [Header("Gameplay References")]
+    [SerializeField] private RhythmGameController gameController;
+    [SerializeField] private RhythmScoreSystem scoreSystem;
+    [SerializeField] private RhythmEvolutionSystem evolutionSystem;
+    [SerializeField] private SpriteRenderer characterRenderer;
+    [SerializeField] private RhythmChartLibrary chartLibrary;
+
+    [Header("UI Toolkit Assets")]
+    [SerializeField] private UIDocument document;
+    [SerializeField] private PanelSettings panelSettings;
+    [SerializeField] private VisualTreeAsset visualTree;
+    [SerializeField] private StyleSheet styleSheet;
+    [SerializeField] private bool loadUiFromResources = true;
+    [SerializeField] private string resourcePath = "UI/RhythmArcadeUI";
+    [SerializeField] private string styleResourcePath = "UI/RhythmArcadeStyles";
+    [SerializeField] private string themeResourcePath = "UI/RhythmArcadeTheme";
+    [SerializeField] private int sortingOrder = 5000;
+
+    [Header("Arcade Flow")]
+    [Tooltip("Usually keep this OFF while testing gameplay. Turn it ON for the final arcade boot flow.")]
+    [SerializeField] private bool showSongSelectionOnAwake = false;
+    [SerializeField, Min(0f)] private float clearScreenSeconds = 10f;
+    [SerializeField, Min(0f)] private float inputDebounceSeconds = 0.20f;
+    [SerializeField] private string nameCharacters = DefaultNameCharacters;
+    [SerializeField, Range(3, 8)] private int nameSlotCount = 5;
+    [SerializeField] private bool allowBackButtonInNameEntry = true;
+
+    [Header("New #1 High Score Celebration")]
+    [SerializeField] private HighScoreCelebrationMode highScoreCelebrationMode = HighScoreCelebrationMode.None;
+    [Tooltip("Used when Celebration Mode is Video. Configure the VideoPlayer render mode/camera or RenderTexture in the Inspector.")]
+    [SerializeField] private VideoPlayer highScoreVideoPlayer;
+    [SerializeField] private VideoClip highScoreVideo;
+    [Tooltip("Maximum video time, or the duration of an in-engine celebration before the leaderboard appears.")]
+    [SerializeField, Min(0.1f)] private float highScoreCelebrationDuration = 8f;
+    [SerializeField] private bool allowSkippingHighScoreCelebration = true;
+    [SerializeField] private UnityEvent onHighScoreCelebrationStarted;
+    [SerializeField] private UnityEvent onHighScoreCelebrationFinished;
+
+    [Header("Result Text")]
+    [TextArea] [SerializeField] private string clearDialogue = "That's {TOTAL} points!";
+    [TextArea] [SerializeField] private string gameOverDialogue = "Only joking! Choose another song.";
+    [SerializeField] private string clearPrompt = "A: CONTINUE";
+    [SerializeField] private string gameOverPrompt = "A: MUSIC SELECT";
+
+    [Header("Optional Gameplay UI To Hide")]
+    [Tooltip("Canvas/HUD objects that should disappear while the clear, game-over, leaderboard, name-entry or song-select screens are visible.")]
+    [SerializeField] private GameObject[] gameplayUiToHideWhileArcadeScreenVisible;
+
+    private VisualElement root;
+    private VisualElement resultScreen;
+    private VisualElement nameScreen;
+    private VisualElement leaderboardScreen;
+    private VisualElement selectionScreen;
+    private VisualElement characterImage;
+    private VisualElement nameSlots;
+    private VisualElement leaderboardRows;
+    private VisualElement selectionList;
+
+    private readonly Dictionary<GameObject, bool> cachedGameplayUiState = new();
+    private readonly List<string> songNames = new();
+    private List<RhythmChartLibraryEntry> difficultyEntries = new();
+    private int[] nameCharacterIndices;
+
+    private ScreenState state = ScreenState.Hidden;
+    private float stateEnteredAt;
+    private float inputEnabledAt;
+    private int finalScore;
+    private int baseScore;
+    private int formBonus;
+    private int selectedNameSlot;
+    private int selectedSong;
+    private int selectedDifficulty;
+    private string resultSongName = "UNKNOWN SONG";
+    private bool subscribed;
+
+    public bool IsShowingArcadeScreen => state != ScreenState.Hidden;
+
+    private void Awake()
+    {
+        AutoFindReferences();
+        BuildDocument();
+        RefreshSongCatalog();
+        nameCharacterIndices = new int[Mathf.Max(1, nameSlotCount)];
+
+        if (showSongSelectionOnAwake)
+            ShowSongSelection();
+        else
+            ShowOnly(ScreenState.Hidden);
+    }
+
+    private void OnEnable()
+    {
+        AutoFindReferences();
+        SubscribeEvents();
+    }
+
+    private void OnDisable()
+    {
+        UnsubscribeEvents();
+        SetGameplayUiHidden(false);
+    }
+
+    private void Update()
+    {
+        if (state == ScreenState.Hidden)
+            return;
+
+        AnimateCharacter();
+
+        if (Time.unscaledTime < inputEnabledAt)
+            return;
+
+        if (state == ScreenState.Clear && Time.unscaledTime - stateEnteredAt >= clearScreenSeconds)
+        {
+            ShowNameEntry();
+            return;
+        }
+
+        bool confirm = Input.GetKeyDown(GetConfirmKey()) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space);
+        bool back = Input.GetKeyDown(GetBackKey()) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace);
+        bool up = Input.GetKeyDown(GetUpKey());
+        bool down = Input.GetKeyDown(GetDownKey());
+
+        if (state == ScreenState.HighScoreCinematic)
+        {
+            UpdateHighScoreCelebration(confirm);
+            return;
+        }
+
+        switch (state)
+        {
+            case ScreenState.Clear:
+                if (confirm)
+                    ShowNameEntry();
+                break;
+
+            case ScreenState.GameOver:
+                if (confirm)
+                    ShowSongSelection();
+                break;
+
+            case ScreenState.NameEntry:
+                HandleNameInput(up, down, confirm, back);
+                break;
+
+            case ScreenState.Leaderboard:
+                if (confirm)
+                    ShowSongSelection();
+                break;
+
+            case ScreenState.SongSelection:
+                HandleSongSelection(up, down, confirm);
+                break;
+
+            case ScreenState.DifficultySelection:
+                HandleDifficultySelection(up, down, confirm, back);
+                break;
+        }
+    }
+
+    private void SubscribeEvents()
+    {
+        if (subscribed || evolutionSystem == null)
+            return;
+
+        evolutionSystem.GameOver += HandleGameOver;
+        evolutionSystem.EndBonusApplied += HandleClear;
+        subscribed = true;
+    }
+
+    private void UnsubscribeEvents()
+    {
+        if (!subscribed || evolutionSystem == null)
+            return;
+
+        evolutionSystem.GameOver -= HandleGameOver;
+        evolutionSystem.EndBonusApplied -= HandleClear;
+        subscribed = false;
+    }
+
+    private void HandleClear(int appliedFormBonus)
+    {
+        formBonus = Mathf.Max(0, appliedFormBonus);
+        finalScore = scoreSystem != null ? scoreSystem.hiddenScore : formBonus;
+        baseScore = Mathf.Max(0, finalScore - formBonus);
+        resultSongName = GetCurrentSongName();
+
+        ConfigureResult(false, baseScore, formBonus, finalScore);
+        ShowOnly(ScreenState.Clear);
+    }
+
+    private void HandleGameOver()
+    {
+        finalScore = scoreSystem != null ? scoreSystem.hiddenScore : 0;
+        baseScore = finalScore;
+        formBonus = 0;
+        resultSongName = GetCurrentSongName();
+
+        StopGameplayForGameOver();
+        ConfigureResult(true, baseScore, formBonus, finalScore);
+        ShowOnly(ScreenState.GameOver);
+    }
+
+    private void ConfigureResult(bool gameOver, int basePoints, int bonus, int total)
+    {
+        if (resultScreen == null)
+            return;
+
+        resultScreen.EnableInClassList("game-over-layout", gameOver);
+        SetText("result-title", gameOver ? "GAME OVER!" : "CLEAR!");
+        SetText("base-score", gameOver ? $"POINTS  {basePoints:N0}" : $"BASE POINTS  {basePoints:N0}");
+        SetText("bonus-score", gameOver ? string.Empty : $"+ FORM BONUS  {bonus:N0}");
+        SetText("final-score", gameOver ? string.Empty : $"TOTAL  {total:N0}");
+        SetText("result-dialogue", FormatResultText(gameOver ? gameOverDialogue : clearDialogue, basePoints, bonus, total));
+        SetText("result-prompt", FormatControlPrompt(gameOver ? gameOverPrompt : clearPrompt));
+
+        ApplyCharacterSprite(gameOver);
+        ApplyResultInlineLayout(gameOver);
+    }
+
+    private string FormatResultText(string template, int basePoints, int bonus, int total)
+    {
+        if (string.IsNullOrEmpty(template))
+            return string.Empty;
+
+        return template
+            .Replace("{BASE}", basePoints.ToString("N0"))
+            .Replace("{BONUS}", bonus.ToString("N0"))
+            .Replace("{TOTAL}", total.ToString("N0"))
+            .Replace("{SONG}", resultSongName);
+    }
+
+    private void ApplyCharacterSprite(bool gameOver)
+    {
+        if (characterImage == null)
+            return;
+
+        characterImage.RemoveFromClassList(gameOver ? "character-left" : "character-right");
+        characterImage.AddToClassList(gameOver ? "character-right" : "character-left");
+
+        if (characterRenderer == null || characterRenderer.sprite == null)
+        {
+            characterImage.style.backgroundImage = StyleKeyword.None;
+            return;
+        }
+
+        characterImage.style.backgroundImage = new StyleBackground(characterRenderer.sprite);
+        characterImage.style.unityBackgroundImageTintColor = characterRenderer.color;
+    }
+
+    private void ShowNameEntry()
+    {
+        int count = Mathf.Max(1, nameSlotCount);
+        if (nameCharacterIndices == null || nameCharacterIndices.Length != count)
+            nameCharacterIndices = new int[count];
+
+        selectedNameSlot = 0;
+        Array.Clear(nameCharacterIndices, 0, nameCharacterIndices.Length);
+        DrawNameSlots();
+        string confirm = GetKeyDisplayName(GetConfirmKey());
+        string back = GetKeyDisplayName(GetBackKey());
+        SetText("name-prompt", allowBackButtonInNameEntry
+            ? $"UP / DOWN: LETTER    {confirm}: CONFIRM    {back}: BACK"
+            : $"UP / DOWN: LETTER    {confirm}: CONFIRM");
+        ShowOnly(ScreenState.NameEntry);
+    }
+
+    private void HandleNameInput(bool up, bool down, bool confirm, bool back)
+    {
+        if (nameCharacterIndices == null || nameCharacterIndices.Length == 0)
+            return;
+
+        string alphabet = GetNameAlphabet();
+
+        if (up || down)
+        {
+            int direction = up ? 1 : -1;
+            nameCharacterIndices[selectedNameSlot] = Mod(nameCharacterIndices[selectedNameSlot] + direction, alphabet.Length);
+            DrawNameSlots();
+            Debounce();
+        }
+
+        if (back && allowBackButtonInNameEntry)
+        {
+            selectedNameSlot = Mathf.Max(0, selectedNameSlot - 1);
+            DrawNameSlots();
+            Debounce();
+            return;
+        }
+
+        if (!confirm)
+            return;
+
+        selectedNameSlot++;
+        if (selectedNameSlot >= nameCharacterIndices.Length)
+        {
+            string playerName = new string(nameCharacterIndices.Select(index => alphabet[index]).ToArray());
+            bool isNewNumberOne = SaveScore(resultSongName, playerName, finalScore);
+            if (isNewNumberOne)
+                StartHighScoreCelebration();
+            else
+                ShowLeaderboard();
+        }
+        else
+        {
+            DrawNameSlots();
+            Debounce();
+        }
+    }
+
+    private void DrawNameSlots()
+    {
+        if (nameSlots == null)
+            return;
+
+        string alphabet = GetNameAlphabet();
+        nameSlots.Clear();
+
+        for (int i = 0; i < nameCharacterIndices.Length; i++)
+        {
+            Label slot = new Label(alphabet[nameCharacterIndices[i]].ToString());
+            slot.name = $"name-slot-{i + 1}";
+            slot.AddToClassList("name-slot");
+            slot.EnableInClassList("active", i == selectedNameSlot);
+            nameSlots.Add(slot);
+        }
+    }
+
+    private void ShowLeaderboard()
+    {
+        SetText("leaderboard-song", resultSongName);
+        SetText("leaderboard-prompt", $"{GetKeyDisplayName(GetConfirmKey())}: MUSIC SELECT");
+
+        VisualElement songBalloon = leaderboardScreen?.Q<VisualElement>(className: "song-balloon");
+        if (songBalloon != null)
+        {
+            songBalloon.style.left = Length.Percent(4f);
+            songBalloon.style.top = StyleKeyword.Auto;
+            songBalloon.style.bottom = Length.Percent(5f);
+            songBalloon.style.maxWidth = Length.Percent(40f);
+        }
+
+        if (leaderboardRows != null)
+        {
+            leaderboardRows.Clear();
+            List<ScoreEntry> scores = LoadScores(resultSongName);
+
+            for (int i = 0; i < 5; i++)
+            {
+                ScoreEntry entry = i < scores.Count ? scores[i] : new ScoreEntry { name = "-----", score = 0 };
+                VisualElement row = new VisualElement();
+                row.AddToClassList("leaderboard-row");
+                row.EnableInClassList("new-score-row", string.Equals(entry.name, GetSubmittedName(), StringComparison.OrdinalIgnoreCase) && entry.score == finalScore);
+                row.Add(LabelWithClass((i + 1).ToString(), "leaderboard-rank"));
+                row.Add(LabelWithClass(entry.name, "leaderboard-name"));
+                row.Add(LabelWithClass(entry.score.ToString("N0"), "leaderboard-score"));
+                leaderboardRows.Add(row);
+            }
+        }
+
+        ShowOnly(ScreenState.Leaderboard);
+    }
+
+    private void StartHighScoreCelebration()
+    {
+        if (highScoreCelebrationMode == HighScoreCelebrationMode.None)
+        {
+            ShowLeaderboard();
+            return;
+        }
+
+        if (highScoreCelebrationMode == HighScoreCelebrationMode.Video)
+        {
+            if (highScoreVideoPlayer == null || highScoreVideo == null)
+            {
+                Debug.LogWarning("New high-score video mode is selected, but no VideoPlayer or VideoClip is assigned.", this);
+                ShowLeaderboard();
+                return;
+            }
+
+            highScoreVideoPlayer.clip = highScoreVideo;
+            highScoreVideoPlayer.isLooping = false;
+            highScoreVideoPlayer.Play();
+        }
+
+        onHighScoreCelebrationStarted?.Invoke();
+        ShowOnly(ScreenState.HighScoreCinematic);
+    }
+
+    private void UpdateHighScoreCelebration(bool confirm)
+    {
+        float elapsed = Time.unscaledTime - stateEnteredAt;
+        bool skipped = allowSkippingHighScoreCelebration && confirm;
+        bool timedOut = elapsed >= highScoreCelebrationDuration;
+        bool videoFinished = highScoreCelebrationMode == HighScoreCelebrationMode.Video &&
+                             elapsed > 0.25f && highScoreVideoPlayer != null &&
+                             highScoreVideoPlayer.frame > 0 && !highScoreVideoPlayer.isPlaying;
+
+        if (skipped || timedOut || videoFinished)
+            FinishHighScoreCelebration();
+    }
+
+    private void FinishHighScoreCelebration()
+    {
+        if (highScoreVideoPlayer != null && highScoreVideoPlayer.isPlaying)
+            highScoreVideoPlayer.Stop();
+        onHighScoreCelebrationFinished?.Invoke();
+        ShowLeaderboard();
+    }
+
+    public void ShowSongSelection()
+    {
+        RefreshSongCatalog();
+        selectedSong = Mathf.Clamp(selectedSong, 0, Mathf.Max(0, songNames.Count - 1));
+        DrawSongSelection();
+        ShowOnly(ScreenState.SongSelection);
+    }
+
+    private void HandleSongSelection(bool up, bool down, bool confirm)
+    {
+        if (songNames.Count == 0)
+            return;
+
+        if (up || down)
+        {
+            selectedSong = Mod(selectedSong + (down ? 1 : -1), songNames.Count);
+            DrawSongSelection();
+            Debounce();
+        }
+
+        if (!confirm)
+            return;
+
+        difficultyEntries = GetEntriesForSong(songNames[selectedSong]);
+        selectedDifficulty = 0;
+        DrawDifficultySelection();
+        ShowOnly(ScreenState.DifficultySelection);
+    }
+
+    private void HandleDifficultySelection(bool up, bool down, bool confirm, bool back)
+    {
+        if (back)
+        {
+            ShowSongSelection();
+            return;
+        }
+
+        if (difficultyEntries == null || difficultyEntries.Count == 0)
+            return;
+
+        if (up || down)
+        {
+            selectedDifficulty = Mod(selectedDifficulty + (down ? 1 : -1), difficultyEntries.Count);
+            DrawDifficultySelection();
+            Debounce();
+        }
+
+        if (confirm)
+            StartSelectedChart(difficultyEntries[selectedDifficulty]);
+    }
+
+    private void DrawSongSelection()
+    {
+        SetText("selection-title", "MUSIC SELECT");
+        SetText("selection-song", songNames.Count == 0 ? "NO CHARTS FOUND" : songNames[selectedSong]);
+        SetText("selection-difficulty", songNames.Count == 0 ? "CREATE A RHYTHM CHART LIBRARY" : "SELECT A SONG");
+        SetText("selection-prompt", songNames.Count == 0 ? "BUILD A RHYTHM CHART LIBRARY ASSET" : $"UP / DOWN: SELECT    {GetKeyDisplayName(GetConfirmKey())}: DIFFICULTY");
+        DrawSelectionItems(songNames, selectedSong);
+    }
+
+    private void DrawDifficultySelection()
+    {
+        SetText("selection-title", "DIFFICULTY");
+        SetText("selection-song", songNames.Count == 0 ? "NO SONG" : songNames[selectedSong]);
+        SetText("selection-difficulty", difficultyEntries.Count == 0 ? "NO DIFFICULTIES" : difficultyEntries[selectedDifficulty].difficulty.ToUpperInvariant());
+        SetText("selection-prompt", $"UP / DOWN: SELECT    {GetKeyDisplayName(GetConfirmKey())}: PLAY    {GetKeyDisplayName(GetBackKey())}: BACK");
+        DrawSelectionItems(difficultyEntries.Select(entry => entry.difficulty.ToUpperInvariant()).ToList(), selectedDifficulty);
+    }
+
+    private void DrawSelectionItems(IReadOnlyList<string> items, int active)
+    {
+        if (selectionList == null)
+            return;
+
+        selectionList.Clear();
+
+        if (items == null || items.Count == 0)
+        {
+            Label empty = new Label("NO ITEMS");
+            empty.AddToClassList("selection-item");
+            empty.AddToClassList("active");
+            selectionList.Add(empty);
+            return;
+        }
+
+        for (int i = 0; i < items.Count; i++)
+        {
+            Label label = new Label(items[i]);
+            label.AddToClassList("selection-item");
+            label.EnableInClassList("active", i == active);
+            selectionList.Add(label);
+        }
+    }
+
+    private void StartSelectedChart(RhythmChartLibraryEntry entry)
+    {
+        if (entry == null || entry.chart == null || gameController == null)
+            return;
+
+        SetGameplayUiHidden(false);
+        ShowOnly(ScreenState.Hidden);
+        TryResetEvolution();
+        FindAnyObjectByType<RhythmCameraDirector>()?.ResetForNewSong();
+
+        if (!TryPlayChartThroughController(entry.chart, entry.song))
+            StartChartFallback(entry.chart, entry.song);
+    }
+
+    private bool TryPlayChartThroughController(TextAsset chart, AudioClip song)
+    {
+        MethodInfo method = gameController.GetType().GetMethod(
+            "PlayChart",
+            BindingFlags.Instance | BindingFlags.Public,
+            null,
+            new[] { typeof(TextAsset), typeof(AudioClip) },
+            null);
+
+        if (method == null)
+            return false;
+
+        method.Invoke(gameController, new object[] { chart, song });
+        return true;
+    }
+
+    private void StartChartFallback(TextAsset chart, AudioClip song)
+    {
+        gameController.enabled = true;
+        gameController.chartJson = chart;
+
+        if (gameController.audioSource != null && song != null)
+            gameController.audioSource.clip = song;
+
+        gameController.EditorStop();
+        gameController.EditorPlay();
+    }
+
+    private void StopGameplayForGameOver()
+    {
+        if (gameController == null)
+            return;
+
+        MethodInfo method = gameController.GetType().GetMethod("StopForGameOver", BindingFlags.Instance | BindingFlags.Public);
+        if (method != null)
+        {
+            method.Invoke(gameController, null);
+            return;
+        }
+
+        if (gameController.audioSource != null)
+            gameController.audioSource.Stop();
+    }
+
+    private void BuildDocument()
+    {
+        if (document == null)
+            document = GetComponent<UIDocument>();
+        if (document == null)
+            document = gameObject.AddComponent<UIDocument>();
+
+        if (panelSettings == null)
+            panelSettings = document.panelSettings;
+        if (panelSettings == null)
+            panelSettings = CreateRuntimePanelSettings();
+
+        document.panelSettings = panelSettings;
+        document.sortingOrder = sortingOrder;
+        document.enabled = true;
+
+        if (loadUiFromResources)
+        {
+            if (visualTree == null)
+                visualTree = Resources.Load<VisualTreeAsset>(resourcePath);
+            if (styleSheet == null)
+                styleSheet = Resources.Load<StyleSheet>(styleResourcePath);
+        }
+
+        document.rootVisualElement.Clear();
+        document.rootVisualElement.style.flexGrow = 1f;
+        document.rootVisualElement.style.position = Position.Absolute;
+        document.rootVisualElement.style.left = 0f;
+        document.rootVisualElement.style.right = 0f;
+        document.rootVisualElement.style.top = 0f;
+        document.rootVisualElement.style.bottom = 0f;
+
+        if (visualTree != null)
+            visualTree.CloneTree(document.rootVisualElement);
+        else
+            BuildFallbackTree(document.rootVisualElement);
+
+        VisualElement arcadeRoot = document.rootVisualElement.Q<VisualElement>("arcade-root");
+        if (arcadeRoot != null && arcadeRoot.Q<VisualElement>("result-screen") == null)
+            LoadScreenTemplates(arcadeRoot);
+
+        if (styleSheet != null)
+            document.rootVisualElement.styleSheets.Add(styleSheet);
+
+        CacheUiElements();
+        ApplySafetyLayoutStyles();
+        ApplyEmergencyInlineStylesIfStylesheetMissing();
+    }
+
+    private void LoadScreenTemplates(VisualElement parent)
+    {
+        string[] paths =
+        {
+            "UI/Screens/ResultScreen",
+            "UI/Screens/NameEntryScreen",
+            "UI/Screens/LeaderboardScreen",
+            "UI/Screens/MusicSelectionScreen"
+        };
+
+        foreach (string path in paths)
+        {
+            VisualTreeAsset screen = Resources.Load<VisualTreeAsset>(path);
+            if (screen != null)
+                screen.CloneTree(parent);
+            else
+                Debug.LogError($"Missing arcade screen template at Resources/{path}.uxml", this);
+        }
+    }
+
+    private PanelSettings CreateRuntimePanelSettings()
+    {
+        PanelSettings settings = ScriptableObject.CreateInstance<PanelSettings>();
+        settings.name = "Runtime Rhythm Arcade Panel Settings";
+        settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+        settings.referenceResolution = new Vector2Int(1920, 1080);
+
+        if (loadUiFromResources)
+            settings.themeStyleSheet = Resources.Load<ThemeStyleSheet>(themeResourcePath);
+
+        return settings;
+    }
+
+    private void BuildFallbackTree(VisualElement parent)
+    {
+        root = new VisualElement { name = "arcade-root" };
+        root.AddToClassList("arcade-root");
+        parent.Add(root);
+
+        resultScreen = AddScreen(root, "result-screen", "result-screen");
+        resultScreen.Add(new Label("CLEAR!") { name = "result-title" }.WithClass("mega-title"));
+        resultScreen.Add(new VisualElement { name = "result-character" }.WithClass("character", "character-left"));
+        VisualElement scoreBlock = new VisualElement().WithClass("score-block");
+        scoreBlock.Add(new Label("BASE POINTS 0") { name = "base-score" }.WithClass("score-line"));
+        scoreBlock.Add(new Label("+ FORM BONUS 0") { name = "bonus-score" }.WithClass("score-line", "bonus"));
+        scoreBlock.Add(new VisualElement().WithClass("score-rule"));
+        scoreBlock.Add(new Label("TOTAL 0") { name = "final-score" }.WithClass("score-total"));
+        resultScreen.Add(scoreBlock);
+        resultScreen.Add(new Label("That's a clear!") { name = "result-dialogue" }.WithClass("dialogue-box"));
+        resultScreen.Add(new Label("A: CONTINUE") { name = "result-prompt" }.WithClass("prompt"));
+
+        nameScreen = AddScreen(root, "name-screen");
+        nameScreen.Add(new Label("ENTER YOUR NAME") { name = "name-title" }.WithClass("large-title"));
+        nameScreen.Add(new VisualElement { name = "name-slots" }.WithClass("name-slots"));
+        nameScreen.Add(new Label("UP / DOWN: LETTER    A: CONFIRM") { name = "name-prompt" }.WithClass("prompt"));
+
+        leaderboardScreen = AddScreen(root, "leaderboard-screen");
+        VisualElement balloon = new VisualElement().WithClass("song-balloon");
+        balloon.Add(new Label("SONG") { name = "leaderboard-song" });
+        leaderboardScreen.Add(balloon);
+        leaderboardScreen.Add(new Label("HIGH SCORE") { name = "leaderboard-title" }.WithClass("large-title"));
+        leaderboardScreen.Add(new VisualElement { name = "leaderboard-rows" }.WithClass("leaderboard-rows"));
+        leaderboardScreen.Add(new Label("A: MUSIC SELECT") { name = "leaderboard-prompt" }.WithClass("prompt"));
+
+        selectionScreen = AddScreen(root, "selection-screen");
+        selectionScreen.Add(new Label("MUSIC SELECT") { name = "selection-title" }.WithClass("mega-title", "selection-title"));
+        VisualElement frame = new VisualElement().WithClass("selection-frame");
+        frame.Add(new Label("SONG") { name = "selection-song" }.WithClass("selected-song"));
+        frame.Add(new Label("DIFFICULTY") { name = "selection-difficulty" }.WithClass("selected-difficulty"));
+        frame.Add(new VisualElement { name = "selection-list" }.WithClass("selection-list"));
+        selectionScreen.Add(frame);
+        selectionScreen.Add(new Label("UP / DOWN: SELECT    A: CONFIRM") { name = "selection-prompt" }.WithClass("prompt"));
+    }
+
+    private VisualElement AddScreen(VisualElement parent, string name, params string[] extraClasses)
+    {
+        VisualElement screen = new VisualElement { name = name };
+        screen.AddToClassList("screen");
+        foreach (string className in extraClasses)
+            screen.AddToClassList(className);
+        parent.Add(screen);
+        return screen;
+    }
+
+    private void CacheUiElements()
+    {
+        root = document.rootVisualElement.Q<VisualElement>("arcade-root") ?? document.rootVisualElement;
+        resultScreen = root.Q<VisualElement>("result-screen");
+        nameScreen = root.Q<VisualElement>("name-screen");
+        leaderboardScreen = root.Q<VisualElement>("leaderboard-screen");
+        selectionScreen = root.Q<VisualElement>("selection-screen");
+        characterImage = root.Q<VisualElement>("result-character");
+        nameSlots = root.Q<VisualElement>("name-slots");
+        leaderboardRows = root.Q<VisualElement>("leaderboard-rows");
+        selectionList = root.Q<VisualElement>("selection-list");
+    }
+
+    private void ApplySafetyLayoutStyles()
+    {
+        if (root == null)
+            return;
+
+        root.style.position = Position.Absolute;
+        root.style.left = 0f;
+        root.style.right = 0f;
+        root.style.top = 0f;
+        root.style.bottom = 0f;
+        root.style.backgroundColor = new Color(0f, 0f, 0f, 1f);
+        root.style.color = Color.white;
+        root.style.flexGrow = 1f;
+
+        ApplyScreenSafety(resultScreen);
+        ApplyScreenSafety(nameScreen);
+        ApplyScreenSafety(leaderboardScreen);
+        ApplyScreenSafety(selectionScreen);
+    }
+
+    private static void ApplyScreenSafety(VisualElement screen)
+    {
+        if (screen == null)
+            return;
+
+        screen.style.position = Position.Absolute;
+        screen.style.left = 0f;
+        screen.style.right = 0f;
+        screen.style.top = 0f;
+        screen.style.bottom = 0f;
+    }
+
+
+    private void ApplyEmergencyInlineStylesIfStylesheetMissing()
+    {
+        if (styleSheet != null || root == null)
+            return;
+
+        Label resultTitle = root.Q<Label>("result-title");
+        if (resultTitle != null)
+        {
+            resultTitle.style.position = Position.Absolute;
+            resultTitle.style.left = Length.Percent(35f);
+            resultTitle.style.right = Length.Percent(5f);
+            resultTitle.style.top = Length.Percent(7f);
+            resultTitle.style.fontSize = 86f;
+            resultTitle.style.unityTextAlign = TextAnchor.MiddleCenter;
+        }
+
+        Label nameTitle = root.Q<Label>("name-title");
+        Label leaderboardTitle = root.Q<Label>("leaderboard-title");
+        foreach (Label title in new[] { nameTitle, leaderboardTitle })
+        {
+            if (title == null)
+                continue;
+            title.style.position = Position.Absolute;
+            title.style.left = Length.Percent(5f);
+            title.style.right = Length.Percent(5f);
+            title.style.top = Length.Percent(8f);
+            title.style.fontSize = 54f;
+            title.style.unityTextAlign = TextAnchor.MiddleCenter;
+        }
+
+        VisualElement character = root.Q<VisualElement>("result-character");
+        if (character != null)
+        {
+            character.style.position = Position.Absolute;
+            character.style.left = Length.Percent(5f);
+            character.style.top = Length.Percent(22f);
+            character.style.width = Length.Percent(32f);
+            character.style.height = Length.Percent(58f);
+            character.style.unityBackgroundScaleMode = ScaleMode.ScaleToFit;
+        }
+
+        VisualElement scoreBlock = root.Q<VisualElement>(className: "score-block");
+        if (scoreBlock != null)
+        {
+            scoreBlock.style.position = Position.Absolute;
+            scoreBlock.style.left = Length.Percent(44f);
+            scoreBlock.style.right = Length.Percent(9f);
+            scoreBlock.style.top = Length.Percent(31f);
+        }
+
+        foreach (string scoreLabel in new[] { "base-score", "bonus-score" })
+        {
+            Label label = root.Q<Label>(scoreLabel);
+            if (label == null)
+                continue;
+            label.style.fontSize = 36f;
+            label.style.unityTextAlign = TextAnchor.MiddleRight;
+        }
+
+        Label totalLabel = root.Q<Label>("final-score");
+        if (totalLabel != null)
+        {
+            totalLabel.style.fontSize = 58f;
+            totalLabel.style.unityTextAlign = TextAnchor.MiddleRight;
+        }
+
+        Label dialogue = root.Q<Label>("result-dialogue");
+        if (dialogue != null)
+        {
+            dialogue.style.position = Position.Absolute;
+            dialogue.style.left = Length.Percent(4f);
+            dialogue.style.bottom = Length.Percent(5f);
+            dialogue.style.width = Length.Percent(50f);
+            dialogue.style.fontSize = 30f;
+            dialogue.style.borderLeftWidth = 4f;
+            dialogue.style.borderRightWidth = 4f;
+            dialogue.style.borderTopWidth = 4f;
+            dialogue.style.borderBottomWidth = 4f;
+            dialogue.style.borderLeftColor = Color.white;
+            dialogue.style.borderRightColor = Color.white;
+            dialogue.style.borderTopColor = Color.white;
+            dialogue.style.borderBottomColor = Color.white;
+            dialogue.style.paddingLeft = 20f;
+            dialogue.style.paddingRight = 20f;
+            dialogue.style.paddingTop = 12f;
+            dialogue.style.paddingBottom = 12f;
+        }
+
+        root.Query<Label>(className: "prompt").ForEach(prompt =>
+        {
+            prompt.style.position = Position.Absolute;
+            prompt.style.right = Length.Percent(4f);
+            prompt.style.bottom = Length.Percent(5f);
+            prompt.style.fontSize = 22f;
+            prompt.style.unityTextAlign = TextAnchor.MiddleRight;
+        });
+
+        if (nameSlots != null)
+        {
+            nameSlots.style.position = Position.Absolute;
+            nameSlots.style.left = Length.Percent(10f);
+            nameSlots.style.right = Length.Percent(10f);
+            nameSlots.style.top = Length.Percent(34f);
+            nameSlots.style.flexDirection = FlexDirection.Row;
+            nameSlots.style.justifyContent = Justify.Center;
+            nameSlots.style.alignItems = Align.Center;
+        }
+
+        if (leaderboardRows != null)
+        {
+            leaderboardRows.style.position = Position.Absolute;
+            leaderboardRows.style.left = Length.Percent(23f);
+            leaderboardRows.style.right = Length.Percent(23f);
+            leaderboardRows.style.top = Length.Percent(25f);
+        }
+
+        VisualElement selectionFrame = root.Q<VisualElement>(className: "selection-frame");
+        if (selectionFrame != null)
+        {
+            selectionFrame.style.position = Position.Absolute;
+            selectionFrame.style.left = Length.Percent(11f);
+            selectionFrame.style.right = Length.Percent(11f);
+            selectionFrame.style.top = Length.Percent(23f);
+            selectionFrame.style.bottom = Length.Percent(15f);
+            selectionFrame.style.borderLeftWidth = 4f;
+            selectionFrame.style.borderRightWidth = 4f;
+            selectionFrame.style.borderTopWidth = 4f;
+            selectionFrame.style.borderBottomWidth = 4f;
+            selectionFrame.style.borderLeftColor = Color.white;
+            selectionFrame.style.borderRightColor = Color.white;
+            selectionFrame.style.borderTopColor = Color.white;
+            selectionFrame.style.borderBottomColor = Color.white;
+            selectionFrame.style.paddingLeft = 32f;
+            selectionFrame.style.paddingRight = 32f;
+            selectionFrame.style.paddingTop = 28f;
+            selectionFrame.style.paddingBottom = 28f;
+        }
+    }
+
+    private void ApplyResultInlineLayout(bool gameOver)
+    {
+        Label title = root?.Q<Label>("result-title");
+        VisualElement scoreBlock = root?.Q<VisualElement>(className: "score-block");
+        Label basePoints = root?.Q<Label>("base-score");
+        Label bonus = root?.Q<Label>("bonus-score");
+        VisualElement rule = root?.Q<VisualElement>(className: "score-rule");
+        Label total = root?.Q<Label>("final-score");
+        Label dialogue = root?.Q<Label>("result-dialogue");
+        Label prompt = root?.Q<Label>("result-prompt");
+
+        if (title != null)
+        {
+            title.style.position = Position.Absolute;
+            title.style.left = Length.Percent(gameOver ? 22f : 33f);
+            title.style.right = Length.Percent(gameOver ? 48f : 4f);
+            title.style.top = Length.Percent(gameOver ? 24f : 7f);
+            title.style.height = gameOver ? 105f : 140f;
+            title.style.fontSize = gameOver ? 68f : 92f;
+            title.style.unityTextAlign = TextAnchor.MiddleCenter;
+        }
+
+        if (scoreBlock != null)
+        {
+            scoreBlock.style.position = Position.Absolute;
+            scoreBlock.style.left = Length.Percent(gameOver ? 22f : 44f);
+            scoreBlock.style.right = Length.Percent(gameOver ? 48f : 9f);
+            scoreBlock.style.top = Length.Percent(gameOver ? 42f : 31f);
+            scoreBlock.style.height = gameOver ? 80f : 250f;
+        }
+
+        if (basePoints != null)
+        {
+            basePoints.style.height = gameOver ? 80f : 56f;
+            basePoints.style.fontSize = gameOver ? 42f : 36f;
+            basePoints.style.unityTextAlign = gameOver ? TextAnchor.MiddleCenter : TextAnchor.MiddleRight;
+        }
+        if (bonus != null) bonus.style.display = gameOver ? DisplayStyle.None : DisplayStyle.Flex;
+        if (rule != null) rule.style.display = gameOver ? DisplayStyle.None : DisplayStyle.Flex;
+        if (total != null) total.style.display = gameOver ? DisplayStyle.None : DisplayStyle.Flex;
+
+        if (characterImage != null)
+        {
+            characterImage.style.position = Position.Absolute;
+            characterImage.style.left = Length.Percent(gameOver ? 54f : 5f);
+            characterImage.style.right = StyleKeyword.Auto;
+            characterImage.style.top = Length.Percent(gameOver ? 18f : 22f);
+            characterImage.style.width = Length.Percent(gameOver ? 32f : 33f);
+            characterImage.style.height = Length.Percent(gameOver ? 62f : 57f);
+            characterImage.style.unityBackgroundScaleMode = ScaleMode.ScaleToFit;
+        }
+
+        if (dialogue != null)
+        {
+            dialogue.style.position = Position.Absolute;
+            dialogue.style.left = Length.Percent(4f);
+            dialogue.style.bottom = Length.Percent(5f);
+            dialogue.style.width = Length.Percent(gameOver ? 40f : 48f);
+            dialogue.style.minHeight = gameOver ? 96f : 88f;
+            dialogue.style.fontSize = 30f;
+            dialogue.style.borderLeftWidth = 4f;
+            dialogue.style.borderRightWidth = 4f;
+            dialogue.style.borderTopWidth = 4f;
+            dialogue.style.borderBottomWidth = 4f;
+            dialogue.style.borderLeftColor = Color.white;
+            dialogue.style.borderRightColor = Color.white;
+            dialogue.style.borderTopColor = Color.white;
+            dialogue.style.borderBottomColor = Color.white;
+            dialogue.style.paddingLeft = 24f;
+            dialogue.style.paddingRight = 24f;
+            dialogue.style.paddingTop = 14f;
+            dialogue.style.paddingBottom = 14f;
+        }
+
+        if (prompt != null)
+        {
+            prompt.style.position = Position.Absolute;
+            prompt.style.right = Length.Percent(4f);
+            prompt.style.bottom = Length.Percent(gameOver ? 5f : 16f);
+            prompt.style.fontSize = 22f;
+            prompt.style.unityTextAlign = TextAnchor.MiddleRight;
+        }
+    }
+
+    private void ShowOnly(ScreenState newState)
+    {
+        state = newState;
+        stateEnteredAt = Time.unscaledTime;
+        inputEnabledAt = stateEnteredAt + inputDebounceSeconds;
+
+        bool arcadeActive = newState != ScreenState.Hidden;
+        bool visible = arcadeActive && newState != ScreenState.HighScoreCinematic;
+        if (document != null)
+        {
+            document.sortingOrder = sortingOrder;
+            document.enabled = true;
+        }
+
+        SetVisible(root, visible);
+        SetVisible(resultScreen, newState is ScreenState.Clear or ScreenState.GameOver);
+        SetVisible(nameScreen, newState == ScreenState.NameEntry);
+        SetVisible(leaderboardScreen, newState == ScreenState.Leaderboard);
+        SetVisible(selectionScreen, newState is ScreenState.SongSelection or ScreenState.DifficultySelection);
+        SetGameplayUiHidden(arcadeActive);
+    }
+
+    private static void SetVisible(VisualElement element, bool visible)
+    {
+        if (element == null)
+            return;
+        element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+
+    private void SetGameplayUiHidden(bool hidden)
+    {
+        if (gameplayUiToHideWhileArcadeScreenVisible == null)
+            return;
+
+        foreach (GameObject target in gameplayUiToHideWhileArcadeScreenVisible)
+        {
+            if (target == null || target == gameObject)
+                continue;
+
+            if (!cachedGameplayUiState.ContainsKey(target))
+                cachedGameplayUiState[target] = target.activeSelf;
+
+            target.SetActive(hidden ? false : cachedGameplayUiState[target]);
+        }
+
+        if (!hidden)
+            cachedGameplayUiState.Clear();
+    }
+
+    private void RefreshSongCatalog()
+    {
+        if (chartLibrary == null)
+            chartLibrary = Resources.Load<RhythmChartLibrary>("RhythmChartLibrary");
+
+        songNames.Clear();
+
+        if (chartLibrary == null || chartLibrary.entries == null)
+            return;
+
+        songNames.AddRange(chartLibrary.entries
+            .Where(entry => entry != null && entry.chart != null)
+            .Select(GetEntrySongName)
+            .Where(name => !string.IsNullOrWhiteSpace(name))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private List<RhythmChartLibraryEntry> GetEntriesForSong(string songName)
+    {
+        if (chartLibrary == null || chartLibrary.entries == null)
+            return new List<RhythmChartLibraryEntry>();
+
+        return chartLibrary.entries
+            .Where(entry => entry != null && entry.chart != null && string.Equals(GetEntrySongName(entry), songName, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(entry => DifficultyOrder(entry.difficulty))
+            .ThenBy(entry => entry.difficulty, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static string GetEntrySongName(RhythmChartLibraryEntry entry)
+    {
+        if (entry == null)
+            return string.Empty;
+
+        if (!string.IsNullOrWhiteSpace(entry.songName))
+            return entry.songName;
+
+        if (entry.song != null)
+            return entry.song.name;
+
+        if (entry.chart != null)
+            return StripDifficultySuffix(entry.chart.name);
+
+        return string.Empty;
+    }
+
+    private string GetCurrentSongName()
+    {
+        string source = TryGetLoadedChartSource();
+        if (!string.IsNullOrWhiteSpace(source))
+            return StripDifficultySuffix(System.IO.Path.GetFileNameWithoutExtension(source));
+
+        if (gameController != null && gameController.audioSource != null && gameController.audioSource.clip != null)
+            return gameController.audioSource.clip.name;
+
+        if (gameController != null && gameController.chartJson != null)
+            return StripDifficultySuffix(gameController.chartJson.name);
+
+        return "UNKNOWN SONG";
+    }
+
+    private string TryGetLoadedChartSource()
+    {
+        if (gameController == null)
+            return string.Empty;
+
+        PropertyInfo property = gameController.GetType().GetProperty("LoadedChart", BindingFlags.Instance | BindingFlags.Public);
+        object loadedChart = property?.GetValue(gameController);
+        if (loadedChart == null)
+            return string.Empty;
+
+        FieldInfo sourceField = loadedChart.GetType().GetField("source", BindingFlags.Instance | BindingFlags.Public);
+        return sourceField?.GetValue(loadedChart) as string ?? string.Empty;
+    }
+
+    private void AutoFindReferences()
+    {
+        if (document == null)
+            document = GetComponent<UIDocument>();
+        if (evolutionSystem == null)
+            evolutionSystem = GetComponent<RhythmEvolutionSystem>() ?? FindAnyObjectByType<RhythmEvolutionSystem>();
+        if (gameController == null)
+            gameController = FindAnyObjectByType<RhythmGameController>();
+        if (scoreSystem == null)
+            scoreSystem = FindAnyObjectByType<RhythmScoreSystem>();
+        if (characterRenderer == null && evolutionSystem != null)
+            characterRenderer = evolutionSystem.GetComponentInChildren<SpriteRenderer>();
+        if (characterRenderer == null)
+            characterRenderer = FindAnyObjectByType<SpriteRenderer>();
+        if (chartLibrary == null)
+            chartLibrary = Resources.Load<RhythmChartLibrary>("RhythmChartLibrary");
+    }
+
+    private void AnimateCharacter()
+    {
+        if (characterImage == null || state == ScreenState.Hidden)
+            return;
+
+        float bob = Mathf.Sin(Time.unscaledTime * 2.2f) * 1.15f;
+        float lean = Mathf.Sin(Time.unscaledTime * 1.3f) * 1.6f;
+        characterImage.style.top = Length.Percent(state == ScreenState.GameOver ? 18f + bob : 22f + bob);
+        characterImage.transform.rotation = Quaternion.Euler(0f, 0f, state == ScreenState.GameOver ? -5f + lean : lean);
+    }
+
+    private void TryResetEvolution()
+    {
+        if (evolutionSystem == null)
+            return;
+
+        MethodInfo method = evolutionSystem.GetType().GetMethod("ResetEvolution", BindingFlags.Instance | BindingFlags.Public);
+        method?.Invoke(evolutionSystem, null);
+    }
+
+    public void DebugShowSongSelection() => ShowSongSelection();
+    public void DebugHideArcadeUi() => ShowOnly(ScreenState.Hidden);
+    public void DebugEndSongNow() => InvokeControllerDebug("DebugEndSongImmediately");
+    public void DebugPerfectClearRemaining() => InvokeControllerDebug("DebugPerfectClearRemainingSong");
+    public void DebugTriggerGameOver() => InvokeEvolutionDebug("DebugTriggerGameOver");
+    public void DebugCycleForm() => InvokeEvolutionDebug("DebugCycleForm");
+    public void DebugMaxCoupons() => InvokeScoreDebug("DebugSetCouponsToMaximum");
+    public void DebugResetCoupons() => InvokeScoreDebug("DebugResetCoupons");
+
+    private void InvokeControllerDebug(string methodName) => InvokeOptional(gameController, methodName);
+    private void InvokeEvolutionDebug(string methodName) => InvokeOptional(evolutionSystem, methodName);
+    private void InvokeScoreDebug(string methodName) => InvokeOptional(scoreSystem, methodName);
+
+    private static void InvokeOptional(object target, string methodName)
+    {
+        if (target == null)
+            return;
+
+        target.GetType().GetMethod(methodName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.Invoke(target, null);
+    }
+
+    private KeyCode GetConfirmKey() => gameController != null ? gameController.buttonAKey : KeyCode.Z;
+    private KeyCode GetBackKey() => gameController != null ? gameController.buttonBKey : KeyCode.X;
+    private KeyCode GetUpKey() => gameController != null ? gameController.upKey : KeyCode.UpArrow;
+    private KeyCode GetDownKey() => gameController != null ? gameController.downKey : KeyCode.DownArrow;
+    private string FormatControlPrompt(string prompt)
+    {
+        if (string.IsNullOrWhiteSpace(prompt))
+            return string.Empty;
+
+        return prompt
+            .Replace("A:", GetKeyDisplayName(GetConfirmKey()) + ":")
+            .Replace("B:", GetKeyDisplayName(GetBackKey()) + ":");
+    }
+
+    private static string GetKeyDisplayName(KeyCode key) => key switch
+    {
+        KeyCode.UpArrow => "UP",
+        KeyCode.DownArrow => "DOWN",
+        KeyCode.LeftArrow => "LEFT",
+        KeyCode.RightArrow => "RIGHT",
+        KeyCode.Return => "ENTER",
+        _ => key.ToString().ToUpperInvariant()
+    };
+
+    private string GetSubmittedName()
+    {
+        if (nameCharacterIndices == null || nameCharacterIndices.Length == 0)
+            return string.Empty;
+
+        string alphabet = GetNameAlphabet();
+        return new string(nameCharacterIndices.Select(index => alphabet[Mathf.Clamp(index, 0, alphabet.Length - 1)]).ToArray());
+    }
+
+    private string GetNameAlphabet()
+    {
+        return string.IsNullOrEmpty(nameCharacters) ? DefaultNameCharacters : nameCharacters;
+    }
+
+    private void Debounce() => inputEnabledAt = Time.unscaledTime + 0.12f;
+
+    private void SetText(string name, string value)
+    {
+        Label label = root?.Q<Label>(name);
+        if (label != null)
+            label.text = value ?? string.Empty;
+    }
+
+    private static Label LabelWithClass(string text, string className)
+    {
+        Label label = new Label(text);
+        label.AddToClassList(className);
+        return label;
+    }
+
+    private static int Mod(int value, int count)
+    {
+        if (count <= 0)
+            return 0;
+        return (value % count + count) % count;
+    }
+
+    private static int DifficultyOrder(string value)
+    {
+        return value?.ToLowerInvariant() switch
+        {
+            "easy" => 0,
+            "medium" => 1,
+            "hard" => 2,
+            _ => 3
+        };
+    }
+
+    private static string StripDifficultySuffix(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return string.Empty;
+
+        string result = value.Trim();
+        foreach (string suffix in new[] { "_easy", "_medium", "_hard", " easy", " medium", " hard" })
+        {
+            if (result.EndsWith(suffix, StringComparison.OrdinalIgnoreCase))
+                return result.Substring(0, result.Length - suffix.Length).Trim();
+        }
+
+        return result;
+    }
+
+    private static string LeaderboardKey(string song)
+    {
+        string safeSong = string.IsNullOrWhiteSpace(song) ? "UNKNOWN" : song.Replace("/", "_").Replace("\\", "_");
+        return "MusicDoghead.Leaderboard." + safeSong;
+    }
+
+    private static List<ScoreEntry> LoadScores(string song)
+    {
+        string json = PlayerPrefs.GetString(LeaderboardKey(song), string.Empty);
+        if (string.IsNullOrEmpty(json))
+            return new List<ScoreEntry>();
+
+        try
+        {
+            ScoreTable table = JsonUtility.FromJson<ScoreTable>(json);
+            return table?.entries ?? new List<ScoreEntry>();
+        }
+        catch (Exception)
+        {
+            return new List<ScoreEntry>();
+        }
+    }
+
+    private static bool SaveScore(string song, string playerName, int score)
+    {
+        List<ScoreEntry> scores = LoadScores(song);
+        int previousBest = scores.Count > 0 ? scores.Max(entry => entry.score) : -1;
+        scores.Add(new ScoreEntry { name = string.IsNullOrWhiteSpace(playerName) ? "AAAAA" : playerName, score = score });
+        scores = scores
+            .OrderByDescending(entry => entry.score)
+            .ThenBy(entry => entry.name, StringComparer.OrdinalIgnoreCase)
+            .Take(5)
+            .ToList();
+
+        PlayerPrefs.SetString(LeaderboardKey(song), JsonUtility.ToJson(new ScoreTable { entries = scores }));
+        PlayerPrefs.Save();
+        return score > previousBest;
+    }
+}
+
+public static class RhythmArcadeUiBuilderExtensions
+{
+    public static T WithClass<T>(this T element, params string[] classNames) where T : VisualElement
+    {
+        foreach (string className in classNames)
+            element.AddToClassList(className);
+        return element;
+    }
+}

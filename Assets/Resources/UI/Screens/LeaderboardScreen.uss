@@ -1,0 +1,2 @@
+/* Leaderboard-only overrides belong here. */
+.leaderboard-screen .song-balloon { left: 4%; top: auto; bottom: 5%; max-width: 40%; }

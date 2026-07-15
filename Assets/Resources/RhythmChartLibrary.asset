@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a348e9b0e25148e59e4e66d9f46e45a1, type: 3}
+  m_Name: RhythmChartLibrary
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmChartLibrary
+  entries:
+  - songName: 'Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]'
+    difficulty: easy
+    chart: {fileID: 4900000, guid: 21962063f5ada6e448db787d75c22c33, type: 3}
+    song: {fileID: 8300000, guid: 205ded9fb6571a442bfb928c0fab8372, type: 3}
+  - songName: Losing Streak
+    difficulty: easy
+    chart: {fileID: 4900000, guid: c4bb2563720093f409146bc016ed7517, type: 3}
+    song: {fileID: 8300000, guid: 124429b8a1f424a488a30349aad57eb0, type: 3}
+  - songName: Losing Streak
+    difficulty: hard
+    chart: {fileID: 4900000, guid: d6754b164cad35a439907805169b80e6, type: 3}
+    song: {fileID: 8300000, guid: 124429b8a1f424a488a30349aad57eb0, type: 3}
+  - songName: Love In A Bottle
+    difficulty: easy
+    chart: {fileID: 4900000, guid: 515cf35ced5b5ad479b32762a44a2bc3, type: 3}
+    song: {fileID: 8300000, guid: 213c32ef428e14446aaeee33d9c5a9ec, type: 3}
+  - songName: qm
+    difficulty: easy
+    chart: {fileID: 4900000, guid: fd8ca8114ecd1b040a332771905de216, type: 3}
+    song: {fileID: 8300000, guid: 71f02d8e9a7ee9f4eb19a492b42dcbf7, type: 3}

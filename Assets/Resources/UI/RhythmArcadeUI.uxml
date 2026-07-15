@@ -1,0 +1,3 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="arcade-root" class="arcade-root" />
+</ui:UXML>

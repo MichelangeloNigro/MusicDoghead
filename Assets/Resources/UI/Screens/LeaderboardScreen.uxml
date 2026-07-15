@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="leaderboard-screen" class="screen leaderboard-screen">
+        <ui:VisualElement class="song-balloon"><ui:Label name="leaderboard-song" text="SONG" /></ui:VisualElement>
+        <ui:Label name="leaderboard-title" text="HIGH SCORE" class="large-title" />
+        <ui:VisualElement name="leaderboard-rows" class="leaderboard-rows" />
+        <ui:Label name="leaderboard-prompt" text="MUSIC SELECT" class="prompt" />
+    </ui:VisualElement>
+</ui:UXML>
