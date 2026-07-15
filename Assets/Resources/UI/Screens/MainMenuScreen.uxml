@@ -1,16 +1,31 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <Style src="project://database/Assets/Resources/UI/Screens/MainMenuScreen.uss?fileID=7433441132597879392&amp;guid=b723a3074be24284a9fdb66a7d4da401&amp;type=3#MainMenuScreen"/>
-    <ui:VisualElement name="main-menu-screen" class="screen wheel-screen main-menu-screen">
-        <ui:Label text="MAIN MENU" class="wheel-screen-title"/>
-        <ui:VisualElement class="wheel-cluster">
-            <ui:Label name="main-wheel-previous" text="ABOUT" class="wheel-balloon wheel-balloon-previous"/>
-            <ui:Label name="main-wheel-active" text="MUSIC SELECTION" class="wheel-balloon wheel-balloon-active"/>
-            <ui:Label name="main-wheel-next" text="OPTIONS" class="wheel-balloon wheel-balloon-next"/>
+    <ui:VisualElement name="main-menu-screen" class="screen vribon-screen page-root wheel-screen main-menu-screen">
+        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+        <ui:Label text="MAIN MENU" class="wheel-screen-title" />
+        <ui:VisualElement class="sketch-connector connector-prev" picking-mode="Ignore" />
+        <ui:VisualElement class="sketch-connector connector-next" picking-mode="Ignore" />
+        <ui:VisualElement class="sketch-connector connector-detail" picking-mode="Ignore" />
+        <ui:VisualElement class="sketch-connector connector-back" picking-mode="Ignore" />
+        <ui:VisualElement class="wheel-cluster sketch-wheel">
+            <ui:Label name="main-wheel-back" text="EXIT" class="wheel-back sketch-balloon idle-target" />
+            <ui:Label name="main-wheel-previous" text="ABOUT" class="wheel-balloon wheel-balloon-previous menu-entry idle-target" />
+            <ui:Label name="main-wheel-active" text="MUSIC SELECTION" class="wheel-balloon wheel-balloon-active menu-entry active-entry idle-target" />
+            <ui:Label name="main-wheel-next" text="OPTIONS" class="wheel-balloon wheel-balloon-next menu-entry idle-target" />
         </ui:VisualElement>
-        <ui:VisualElement class="wheel-detail-balloon">
-            <ui:Label name="main-menu-description" text="CHOOSE WHAT TO PLAY"/>
+        <ui:VisualElement class="wheel-detail-balloon sketch-panel idle-target">
+            <ui:Label name="main-menu-description" text="CHOOSE A SINGLE TRACK OR PLAYLIST" class="detail-copy" />
         </ui:VisualElement>
-        <ui:VisualElement name="main-menu-character-animation" class="menu-character-animation"/>
-        <ui:Label name="main-menu-prompt" text="UP / DOWN: CHOOSE    A: ENTER" class="wheel-prompt"/>
+        
+        <ui:VisualElement class="menu-character-animation character-stage" picking-mode="Ignore">
+            <ui:Label text="z" class="dog-sleep" />
+            <ui:VisualElement class="dog-line dog-tail" />
+            <ui:VisualElement class="dog-line dog-back" />
+            <ui:VisualElement class="dog-line dog-body" />
+            <ui:VisualElement class="dog-line dog-leg-a" />
+            <ui:VisualElement class="dog-line dog-leg-b" />
+            <ui:VisualElement class="dog-line dog-ear" />
+        </ui:VisualElement>
+        <ui:Label name="main-menu-prompt" text="UP / DOWN: CHOOSE    A: ENTER" class="wheel-prompt" />
     </ui:VisualElement>
 </ui:UXML>

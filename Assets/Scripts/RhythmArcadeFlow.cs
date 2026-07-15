@@ -59,6 +59,9 @@ public class RhythmArcadeFlow : MonoBehaviour
         InEngineEvent
     }
 
+    [Serializable]
+    public class StringEvent : UnityEvent<string> { }
+
     [Header("Gameplay References")]
     [SerializeField] private RhythmGameController gameController;
     [SerializeField] private RhythmScoreSystem scoreSystem;
@@ -106,6 +109,30 @@ public class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private string clearPrompt = "A: CONTINUE";
     [SerializeField] private string gameOverPrompt = "A: MUSIC SELECT";
 
+    [Header("Menu Feedback + Animation Hooks")]
+    [Tooltip("Optional source used for UI one-shots. If empty, one is created on this GameObject at runtime.")]
+    [SerializeField] private AudioSource uiAudioSource;
+    [SerializeField] private AudioClip menuCycleClip;
+    [SerializeField] private AudioClip menuSubmitClip;
+    [SerializeField] private AudioClip menuBackClip;
+    [SerializeField] private AudioClip menuPageClip;
+    [SerializeField] private AudioClip menuInvalidClip;
+    [SerializeField, Range(0f, 1f)] private float uiSfxVolume = 1f;
+    [SerializeField] private bool useBuiltInUiFeedback = true;
+    [SerializeField] private bool animateIdleUi = true;
+    [SerializeField, Min(0f)] private float idleMovePixels = 3f;
+    [SerializeField, Range(0f, 0.08f)] private float idleScaleAmount = 0.018f;
+    [SerializeField, Min(0.1f)] private float idleAnimationSpeed = 1.25f;
+    [SerializeField, Min(0.01f)] private float entryPulseSeconds = 0.18f;
+    [SerializeField, Min(0.01f)] private float pagePulseSeconds = 0.24f;
+    [SerializeField] private UnityEvent onMenuCycle;
+    [SerializeField] private UnityEvent onMenuSubmit;
+    [SerializeField] private UnityEvent onMenuBack;
+    [SerializeField] private UnityEvent onMenuPageChanged;
+    [SerializeField] private UnityEvent onMenuInvalid;
+    [SerializeField] private StringEvent onFocusedElementChanged;
+    [SerializeField] private StringEvent onScreenChanged;
+
     [Header("Optional Gameplay UI To Hide")]
     [Tooltip("Canvas/HUD objects that should disappear while the clear, game-over, leaderboard, name-entry or song-select screens are visible.")]
     [SerializeField] private GameObject[] gameplayUiToHideWhileArcadeScreenVisible;
@@ -134,6 +161,9 @@ public class RhythmArcadeFlow : MonoBehaviour
     private VisualElement selectionPlaylistLeaderboard;
     private VisualElement howToObstacleList;
     private VisualElement optionsVolumeFill;
+    private readonly Dictionary<string, Coroutine> uiFeedbackRoutines = new();
+    private string lastFocusedElementName = string.Empty;
+    private bool documentBuilt;
 
     private readonly Dictionary<GameObject, bool> cachedGameplayUiState = new();
     private readonly List<string> songNames = new();
@@ -183,7 +213,9 @@ public class RhythmArcadeFlow : MonoBehaviour
     private void Awake()
     {
         AutoFindReferences();
+        EnsureUiAudioSource();
         BuildDocument();
+        documentBuilt = true;
         RefreshSongCatalog();
         nameCharacterIndices = new int[Mathf.Max(1, nameSlotCount)];
 
@@ -207,6 +239,7 @@ public class RhythmArcadeFlow : MonoBehaviour
         UnsubscribeEvents();
         ResumePausedGameplay(false);
         SetGameplayUiHidden(false);
+        ClearUiFeedbackRoutines();
     }
 
     private void Update()
@@ -222,6 +255,7 @@ public class RhythmArcadeFlow : MonoBehaviour
             return;
 
         AnimateCharacter();
+        AnimateMenuIdle();
 
         if (Time.unscaledTime < inputEnabledAt)
             return;
@@ -242,7 +276,10 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (state == ScreenState.Title)
         {
             if (Input.anyKeyDown)
+            {
+                TriggerSubmitFeedback("title-prompt");
                 ShowMainMenu();
+            }
             return;
         }
 
@@ -267,7 +304,10 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (state is ScreenState.About or ScreenState.HowToPlay)
         {
             if (confirm || back)
+            {
+                TriggerBackFeedback(state == ScreenState.About ? "about-prompt" : "howto-prompt");
                 ShowMainMenu();
+            }
             return;
         }
 
@@ -281,12 +321,18 @@ public class RhythmArcadeFlow : MonoBehaviour
         {
             case ScreenState.Clear:
                 if (confirm)
+                {
+                    TriggerSubmitFeedback("result-prompt");
                     ShowNameEntry();
+                }
                 break;
 
             case ScreenState.GameOver:
                 if (confirm)
+                {
+                    TriggerSubmitFeedback("result-prompt");
                     ShowSongSelection();
+                }
                 break;
 
             case ScreenState.NameEntry:
@@ -295,7 +341,10 @@ public class RhythmArcadeFlow : MonoBehaviour
 
             case ScreenState.Leaderboard:
                 if (confirm)
+                {
+                    TriggerSubmitFeedback("leaderboard-prompt");
                     ShowSongSelection();
+                }
                 break;
 
             case ScreenState.SongSelection:
@@ -453,20 +502,22 @@ public class RhythmArcadeFlow : MonoBehaviour
             int direction = up ? 1 : -1;
             nameCharacterIndices[selectedNameSlot] = Mod(nameCharacterIndices[selectedNameSlot] + direction, alphabet.Length);
             DrawNameSlots();
-            Debounce();
+            Debounce($"name-slot-{selectedNameSlot + 1}");
         }
 
         if (back && allowBackButtonInNameEntry)
         {
+            TriggerBackFeedback("name-slots");
             selectedNameSlot = Mathf.Max(0, selectedNameSlot - 1);
             DrawNameSlots();
-            Debounce();
+            Debounce($"name-slot-{selectedNameSlot + 1}");
             return;
         }
 
         if (!confirm)
             return;
 
+        TriggerSubmitFeedback($"name-slot-{selectedNameSlot + 1}");
         selectedNameSlot++;
         if (selectedNameSlot >= nameCharacterIndices.Length)
         {
@@ -500,7 +551,9 @@ public class RhythmArcadeFlow : MonoBehaviour
             Label slot = new Label(alphabet[nameCharacterIndices[i]].ToString());
             slot.name = $"name-slot-{i + 1}";
             slot.AddToClassList("name-slot");
+            slot.AddToClassList("idle-target");
             slot.EnableInClassList("active", i == selectedNameSlot);
+            slot.EnableInClassList("active-entry", i == selectedNameSlot);
             nameSlots.Add(slot);
         }
     }
@@ -613,7 +666,7 @@ public class RhythmArcadeFlow : MonoBehaviour
         {
             selectedMainItem = Mod(selectedMainItem + (down ? 1 : -1), mainMenuItems.Length);
             DrawMainMenu();
-            Debounce();
+            Debounce("main-wheel-active");
         }
 
         if (back)
@@ -622,6 +675,7 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (!confirm)
             return;
 
+        TriggerSubmitFeedback("main-wheel-active");
         switch (selectedMainItem)
         {
             case 0: ShowSongSelection(); break;
@@ -651,6 +705,7 @@ public class RhythmArcadeFlow : MonoBehaviour
     {
         if (back)
         {
+            TriggerBackFeedback("options-wheel-back");
             ShowMainMenu();
             return;
         }
@@ -660,23 +715,25 @@ public class RhythmArcadeFlow : MonoBehaviour
             selectedOptionsItem = Mod(selectedOptionsItem + (down ? 1 : -1), optionsItems.Length);
             SetText("options-status", string.Empty);
             DrawOptionsMenu();
-            Debounce();
+            Debounce("options-wheel-active");
         }
 
         if (selectedOptionsItem == 0 && (left || right))
         {
             SetMasterVolume(AudioListener.volume + (right ? 0.05f : -0.05f));
             DrawOptionsMenu();
-            Debounce();
+            Debounce("options-volume-dial");
         }
 
         if (!confirm)
             return;
 
+        TriggerSubmitFeedback("options-wheel-active");
         if (selectedOptionsItem == 1)
         {
             RestoreLeaderboards();
             SetText("options-status", "LEADERBOARDS RESTORED");
+            PulseElementByName("options-status", "detail-refresh", entryPulseSeconds);
         }
     }
 
@@ -733,6 +790,8 @@ public class RhythmArcadeFlow : MonoBehaviour
 
     private void DrawWheel(string prefix, IReadOnlyList<string> items, int active, string backText)
     {
+        ApplyWheelRuntimeClasses(prefix);
+
         if (items == null || items.Count == 0)
         {
             SetText(prefix + "-active", "NO ITEMS");
@@ -746,7 +805,10 @@ public class RhythmArcadeFlow : MonoBehaviour
             SetText(prefix + "-previous", items[Mod(safeActive - 1, items.Count)]);
             SetText(prefix + "-next", items[Mod(safeActive + 1, items.Count)]);
         }
+
         SetText(prefix + "-back", backText);
+        PulseElementByName(prefix + "-active", "entry-change", entryPulseSeconds);
+        NotifyFocusedElement(prefix + "-active");
     }
 
     private void RestoreLeaderboards()
@@ -794,18 +856,19 @@ public class RhythmArcadeFlow : MonoBehaviour
         {
             selectedPauseItem = Mod(selectedPauseItem + (down ? 1 : -1), pauseItems.Length);
             DrawPauseMenu();
-            Debounce();
+            Debounce($"pause-item-{selectedPauseItem + 1}");
         }
 
         if (selectedPauseItem == 2 && (left || right))
         {
             SetMasterVolume(AudioListener.volume + (right ? 0.05f : -0.05f));
             DrawPauseMenu();
-            Debounce();
+            Debounce("pause-volume");
         }
 
         if (back)
         {
+            TriggerBackFeedback("pause-list");
             ResumePausedGameplay(true);
             return;
         }
@@ -813,6 +876,7 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (!confirm)
             return;
 
+        TriggerSubmitFeedback($"pause-item-{selectedPauseItem + 1}");
         switch (selectedPauseItem)
         {
             case 0:
@@ -845,6 +909,11 @@ public class RhythmArcadeFlow : MonoBehaviour
         for (int i = 0; i < pauseItems.Length; i++)
         {
             Label label = new Label(i == 2 ? $"VOLUME   {Mathf.RoundToInt(AudioListener.volume * 100f)}%" : pauseItems[i]);
+            label.name = $"pause-item-{i + 1}";
+            label.AddToClassList("pause-item");
+            label.AddToClassList("idle-target");
+            label.EnableInClassList("active", i == selectedPauseItem);
+            label.EnableInClassList("active-entry", i == selectedPauseItem);
             label.style.height = 58f;
             label.style.fontSize = i == selectedPauseItem ? 34f : 28f;
             label.style.color = i == selectedPauseItem ? Color.white : new Color(0.55f, 0.55f, 0.55f);
@@ -891,6 +960,7 @@ public class RhythmArcadeFlow : MonoBehaviour
 
         if (back)
         {
+            TriggerBackFeedback("selection-wheel-back");
             ShowMainMenu();
             return;
         }
@@ -899,12 +969,17 @@ public class RhythmArcadeFlow : MonoBehaviour
         {
             playlistTab = !playlistTab;
             DrawSongSelection();
-            Debounce();
+            Debounce("selection-wheel-active");
+            PulseElementByName("selection-detail-panel", "detail-refresh", entryPulseSeconds);
             return;
         }
 
         if (itemCount == 0)
+        {
+            if (confirm)
+                TriggerInvalidFeedback("selection-wheel-active");
             return;
+        }
 
         if (up || down)
         {
@@ -913,12 +988,14 @@ public class RhythmArcadeFlow : MonoBehaviour
             else
                 selectedSong = Mod(selectedSong + (down ? 1 : -1), itemCount);
             DrawSongSelection();
-            Debounce();
+            Debounce("selection-wheel-active");
+            PulseElementByName("selection-detail-panel", "detail-refresh", entryPulseSeconds);
         }
 
         if (!confirm)
             return;
 
+        TriggerSubmitFeedback("selection-wheel-active");
         difficultyEntries = playlistTab
             ? GetDifficultyEntriesForPlaylist(GetPlaylists()[selectedPlaylist])
             : GetEntriesForSong(songNames[selectedSong]);
@@ -931,22 +1008,29 @@ public class RhythmArcadeFlow : MonoBehaviour
     {
         if (back)
         {
+            TriggerBackFeedback("selection-wheel-back");
             ShowSongSelection();
             return;
         }
 
         if (difficultyEntries == null || difficultyEntries.Count == 0)
+        {
+            if (confirm)
+                TriggerInvalidFeedback("selection-wheel-active");
             return;
+        }
 
         if (up || down)
         {
             selectedDifficulty = Mod(selectedDifficulty + (down ? 1 : -1), difficultyEntries.Count);
             DrawDifficultySelection();
-            Debounce();
+            Debounce("selection-wheel-active");
+            PulseElementByName("selection-detail-panel", "detail-refresh", entryPulseSeconds);
         }
 
         if (confirm)
         {
+            TriggerSubmitFeedback("selection-wheel-active");
             if (playlistTab)
                 StartSelectedPlaylist(difficultyEntries[selectedDifficulty].difficulty);
             else
@@ -983,6 +1067,7 @@ public class RhythmArcadeFlow : MonoBehaviour
         }
 
         SetText("selection-prompt", $"UP / DOWN: SELECT    LEFT / RIGHT: SINGLE / PLAYLIST    {GetKeyDisplayName(GetConfirmKey())}: DIFFICULTY    {GetKeyDisplayName(GetBackKey())}: BACK");
+        PulseElementByName("selection-detail-panel", "detail-refresh", entryPulseSeconds);
     }
 
     private void DrawDifficultySelection()
@@ -998,6 +1083,7 @@ public class RhythmArcadeFlow : MonoBehaviour
         SetText("selection-detail-title", playlistTab ? GetPlaylists()[selectedPlaylist].name : (songNames.Count == 0 ? "SONG" : songNames[selectedSong]));
         DrawDifficultyDetails();
         SetText("selection-prompt", $"UP / DOWN: SELECT    {GetKeyDisplayName(GetConfirmKey())}: PLAY    {GetKeyDisplayName(GetBackKey())}: BACK");
+        PulseElementByName("selection-detail-panel", "detail-refresh", entryPulseSeconds);
     }
 
     private void DrawActivePlaylistDetails(RhythmPlaylist playlist)
@@ -1177,7 +1263,10 @@ public class RhythmArcadeFlow : MonoBehaviour
         }
 
         if (playlistQueue.Count == 0)
+        {
+            TriggerInvalidFeedback("selection-wheel-active");
             return;
+        }
 
         activePlaylistName = playlists[selectedPlaylist].name;
         awaitingPlaylistResult = false;
@@ -1261,7 +1350,10 @@ public class RhythmArcadeFlow : MonoBehaviour
     private void StartChartEntry(RhythmChartLibraryEntry entry, bool resetEvolution)
     {
         if (entry == null || entry.chart == null || gameController == null)
+        {
+            TriggerInvalidFeedback("selection-wheel-active");
             return;
+        }
 
         SetGameplayUiHidden(false);
         ShowOnly(ScreenState.Hidden);
@@ -1344,10 +1436,13 @@ public class RhythmArcadeFlow : MonoBehaviour
 
         if (loadUiFromResources)
         {
-            if (visualTree == null)
-                visualTree = Resources.Load<VisualTreeAsset>(resourcePath);
-            if (styleSheet == null)
-                styleSheet = Resources.Load<StyleSheet>(styleResourcePath);
+            VisualTreeAsset resourceTreeAsset = Resources.Load<VisualTreeAsset>(resourcePath);
+            if (resourceTreeAsset != null)
+                visualTree = resourceTreeAsset;
+
+            StyleSheet resourceStyleSheet = Resources.Load<StyleSheet>(styleResourcePath);
+            if (resourceStyleSheet != null)
+                styleSheet = resourceStyleSheet;
         }
 
         document.rootVisualElement.Clear();
@@ -1409,7 +1504,7 @@ public class RhythmArcadeFlow : MonoBehaviour
         PanelSettings settings = ScriptableObject.CreateInstance<PanelSettings>();
         settings.name = "Runtime Rhythm Arcade Panel Settings";
         settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-        settings.referenceResolution = new Vector2Int(1920, 1080);
+        settings.referenceResolution = new Vector2Int(1280, 1024);
 
         if (loadUiFromResources)
             settings.themeStyleSheet = Resources.Load<ThemeStyleSheet>(themeResourcePath);
@@ -1572,6 +1667,7 @@ public class RhythmArcadeFlow : MonoBehaviour
         selectionPlaylistLeaderboard = root.Q<VisualElement>("selection-playlist-leaderboard");
         howToObstacleList = root.Q<VisualElement>("howto-obstacle-list");
         optionsVolumeFill = root.Q<VisualElement>("options-volume-fill");
+        ApplyVribonsRuntimeClasses();
     }
 
     private void ApplySafetyLayoutStyles()
@@ -1838,6 +1934,7 @@ public class RhythmArcadeFlow : MonoBehaviour
 
     private void ShowOnly(ScreenState newState)
     {
+        ScreenState oldState = state;
         state = newState;
         stateEnteredAt = Time.unscaledTime;
         inputEnabledAt = stateEnteredAt + inputDebounceSeconds;
@@ -1861,6 +1958,10 @@ public class RhythmArcadeFlow : MonoBehaviour
         SetVisible(optionsScreen, newState == ScreenState.Options);
         SetVisible(aboutScreen, newState == ScreenState.About);
         SetVisible(howToPlayScreen, newState == ScreenState.HowToPlay);
+
+        if (oldState != newState)
+            TriggerPageFeedback(GetScreenForState(newState), oldState, newState, visible);
+
         SetGameplayUiHidden(arcadeActive);
     }
 
@@ -1869,6 +1970,215 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (element == null)
             return;
         element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+
+    private VisualElement GetScreenForState(ScreenState screenState)
+    {
+        return screenState switch
+        {
+            ScreenState.Clear or ScreenState.GameOver => resultScreen,
+            ScreenState.NameEntry => nameScreen,
+            ScreenState.Leaderboard => leaderboardScreen,
+            ScreenState.SongSelection or ScreenState.DifficultySelection or ScreenState.TrackStarting => selectionScreen,
+            ScreenState.Title => titleScreen,
+            ScreenState.Pause => pauseScreen,
+            ScreenState.MainMenu => mainMenuScreen,
+            ScreenState.Options => optionsScreen,
+            ScreenState.About => aboutScreen,
+            ScreenState.HowToPlay => howToPlayScreen,
+            _ => null
+        };
+    }
+
+    private void EnsureUiAudioSource()
+    {
+        if (!useBuiltInUiFeedback)
+            return;
+
+        if (uiAudioSource == null)
+            uiAudioSource = GetComponent<AudioSource>() ?? gameObject.AddComponent<AudioSource>();
+
+        uiAudioSource.playOnAwake = false;
+        uiAudioSource.loop = false;
+        uiAudioSource.spatialBlend = 0f;
+        uiAudioSource.ignoreListenerPause = true;
+    }
+
+    private void PlayUiClip(AudioClip clip)
+    {
+        if (!useBuiltInUiFeedback || clip == null)
+            return;
+
+        EnsureUiAudioSource();
+        if (uiAudioSource != null)
+            uiAudioSource.PlayOneShot(clip, uiSfxVolume);
+    }
+
+    private void TriggerCycleFeedback(string focusedElementName = null)
+    {
+        PlayUiClip(menuCycleClip);
+        onMenuCycle?.Invoke();
+        if (!string.IsNullOrWhiteSpace(focusedElementName))
+        {
+            PulseElementByName(focusedElementName, "entry-change", entryPulseSeconds);
+            NotifyFocusedElement(focusedElementName);
+        }
+    }
+
+    private void TriggerSubmitFeedback(string focusedElementName = null)
+    {
+        PlayUiClip(menuSubmitClip);
+        onMenuSubmit?.Invoke();
+        PulseElementByName(focusedElementName, "submit-pulse", entryPulseSeconds);
+        NotifyFocusedElement(focusedElementName);
+    }
+
+    private void TriggerBackFeedback(string focusedElementName = null)
+    {
+        PlayUiClip(menuBackClip);
+        onMenuBack?.Invoke();
+        PulseElementByName(focusedElementName, "back-pulse", entryPulseSeconds);
+        NotifyFocusedElement(focusedElementName);
+    }
+
+    private void TriggerInvalidFeedback(string focusedElementName = null)
+    {
+        PlayUiClip(menuInvalidClip);
+        onMenuInvalid?.Invoke();
+        PulseElementByName(focusedElementName, "invalid-pulse", entryPulseSeconds);
+        NotifyFocusedElement(focusedElementName);
+    }
+
+    private void TriggerPageFeedback(VisualElement screen, ScreenState oldState, ScreenState newState, bool visible)
+    {
+        onScreenChanged?.Invoke(newState.ToString());
+        if (!visible || screen == null || newState == ScreenState.HighScoreCinematic)
+            return;
+
+        if (documentBuilt && oldState != ScreenState.Hidden)
+            PlayUiClip(menuPageClip);
+
+        onMenuPageChanged?.Invoke();
+        ReplayClass(screen, "page-enter", pagePulseSeconds);
+        NotifyFocusedElement(screen.name);
+    }
+
+    public void PlayCycleFeedbackByName(string elementName) => TriggerCycleFeedback(elementName);
+    public void PlaySubmitFeedbackByName(string elementName) => TriggerSubmitFeedback(elementName);
+    public void PlayBackFeedbackByName(string elementName) => TriggerBackFeedback(elementName);
+    public void PlayInvalidFeedbackByName(string elementName) => TriggerInvalidFeedback(elementName);
+    public void PulseElementByName(string elementName) => PulseElementByName(elementName, "entry-change", entryPulseSeconds);
+    public void AnimatePageInByName(string elementName) => PulseElementByName(elementName, "page-enter", pagePulseSeconds);
+    public void AnimateDetailByName(string elementName) => PulseElementByName(elementName, "detail-refresh", entryPulseSeconds);
+
+    private void PulseElementByName(string elementName, string className, float seconds)
+    {
+        if (string.IsNullOrWhiteSpace(elementName))
+            return;
+
+        VisualElement element = root?.Q<VisualElement>(elementName);
+        ReplayClass(element, className, seconds);
+    }
+
+    private void ReplayClass(VisualElement element, string className, float seconds)
+    {
+        if (element == null || string.IsNullOrWhiteSpace(className) || !isActiveAndEnabled)
+            return;
+
+        string key = $"{element.GetHashCode()}:{className}";
+        if (uiFeedbackRoutines.TryGetValue(key, out Coroutine routine) && routine != null)
+            StopCoroutine(routine);
+
+        uiFeedbackRoutines[key] = StartCoroutine(ReplayClassRoutine(element, className, Mathf.Max(0.01f, seconds), key));
+    }
+
+    private IEnumerator ReplayClassRoutine(VisualElement element, string className, float seconds, string key)
+    {
+        element.RemoveFromClassList(className);
+        yield return null;
+        element.AddToClassList(className);
+        yield return new WaitForSecondsRealtime(seconds);
+        element.RemoveFromClassList(className);
+        uiFeedbackRoutines.Remove(key);
+    }
+
+    private void ClearUiFeedbackRoutines()
+    {
+        foreach (Coroutine routine in uiFeedbackRoutines.Values)
+        {
+            if (routine != null)
+                StopCoroutine(routine);
+        }
+        uiFeedbackRoutines.Clear();
+    }
+
+    private void NotifyFocusedElement(string elementName)
+    {
+        if (string.IsNullOrWhiteSpace(elementName) || string.Equals(lastFocusedElementName, elementName, StringComparison.Ordinal))
+            return;
+
+        lastFocusedElementName = elementName;
+        onFocusedElementChanged?.Invoke(elementName);
+    }
+
+    private void ApplyVribonsRuntimeClasses()
+    {
+        AddClasses("arcade-root", "arcade-root");
+        foreach (string screenName in new[] { "result-screen", "name-screen", "leaderboard-screen", "selection-screen", "title-screen", "pause-screen", "main-menu-screen", "options-screen", "about-screen", "howto-screen" })
+            AddClasses(screenName, "screen", "vribon-screen", "page-root");
+
+        AddClasses("main-menu-screen", "wheel-screen", "main-menu-screen");
+        AddClasses("options-screen", "wheel-screen", "options-screen");
+        AddClasses("selection-screen", "wheel-screen", "selection-screen");
+        AddClasses("about-screen", "about-screen");
+        AddClasses("howto-screen", "howto-screen");
+
+        ApplyWheelRuntimeClasses("main-wheel");
+        ApplyWheelRuntimeClasses("options-wheel");
+        ApplyWheelRuntimeClasses("selection-wheel");
+
+        VisualElement selectionDetail = root?.Q<VisualElement>("selection-detail-panel") ?? root?.Q<VisualElement>(className: "selection-right-panel");
+        if (selectionDetail != null && string.IsNullOrWhiteSpace(selectionDetail.name))
+            selectionDetail.name = "selection-detail-panel";
+
+        AddClasses("main-menu-description", "detail-copy", "idle-target");
+        AddClasses("selection-detail-panel", "selection-right-panel", "sketch-panel", "idle-target");
+        AddClasses("selection-list", "selection-list");
+        AddClasses("selection-playlist-columns", "selection-playlist-columns");
+        AddClasses("selection-rating", "difficulty-rating");
+        AddClasses("selection-level-ratings", "selection-level-ratings");
+        AddClasses("options-volume-dial", "circular-slider", "idle-target");
+        AddClasses("options-volume-fill", "circular-slider-fill");
+        AddClasses("options-volume-percent", "circular-slider-percent");
+        AddClasses("name-slots", "name-slots", "sketch-panel");
+        AddClasses("leaderboard-rows", "leaderboard-rows", "sketch-panel");
+        AddClasses("pause-list", "pause-list", "sketch-panel");
+        AddClasses("result-character", "character", "idle-target");
+        AddClasses("result-dialogue", "dialogue-box", "sketch-panel");
+        AddClasses("base-score", "score-line");
+        AddClasses("bonus-score", "score-line");
+        AddClasses("final-score", "score-total");
+    }
+
+    private void ApplyWheelRuntimeClasses(string prefix)
+    {
+        AddClasses(prefix + "-previous", "wheel-balloon", "wheel-balloon-previous", "menu-entry", "idle-target");
+        AddClasses(prefix + "-active", "wheel-balloon", "wheel-balloon-active", "menu-entry", "active-entry", "idle-target");
+        AddClasses(prefix + "-next", "wheel-balloon", "wheel-balloon-next", "menu-entry", "idle-target");
+        AddClasses(prefix + "-back", "wheel-back", "sketch-balloon", "idle-target");
+    }
+
+    private void AddClasses(string elementName, params string[] classNames)
+    {
+        VisualElement element = root?.Q<VisualElement>(elementName);
+        if (element == null)
+            return;
+
+        foreach (string className in classNames)
+        {
+            if (!string.IsNullOrWhiteSpace(className))
+                element.AddToClassList(className);
+        }
     }
 
     private void SetGameplayUiHidden(bool hidden)
@@ -1985,6 +2295,46 @@ public class RhythmArcadeFlow : MonoBehaviour
             chartLibrary = Resources.Load<RhythmChartLibrary>("RhythmChartLibrary");
     }
 
+    private void AnimateMenuIdle()
+    {
+        if (!animateIdleUi || root == null || state == ScreenState.Hidden)
+            return;
+
+        float t = Time.unscaledTime * idleAnimationSpeed;
+        string[] activeElements =
+        {
+            "main-wheel-active", "options-wheel-active", "selection-wheel-active",
+            "main-menu-description", "selection-detail-panel", "options-volume-dial",
+            "title-prompt", "name-slots", "leaderboard-rows", "pause-list"
+        };
+
+        for (int i = 0; i < activeElements.Length; i++)
+            AnimateIdleElement(activeElements[i], t, i, 1f);
+
+        string[] secondaryElements =
+        {
+            "main-wheel-previous", "main-wheel-next", "options-wheel-previous", "options-wheel-next",
+            "selection-wheel-previous", "selection-wheel-next", "selection-wheel-back", "main-wheel-back", "options-wheel-back"
+        };
+
+        for (int i = 0; i < secondaryElements.Length; i++)
+            AnimateIdleElement(secondaryElements[i], t, i + 17, 0.45f);
+    }
+
+    private void AnimateIdleElement(string elementName, float t, int offset, float intensity)
+    {
+        VisualElement element = root.Q<VisualElement>(elementName);
+        if (element == null || element.resolvedStyle.display == DisplayStyle.None)
+            return;
+
+        float phase = t + offset * 0.71f;
+        float x = Mathf.Sin(phase) * idleMovePixels * intensity;
+        float y = Mathf.Cos(phase * 0.83f) * idleMovePixels * 0.62f * intensity;
+        float scale = 1f + Mathf.Sin(phase * 1.17f) * idleScaleAmount * intensity;
+        element.transform.position = new Vector3(x, y, 0f);
+        element.transform.scale = new Vector3(scale, scale, 1f);
+    }
+
     private void AnimateCharacter()
     {
         if (characterImage == null || state == ScreenState.Hidden)
@@ -2064,7 +2414,11 @@ public class RhythmArcadeFlow : MonoBehaviour
         return string.IsNullOrEmpty(nameCharacters) ? DefaultNameCharacters : nameCharacters;
     }
 
-    private void Debounce() => inputEnabledAt = Time.unscaledTime + 0.12f;
+    private void Debounce(string focusedElementName = null)
+    {
+        inputEnabledAt = Time.unscaledTime + 0.12f;
+        TriggerCycleFeedback(focusedElementName);
+    }
 
     private void SetText(string name, string value)
     {
@@ -2077,6 +2431,8 @@ public class RhythmArcadeFlow : MonoBehaviour
     {
         Label label = new Label(text);
         label.AddToClassList(className);
+        if (className == "selection-item" || className == "leaderboard-row" || className == "howto-row")
+            label.AddToClassList("idle-target");
         return label;
     }
 

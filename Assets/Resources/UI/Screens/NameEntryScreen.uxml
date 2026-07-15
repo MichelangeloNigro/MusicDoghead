@@ -1,12 +1,9 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <Style src="project://database/Assets/Resources/UI/Screens/NameEntryScreen.uss?fileID=7433441132597879392&amp;guid=f06b00343f864bc5869d807c4862f04c&amp;type=3#NameEntryScreen"/>
-    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss?fileID=7433441132597879392&amp;guid=8c24118238e6459bb11d03c2225edcc5&amp;type=3#RhythmArcadeStyles"/>
-    <ui:VisualElement name="name-screen" class="screen name-screen">
-        <ui:VisualElement enabled="true" name="VisualElement" class="song-balloon name-balloon" style="display: none;">
-            <ui:Label text="ARCADE NAME"/>
-        </ui:VisualElement>
-        <ui:Label name="name-title" text="ENTER YOUR NAME" class="large-title"/>
-        <ui:VisualElement name="name-slots" class="name-slots"/>
-        <ui:Label name="name-prompt" text="UP / DOWN: LETTER" class="prompt"/>
+    <ui:VisualElement name="name-screen" class="screen vribon-screen page-root name-screen">
+        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+        <ui:Label name="name-title" text="ENTER YOUR NAME" class="large-title" />
+        <ui:VisualElement name="name-slots" class="name-slots sketch-panel idle-target" />
+        <ui:Label name="name-prompt" text="UP / DOWN: LETTER    A: CONFIRM" class="prompt" />
     </ui:VisualElement>
 </ui:UXML>

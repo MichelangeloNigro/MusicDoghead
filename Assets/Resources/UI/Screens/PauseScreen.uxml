@@ -1,8 +1,9 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <Style src="PauseScreen.uss" />
-    <ui:VisualElement name="pause-screen" class="screen pause-screen">
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="pause-screen" class="screen vribon-screen page-root pause-screen">
+        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
         <ui:Label name="pause-title" text="PAUSED" class="pause-title" />
-        <ui:VisualElement name="pause-list" class="pause-list">
+        <ui:VisualElement name="pause-list" class="pause-list sketch-panel idle-target">
             <ui:Slider name="pause-volume" low-value="0" high-value="1" value="1" class="pause-volume" />
         </ui:VisualElement>
         <ui:Label name="pause-hint" text="UP / DOWN: SELECT    LEFT / RIGHT: VOLUME    A: CONFIRM" class="pause-hint" />

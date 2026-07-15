@@ -1,18 +1,35 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <Style src="project://database/Assets/Resources/UI/Screens/OptionsScreen.uss?fileID=7433441132597879392&amp;guid=63aacda76b974076af5a5132c04da401&amp;type=3#OptionsScreen"/>
-    <ui:VisualElement name="options-screen" class="screen wheel-screen options-screen">
-        <ui:Label text="OPTIONS" class="wheel-screen-title"/>
-        <ui:VisualElement class="wheel-cluster">
-            <ui:Label name="options-wheel-previous" text="VOLUME" class="wheel-balloon wheel-balloon-previous"/>
-            <ui:Label name="options-wheel-active" text="RESTORE LEADERBOARDS" class="wheel-balloon wheel-balloon-active"/>
-            <ui:Label name="options-wheel-next" text="VOLUME" class="wheel-balloon wheel-balloon-next"/>
+    <ui:VisualElement name="options-screen" class="screen vribon-screen page-root wheel-screen options-screen">
+        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+        <ui:Label text="OPTIONS" class="wheel-screen-title" />
+        <ui:VisualElement class="sketch-connector connector-prev" picking-mode="Ignore" />
+        <ui:VisualElement class="sketch-connector connector-next" picking-mode="Ignore" />
+        <ui:VisualElement class="sketch-connector connector-detail" picking-mode="Ignore" />
+        <ui:VisualElement class="wheel-cluster sketch-wheel">
+            <ui:Label name="options-wheel-back" text="BACK" class="wheel-back sketch-balloon idle-target" />
+            <ui:Label name="options-wheel-previous" text="VOLUME" class="wheel-balloon wheel-balloon-previous menu-entry idle-target" />
+            <ui:Label name="options-wheel-active" text="RESTORE LEADERBOARDS" class="wheel-balloon wheel-balloon-active menu-entry active-entry idle-target" />
+            <ui:Label name="options-wheel-next" text="VOLUME" class="wheel-balloon wheel-balloon-next menu-entry idle-target" />
         </ui:VisualElement>
-        <ui:VisualElement name="options-volume-dial" class="circular-slider">
-            <ui:VisualElement name="options-volume-fill" class="circular-slider-fill"/>
-            <ui:Label name="options-volume-percent" text="100%" class="circular-slider-percent"/>
+        <ui:VisualElement class="wheel-detail-balloon sketch-panel idle-target">
+            <ui:Label text="LEFT / RIGHT changes volume when VOLUME is selected." class="detail-copy" />
         </ui:VisualElement>
-        <ui:Label name="options-status" text="" class="options-status"/>
-        <ui:VisualElement name="options-character-animation" class="menu-character-animation"/>
-        <ui:Label name="options-prompt" text="UP / DOWN: CHOOSE    LEFT / RIGHT: VOLUME    A: APPLY    B: BACK" class="wheel-prompt"/>
+        <ui:VisualElement name="options-volume-dial" class="circular-slider idle-target">
+            <ui:VisualElement name="options-volume-fill" class="circular-slider-fill" />
+            <ui:Label name="options-volume-percent" text="100%" class="circular-slider-percent" />
+        </ui:VisualElement>
+        <ui:Label name="options-status" text="" class="options-status" />
+        
+        <ui:VisualElement class="menu-character-animation character-stage" picking-mode="Ignore">
+            <ui:Label text="z" class="dog-sleep" />
+            <ui:VisualElement class="dog-line dog-tail" />
+            <ui:VisualElement class="dog-line dog-back" />
+            <ui:VisualElement class="dog-line dog-body" />
+            <ui:VisualElement class="dog-line dog-leg-a" />
+            <ui:VisualElement class="dog-line dog-leg-b" />
+            <ui:VisualElement class="dog-line dog-ear" />
+        </ui:VisualElement>
+        <ui:Label name="options-prompt" text="UP / DOWN: CHOOSE    LEFT / RIGHT: VOLUME    A: APPLY    B: BACK" class="wheel-prompt" />
     </ui:VisualElement>
 </ui:UXML>

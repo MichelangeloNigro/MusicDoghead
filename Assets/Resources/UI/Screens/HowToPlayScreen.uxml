@@ -1,9 +1,19 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <Style src="project://database/Assets/Resources/UI/Screens/HowToPlayScreen.uss?fileID=7433441132597879392&amp;guid=c670b4ce99bb4a26a5a58cb6e04da401&amp;type=3#HowToPlayScreen"/>
-    <ui:VisualElement name="howto-screen" class="screen wheel-screen howto-screen">
-        <ui:Label text="HOW TO PLAY" class="wheel-screen-title"/>
-        <ui:VisualElement name="howto-obstacle-list" class="howto-obstacle-list"/>
-        <ui:VisualElement name="howto-character-animation" class="menu-character-animation"/>
-        <ui:Label name="howto-prompt" text="A / B: BACK" class="wheel-prompt"/>
+    <ui:VisualElement name="howto-screen" class="screen vribon-screen page-root wheel-screen howto-screen">
+        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+        <ui:Label text="HOW TO PLAY" class="wheel-screen-title" />
+        <ui:VisualElement name="howto-obstacle-list" class="howto-obstacle-list sketch-panel idle-target" />
+        
+        <ui:VisualElement class="menu-character-animation character-stage" picking-mode="Ignore">
+            <ui:Label text="z" class="dog-sleep" />
+            <ui:VisualElement class="dog-line dog-tail" />
+            <ui:VisualElement class="dog-line dog-back" />
+            <ui:VisualElement class="dog-line dog-body" />
+            <ui:VisualElement class="dog-line dog-leg-a" />
+            <ui:VisualElement class="dog-line dog-leg-b" />
+            <ui:VisualElement class="dog-line dog-ear" />
+        </ui:VisualElement>
+        <ui:Label name="howto-prompt" text="A / B: BACK" class="wheel-prompt" />
     </ui:VisualElement>
 </ui:UXML>

@@ -1,11 +1,21 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <Style src="project://database/Assets/Resources/UI/Screens/AboutScreen.uss?fileID=7433441132597879392&amp;guid=6ff5422fd8bf493cb7a0b589d14da401&amp;type=3#AboutScreen"/>
-    <ui:VisualElement name="about-screen" class="screen wheel-screen about-screen">
-        <ui:Label text="ABOUT" class="wheel-screen-title"/>
-        <ui:VisualElement class="about-text-balloon">
-            <ui:Label name="about-text" text="MUSIC DOGHEAD&#10;&#10;ADD YOUR ABOUT TEXT HERE." class="about-text"/>
+    <ui:VisualElement name="about-screen" class="screen vribon-screen page-root wheel-screen about-screen">
+        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+        <ui:Label text="ABOUT" class="wheel-screen-title" />
+        <ui:VisualElement class="about-text-balloon sketch-panel idle-target">
+            <ui:Label name="about-text" text="MUSIC DOGHEAD&#10;&#10;ADD YOUR ABOUT TEXT HERE." class="about-text" />
         </ui:VisualElement>
-        <ui:VisualElement name="about-character-animation" class="menu-character-animation"/>
-        <ui:Label name="about-prompt" text="A / B: BACK" class="wheel-prompt"/>
+        
+        <ui:VisualElement class="menu-character-animation character-stage" picking-mode="Ignore">
+            <ui:Label text="z" class="dog-sleep" />
+            <ui:VisualElement class="dog-line dog-tail" />
+            <ui:VisualElement class="dog-line dog-back" />
+            <ui:VisualElement class="dog-line dog-body" />
+            <ui:VisualElement class="dog-line dog-leg-a" />
+            <ui:VisualElement class="dog-line dog-leg-b" />
+            <ui:VisualElement class="dog-line dog-ear" />
+        </ui:VisualElement>
+        <ui:Label name="about-prompt" text="A / B: BACK" class="wheel-prompt" />
     </ui:VisualElement>
 </ui:UXML>
