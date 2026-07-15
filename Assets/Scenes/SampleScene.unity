@@ -719,7 +719,6 @@ GameObject:
   m_Component:
   - component: {fileID: 444689349}
   - component: {fileID: 444689350}
-  - component: {fileID: 444689351}
   m_Layer: 0
   m_Name: RhythmEvolutionSystem
   m_TagString: Untagged
@@ -773,13 +772,143 @@ MonoBehaviour:
   wormColor: {r: 0.65, g: 0.35, b: 0.2, a: 1}
   filledDotColor: {r: 1, g: 0, b: 0.8818742, a: 1}
   emptyDotColor: {r: 0.0033819948, g: 0.48538092, b: 0.7169812, a: 0.2}
---- !u!114 &444689351
+--- !u!1 &479790470
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 479790471}
+  - component: {fileID: 479790473}
+  - component: {fileID: 479790472}
+  m_Layer: 0
+  m_Name: FlowManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &479790471
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479790470}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -411.702, y: -313.60376, z: -3.23947}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1525613332}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &479790472
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479790470}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &479790473
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 444689348}
+  m_GameObject: {fileID: 479790470}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 61301820c6634cae99134161380f991c, type: 3}
@@ -800,6 +929,14 @@ MonoBehaviour:
   themeResourcePath: UI/RhythmArcadeTheme
   sortingOrder: 5000
   showSongSelectionOnAwake: 1
+  showTitleScreenOnAwake: 1
+  titleCredits: 'MUSIC DOGHEAD
+
+    A GAME BY YOUR NAME'
+  aboutText: 'MUSIC DOGHEAD
+
+
+    ADD YOUR ABOUT TEXT IN RHYTHM ARCADE FLOW.'
   clearScreenSeconds: 10
   inputDebounceSeconds: 0.2
   nameCharacters: ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-
@@ -820,6 +957,41 @@ MonoBehaviour:
   gameOverDialogue: Only joking! Choose another song.
   clearPrompt: 'A: CONTINUE'
   gameOverPrompt: 'A: MUSIC SELECT'
+  uiAudioSource: {fileID: 0}
+  menuCycleClip: {fileID: 0}
+  menuSubmitClip: {fileID: 0}
+  menuBackClip: {fileID: 0}
+  menuPageClip: {fileID: 0}
+  menuInvalidClip: {fileID: 0}
+  uiSfxVolume: 1
+  useBuiltInUiFeedback: 1
+  animateIdleUi: 1
+  idleMovePixels: 3
+  idleScaleAmount: 0.018
+  idleAnimationSpeed: 1.25
+  entryPulseSeconds: 0.18
+  pagePulseSeconds: 0.24
+  onMenuCycle:
+    m_PersistentCalls:
+      m_Calls: []
+  onMenuSubmit:
+    m_PersistentCalls:
+      m_Calls: []
+  onMenuBack:
+    m_PersistentCalls:
+      m_Calls: []
+  onMenuPageChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  onMenuInvalid:
+    m_PersistentCalls:
+      m_Calls: []
+  onFocusedElementChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  onScreenChanged:
+    m_PersistentCalls:
+      m_Calls: []
   gameplayUiToHideWhileArcadeScreenVisible: []
 --- !u!1 &519420028
 GameObject:
@@ -1921,7 +2093,7 @@ MonoBehaviour:
   scoreDisplay: {fileID: 37847668}
   cameraDirector: {fileID: 519420033}
   evolutionSystem: {fileID: 444689350}
-  arcadeFlow: {fileID: 444689351}
+  arcadeFlow: {fileID: 0}
 --- !u!1 &1130838848
 GameObject:
   m_ObjectHideFlags: 0
@@ -2444,6 +2616,7 @@ Transform:
   - {fileID: 1430183088}
   - {fileID: 625848574}
   - {fileID: 1008360398}
+  - {fileID: 479790471}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1676862783
