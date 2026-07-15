@@ -7,6 +7,7 @@ public class RhythmChartLibraryEntry
 {
     public string songName;
     public string difficulty;
+    [Range(1, 10)] public int difficultyRating = 1;
     public TextAsset chart;
     public AudioClip song;
 }

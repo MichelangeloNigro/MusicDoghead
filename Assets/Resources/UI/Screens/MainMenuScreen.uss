@@ -1,0 +1,7 @@
+@import url("project://database/Assets/Resources/UI/RhythmArcadeUI.uss?fileID=7433441132597879392&guid=27c4b887b72344ff8f6515df89cc8351&type=3#RhythmArcadeUI");
+
+.main-menu-screen .wheel-detail-balloon {
+    left: 47%;
+    right: 17%;
+    top: 15%;
+}

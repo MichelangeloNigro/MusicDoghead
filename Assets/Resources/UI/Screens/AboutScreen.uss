@@ -1,0 +1,26 @@
+@import url("project://database/Assets/Resources/UI/RhythmArcadeUI.uss?fileID=7433441132597879392&guid=27c4b887b72344ff8f6515df89cc8351&type=3#RhythmArcadeUI");
+
+.about-text-balloon {
+    position: absolute;
+    left: 7%;
+    top: 19%;
+    width: 48%;
+    bottom: 18%;
+    border-left-width: 4px;
+    border-right-width: 4px;
+    border-top-width: 4px;
+    border-bottom-width: 4px;
+    border-color: rgb(255, 255, 255);
+    border-radius: 48px;
+    padding-left: 36px;
+    padding-right: 36px;
+    padding-top: 30px;
+    padding-bottom: 30px;
+}
+
+.about-text {
+    flex-grow: 1;
+    font-size: 28px;
+    white-space: normal;
+    -unity-text-align: upper-left;
+}

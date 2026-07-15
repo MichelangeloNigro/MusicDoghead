@@ -22,7 +22,18 @@ public static class RhythmChartLibraryBuilder
             AssetDatabase.CreateAsset(library, DefaultLibraryPath);
         }
 
+        Dictionary<string, int> savedRatings = (library.entries ?? new List<RhythmChartLibraryEntry>())
+            .Where(entry => entry?.chart != null)
+            .GroupBy(entry => AssetDatabase.GetAssetPath(entry.chart), StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(group => group.Key, group => Mathf.Clamp(group.First().difficultyRating, 1, 10), StringComparer.OrdinalIgnoreCase);
+
         library.entries = FindChartEntries();
+        foreach (RhythmChartLibraryEntry entry in library.entries)
+        {
+            string chartPath = AssetDatabase.GetAssetPath(entry.chart);
+            if (savedRatings.TryGetValue(chartPath, out int rating))
+                entry.difficultyRating = rating;
+        }
         library.playlists ??= new List<RhythmPlaylist>();
         EditorUtility.SetDirty(library);
         AssetDatabase.SaveAssets();
@@ -33,9 +44,9 @@ public static class RhythmChartLibraryBuilder
     private static List<RhythmChartLibraryEntry> FindChartEntries()
     {
         List<RhythmChartLibraryEntry> entries = new();
-        string[] chartFolders = Directory.Exists("Assets/Charts")
-            ? new[] { "Assets/Charts" }
-            : new[] { "Assets" };
+        if (!Directory.Exists("Assets/Charts"))
+            return entries;
+        string[] chartFolders = { "Assets/Charts" };
 
         foreach (string guid in AssetDatabase.FindAssets("t:TextAsset", chartFolders))
         {
@@ -71,6 +82,7 @@ public static class RhythmChartLibraryBuilder
             {
                 songName = songName,
                 difficulty = difficulty,
+                difficultyRating = DefaultDifficultyRating(difficulty),
                 chart = textAsset,
                 song = song
             });
@@ -123,7 +135,10 @@ public static class RhythmChartLibraryBuilder
         if (string.IsNullOrWhiteSpace(songName))
             return null;
 
-        string[] guids = AssetDatabase.FindAssets($"{songName} t:AudioClip");
+        if (!Directory.Exists("Assets/Music"))
+            return null;
+
+        string[] guids = AssetDatabase.FindAssets($"{songName} t:AudioClip", new[] { "Assets/Music" });
         foreach (string guid in guids)
         {
             string path = AssetDatabase.GUIDToAssetPath(guid);
@@ -147,12 +162,15 @@ public static class RhythmChartLibraryBuilder
         if (Path.IsPathRooted(normalizedSource) && normalizedSource.StartsWith(projectRoot, StringComparison.OrdinalIgnoreCase))
         {
             string assetPath = normalizedSource.Substring(projectRoot.Length).TrimStart('/');
-            AudioClip directClip = AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
-            if (directClip != null)
-                return directClip;
+            if (assetPath.StartsWith("Assets/Music/", StringComparison.OrdinalIgnoreCase))
+            {
+                AudioClip directClip = AssetDatabase.LoadAssetAtPath<AudioClip>(assetPath);
+                if (directClip != null)
+                    return directClip;
+            }
         }
 
-        if (normalizedSource.StartsWith("Assets/", StringComparison.OrdinalIgnoreCase))
+        if (normalizedSource.StartsWith("Assets/Music/", StringComparison.OrdinalIgnoreCase))
         {
             AudioClip directClip = AssetDatabase.LoadAssetAtPath<AudioClip>(normalizedSource);
             if (directClip != null)
@@ -170,6 +188,17 @@ public static class RhythmChartLibraryBuilder
             "medium" => 1,
             "hard" => 2,
             _ => 3
+        };
+    }
+
+    private static int DefaultDifficultyRating(string value)
+    {
+        return value?.ToLowerInvariant() switch
+        {
+            "easy" => 3,
+            "medium" => 6,
+            "hard" => 9,
+            _ => 1
         };
     }
 }

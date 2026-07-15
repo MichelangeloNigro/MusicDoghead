@@ -1,0 +1,9 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/Screens/HowToPlayScreen.uss?fileID=7433441132597879392&amp;guid=c670b4ce99bb4a26a5a58cb6e04da401&amp;type=3#HowToPlayScreen"/>
+    <ui:VisualElement name="howto-screen" class="screen wheel-screen howto-screen">
+        <ui:Label text="HOW TO PLAY" class="wheel-screen-title"/>
+        <ui:VisualElement name="howto-obstacle-list" class="howto-obstacle-list"/>
+        <ui:VisualElement name="howto-character-animation" class="menu-character-animation"/>
+        <ui:Label name="howto-prompt" text="A / B: BACK" class="wheel-prompt"/>
+    </ui:VisualElement>
+</ui:UXML>

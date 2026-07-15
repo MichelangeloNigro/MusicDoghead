@@ -24,7 +24,11 @@ public class RhythmArcadeFlow : MonoBehaviour
         DifficultySelection,
         TrackStarting,
         Title,
-        Pause
+        Pause,
+        MainMenu,
+        Options,
+        About,
+        HowToPlay
     }
 
     [Serializable]
@@ -78,6 +82,7 @@ public class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private bool showSongSelectionOnAwake = false;
     [SerializeField] private bool showTitleScreenOnAwake = true;
     [SerializeField] private string titleCredits = "MUSIC DOGHEAD\nA GAME BY YOUR NAME";
+    [TextArea(5, 14)] [SerializeField] private string aboutText = "MUSIC DOGHEAD\n\nADD YOUR ABOUT TEXT IN RHYTHM ARCADE FLOW.";
     [SerializeField, Min(0f)] private float clearScreenSeconds = 10f;
     [SerializeField, Min(0f)] private float inputDebounceSeconds = 0.20f;
     [SerializeField] private string nameCharacters = DefaultNameCharacters;
@@ -112,12 +117,23 @@ public class RhythmArcadeFlow : MonoBehaviour
     private VisualElement selectionScreen;
     private VisualElement titleScreen;
     private VisualElement pauseScreen;
+    private VisualElement mainMenuScreen;
+    private VisualElement optionsScreen;
+    private VisualElement aboutScreen;
+    private VisualElement howToPlayScreen;
     private VisualElement pauseList;
     private Slider volumeSlider;
     private VisualElement characterImage;
     private VisualElement nameSlots;
     private VisualElement leaderboardRows;
     private VisualElement selectionList;
+    private VisualElement selectionRating;
+    private VisualElement selectionLevelRatings;
+    private VisualElement selectionPlaylistColumns;
+    private VisualElement selectionPlaylistSongs;
+    private VisualElement selectionPlaylistLeaderboard;
+    private VisualElement howToObstacleList;
+    private VisualElement optionsVolumeFill;
 
     private readonly Dictionary<GameObject, bool> cachedGameplayUiState = new();
     private readonly List<string> songNames = new();
@@ -145,8 +161,20 @@ public class RhythmArcadeFlow : MonoBehaviour
     private readonly List<PlaylistTrackScore> playlistTrackScores = new();
     private bool subscribed;
     private int selectedPauseItem;
+    private int selectedMainItem;
+    private int selectedOptionsItem;
     private float timeScaleBeforePause = 1f;
     private readonly string[] pauseItems = { "CONTINUE", "BACK TO SONG SELECTION", "VOLUME", "EXIT" };
+    private readonly string[] mainMenuItems = { "MUSIC SELECTION", "OPTIONS", "ABOUT", "HOW TO PLAY", "EXIT" };
+    private readonly string[] mainMenuDescriptions =
+    {
+        "CHOOSE A SINGLE TRACK OR PLAYLIST",
+        "AUDIO AND LEADERBOARD SETTINGS",
+        "CREDITS AND INFORMATION",
+        "OBSTACLES AND THEIR BUTTONS",
+        "CLOSE THE GAME"
+    };
+    private readonly string[] optionsItems = { "VOLUME", "RESTORE LEADERBOARDS" };
 
     public static bool IsGameplayPaused { get; private set; }
 
@@ -214,13 +242,32 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (state == ScreenState.Title)
         {
             if (Input.anyKeyDown)
-                ShowSongSelection();
+                ShowMainMenu();
             return;
         }
 
         if (state == ScreenState.Pause)
         {
             HandlePauseInput(up, down, left, right, confirm, back);
+            return;
+        }
+
+        if (state == ScreenState.MainMenu)
+        {
+            HandleMainMenu(up, down, confirm, back);
+            return;
+        }
+
+        if (state == ScreenState.Options)
+        {
+            HandleOptionsMenu(up, down, left, right, confirm, back);
+            return;
+        }
+
+        if (state is ScreenState.About or ScreenState.HowToPlay)
+        {
+            if (confirm || back)
+                ShowMainMenu();
             return;
         }
 
@@ -252,7 +299,7 @@ public class RhythmArcadeFlow : MonoBehaviour
                 break;
 
             case ScreenState.SongSelection:
-                HandleSongSelection(up, down, left, right, confirm);
+                HandleSongSelection(up, down, left, right, confirm, back);
                 break;
 
             case ScreenState.DifficultySelection:
@@ -553,6 +600,178 @@ public class RhythmArcadeFlow : MonoBehaviour
         ShowOnly(ScreenState.Title);
     }
 
+    public void ShowMainMenu()
+    {
+        selectedMainItem = Mathf.Clamp(selectedMainItem, 0, mainMenuItems.Length - 1);
+        DrawMainMenu();
+        ShowOnly(ScreenState.MainMenu);
+    }
+
+    private void HandleMainMenu(bool up, bool down, bool confirm, bool back)
+    {
+        if (up || down)
+        {
+            selectedMainItem = Mod(selectedMainItem + (down ? 1 : -1), mainMenuItems.Length);
+            DrawMainMenu();
+            Debounce();
+        }
+
+        if (back)
+            return;
+
+        if (!confirm)
+            return;
+
+        switch (selectedMainItem)
+        {
+            case 0: ShowSongSelection(); break;
+            case 1: ShowOptionsMenu(); break;
+            case 2: ShowAbout(); break;
+            case 3: ShowHowToPlay(); break;
+            case 4: ExitGame(); break;
+        }
+    }
+
+    private void DrawMainMenu()
+    {
+        DrawWheel("main-wheel", mainMenuItems, selectedMainItem, "EXIT");
+        SetText("main-menu-description", mainMenuDescriptions[selectedMainItem]);
+        SetText("main-menu-prompt", $"UP / DOWN: CHOOSE    {GetKeyDisplayName(GetConfirmKey())}: ENTER");
+    }
+
+    private void ShowOptionsMenu()
+    {
+        selectedOptionsItem = Mathf.Clamp(selectedOptionsItem, 0, optionsItems.Length - 1);
+        SetText("options-status", string.Empty);
+        DrawOptionsMenu();
+        ShowOnly(ScreenState.Options);
+    }
+
+    private void HandleOptionsMenu(bool up, bool down, bool left, bool right, bool confirm, bool back)
+    {
+        if (back)
+        {
+            ShowMainMenu();
+            return;
+        }
+
+        if (up || down)
+        {
+            selectedOptionsItem = Mod(selectedOptionsItem + (down ? 1 : -1), optionsItems.Length);
+            SetText("options-status", string.Empty);
+            DrawOptionsMenu();
+            Debounce();
+        }
+
+        if (selectedOptionsItem == 0 && (left || right))
+        {
+            SetMasterVolume(AudioListener.volume + (right ? 0.05f : -0.05f));
+            DrawOptionsMenu();
+            Debounce();
+        }
+
+        if (!confirm)
+            return;
+
+        if (selectedOptionsItem == 1)
+        {
+            RestoreLeaderboards();
+            SetText("options-status", "LEADERBOARDS RESTORED");
+        }
+    }
+
+    private void DrawOptionsMenu()
+    {
+        DrawWheel("options-wheel", optionsItems, selectedOptionsItem, "BACK");
+        int percent = Mathf.RoundToInt(AudioListener.volume * 100f);
+        SetText("options-volume-percent", $"{percent}%");
+        if (optionsVolumeFill != null)
+            optionsVolumeFill.style.height = Length.Percent(Mathf.Max(5f, percent));
+        SetText("options-prompt", $"UP / DOWN: CHOOSE    LEFT / RIGHT: VOLUME    {GetKeyDisplayName(GetConfirmKey())}: APPLY    {GetKeyDisplayName(GetBackKey())}: BACK");
+    }
+
+    private void ShowAbout()
+    {
+        SetText("about-text", aboutText);
+        SetText("about-prompt", $"{GetKeyDisplayName(GetConfirmKey())} / {GetKeyDisplayName(GetBackKey())}: BACK");
+        ShowOnly(ScreenState.About);
+    }
+
+    private void ShowHowToPlay()
+    {
+        DrawHowToPlay();
+        ShowOnly(ScreenState.HowToPlay);
+    }
+
+    private void DrawHowToPlay()
+    {
+        if (howToObstacleList == null)
+            return;
+
+        string a = GetKeyDisplayName(GetConfirmKey());
+        string b = GetKeyDisplayName(GetBackKey());
+        string up = GetKeyDisplayName(GetUpKey());
+        string down = GetKeyDisplayName(GetDownKey());
+        string[] rows =
+        {
+            $"OBSTACLE A                 {a}",
+            $"OBSTACLE B                 {b}",
+            $"OBSTACLE UP                {up}",
+            $"OBSTACLE DOWN              {down}",
+            $"OBSTACLE A + B             {a} + {b}",
+            $"OBSTACLE A + UP            {a} + {up}",
+            $"OBSTACLE A + DOWN          {a} + {down}",
+            $"OBSTACLE B + UP            {b} + {up}",
+            $"OBSTACLE B + DOWN          {b} + {down}"
+        };
+
+        howToObstacleList.Clear();
+        foreach (string row in rows)
+            howToObstacleList.Add(LabelWithClass(row, "howto-row"));
+        SetText("howto-prompt", $"{a} / {b}: BACK");
+    }
+
+    private void DrawWheel(string prefix, IReadOnlyList<string> items, int active, string backText)
+    {
+        if (items == null || items.Count == 0)
+        {
+            SetText(prefix + "-active", "NO ITEMS");
+            SetText(prefix + "-previous", string.Empty);
+            SetText(prefix + "-next", string.Empty);
+        }
+        else
+        {
+            int safeActive = Mod(active, items.Count);
+            SetText(prefix + "-active", items[safeActive]);
+            SetText(prefix + "-previous", items[Mod(safeActive - 1, items.Count)]);
+            SetText(prefix + "-next", items[Mod(safeActive + 1, items.Count)]);
+        }
+        SetText(prefix + "-back", backText);
+    }
+
+    private void RestoreLeaderboards()
+    {
+        HashSet<string> leaderboardNames = new(StringComparer.OrdinalIgnoreCase);
+        foreach (string songName in songNames)
+            leaderboardNames.Add(songName);
+        foreach (RhythmPlaylist playlist in GetPlaylists())
+            leaderboardNames.Add("PLAYLIST:" + playlist.name);
+        if (!string.IsNullOrWhiteSpace(resultLeaderboardName))
+            leaderboardNames.Add(resultLeaderboardName);
+
+        foreach (string leaderboardName in leaderboardNames)
+            PlayerPrefs.DeleteKey(LeaderboardKey(leaderboardName));
+        PlayerPrefs.Save();
+    }
+
+    private static void ExitGame()
+    {
+        Application.Quit();
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#endif
+    }
+
     private void ShowPauseMenu()
     {
         if (IsGameplayPaused)
@@ -666,9 +885,15 @@ public class RhythmArcadeFlow : MonoBehaviour
         PlayerPrefs.Save();
     }
 
-    private void HandleSongSelection(bool up, bool down, bool left, bool right, bool confirm)
+    private void HandleSongSelection(bool up, bool down, bool left, bool right, bool confirm, bool back)
     {
         int itemCount = playlistTab ? GetPlaylists().Count : songNames.Count;
+
+        if (back)
+        {
+            ShowMainMenu();
+            return;
+        }
 
         if (left || right)
         {
@@ -732,59 +957,160 @@ public class RhythmArcadeFlow : MonoBehaviour
     private void DrawSongSelection()
     {
         List<RhythmPlaylist> playlists = GetPlaylists();
-        SetText("selection-title", playlistTab ? "SINGLE TRACKS     [ PLAYLISTS ]" : "[ SINGLE TRACKS ]     PLAYLISTS");
+        SetText("selection-title", playlistTab ? "PLAYLISTS" : "SINGLE TRACKS");
 
         if (!playlistTab)
         {
+            SetSelectionDetailMode(false);
+            DrawWheel("selection-wheel", songNames, selectedSong, "BACK");
             SetText("selection-song", songNames.Count == 0 ? "NO CHARTS FOUND" : songNames[selectedSong]);
             SetText("selection-difficulty", "SELECT A TRACK");
-            DrawSelectionItems(songNames, selectedSong);
+            SetDifficultyRating(songNames.Count == 0 ? 0 : GetSongDifficultyRating(songNames[selectedSong]));
+            DrawLevelRatings(songNames.Count == 0 ? string.Empty : songNames[selectedSong]);
+            SetText("selection-detail-title", "LEADERBOARD");
+            DrawCompactLeaderboard(songNames.Count == 0 ? string.Empty : songNames[selectedSong]);
         }
         else
         {
+            SetSelectionDetailMode(true);
             RhythmPlaylist playlist = playlists.Count == 0 ? null : playlists[Mathf.Clamp(selectedPlaylist, 0, playlists.Count - 1)];
+            DrawWheel("selection-wheel", playlists.Select(item => item.name).ToList(), selectedPlaylist, "BACK");
             SetText("selection-song", playlist == null ? "NO PLAYLISTS" : playlist.name);
             SetText("selection-difficulty", playlist == null ? "TAG TRACKS IN THE CHART LIBRARY" : $"{playlist.songNames.Count} TRACKS");
-            DrawPlaylistSelection(playlists);
+            SetDifficultyRating(playlist == null ? 0 : GetPlaylistDifficultyRating(playlist));
+            SetText("selection-detail-title", playlist == null ? "PLAYLIST" : playlist.name);
+            DrawActivePlaylistDetails(playlist);
         }
 
-        SetText("selection-prompt", $"LEFT / RIGHT: TAB    UP / DOWN: SELECT    {GetKeyDisplayName(GetConfirmKey())}: DIFFICULTY");
+        SetText("selection-prompt", $"UP / DOWN: SELECT    LEFT / RIGHT: SINGLE / PLAYLIST    {GetKeyDisplayName(GetConfirmKey())}: DIFFICULTY    {GetKeyDisplayName(GetBackKey())}: BACK");
     }
 
     private void DrawDifficultySelection()
     {
+        SetSelectionDetailMode(false);
+        SetVisible(selectionLevelRatings, false);
         SetText("selection-title", "DIFFICULTY");
-        SetText("selection-song", playlistTab ? GetPlaylists()[selectedPlaylist].name : (songNames.Count == 0 ? "NO SONG" : songNames[selectedSong]));
+        List<string> difficulties = difficultyEntries.Select(entry => entry.difficulty.ToUpperInvariant()).ToList();
+        DrawWheel("selection-wheel", difficulties, selectedDifficulty, "BACK");
+        SetText("selection-song", difficultyEntries.Count == 0 ? "NO DIFFICULTIES" : difficultyEntries[selectedDifficulty].difficulty.ToUpperInvariant());
         SetText("selection-difficulty", difficultyEntries.Count == 0 ? "NO DIFFICULTIES" : difficultyEntries[selectedDifficulty].difficulty.ToUpperInvariant());
+        SetDifficultyRating(difficultyEntries.Count == 0 ? 0 : difficultyEntries[selectedDifficulty].difficultyRating);
+        SetText("selection-detail-title", playlistTab ? GetPlaylists()[selectedPlaylist].name : (songNames.Count == 0 ? "SONG" : songNames[selectedSong]));
+        DrawDifficultyDetails();
         SetText("selection-prompt", $"UP / DOWN: SELECT    {GetKeyDisplayName(GetConfirmKey())}: PLAY    {GetKeyDisplayName(GetBackKey())}: BACK");
-        DrawSelectionItems(difficultyEntries.Select(entry => entry.difficulty.ToUpperInvariant()).ToList(), selectedDifficulty);
     }
 
-    private void DrawPlaylistSelection(IReadOnlyList<RhythmPlaylist> playlists)
+    private void DrawActivePlaylistDetails(RhythmPlaylist playlist)
     {
-        if (selectionList == null) return;
-        selectionList.Clear();
-        if (playlists.Count == 0) { DrawSelectionItems(Array.Empty<string>(), 0); return; }
-
-        RhythmPlaylist active = playlists[Mathf.Clamp(selectedPlaylist, 0, playlists.Count - 1)];
-        VisualElement columns = new VisualElement();
-        columns.style.flexDirection = FlexDirection.Row;
-        columns.style.flexGrow = 1f;
-        VisualElement names = new VisualElement();
-        VisualElement tracks = new VisualElement();
-        names.style.width = Length.Percent(42f);
-        tracks.style.width = Length.Percent(58f);
-        for (int i = 0; i < playlists.Count; i++)
+        if (selectionPlaylistSongs == null || selectionPlaylistLeaderboard == null)
+            return;
+        selectionPlaylistSongs.Clear();
+        selectionPlaylistLeaderboard.Clear();
+        if (playlist == null)
         {
-            Label label = LabelWithClass(playlists[i].name, "selection-item");
-            label.EnableInClassList("active", i == selectedPlaylist);
-            names.Add(label);
+            selectionPlaylistSongs.Add(LabelWithClass("TAG PLAYLISTS IN THE CHART LIBRARY", "selection-item"));
+            selectionPlaylistLeaderboard.Add(LabelWithClass("NO PLAYLIST SELECTED", "selection-item"));
+            return;
         }
-        foreach (string song in active.songNames)
-            tracks.Add(LabelWithClass(song, "selection-item"));
-        columns.Add(names);
-        columns.Add(tracks);
-        selectionList.Add(columns);
+
+        foreach (string song in playlist.songNames)
+            selectionPlaylistSongs.Add(LabelWithClass(song, "selection-item"));
+        PopulateCompactLeaderboard(selectionPlaylistLeaderboard, "PLAYLIST:" + playlist.name);
+    }
+
+    private void DrawCompactLeaderboard(string leaderboardName)
+    {
+        if (selectionList == null)
+            return;
+        PopulateCompactLeaderboard(selectionList, leaderboardName);
+    }
+
+    private static void PopulateCompactLeaderboard(VisualElement container, string leaderboardName)
+    {
+        container.Clear();
+        if (string.IsNullOrWhiteSpace(leaderboardName))
+        {
+            container.Add(LabelWithClass("NO SONG SELECTED", "selection-item"));
+            return;
+        }
+
+        List<ScoreEntry> scores = LoadScores(leaderboardName);
+        if (scores.Count == 0)
+        {
+            container.Add(LabelWithClass("NO SCORES YET", "selection-item"));
+            return;
+        }
+
+        for (int i = 0; i < Mathf.Min(5, scores.Count); i++)
+            container.Add(LabelWithClass($"{i + 1}.  {scores[i].name}    {scores[i].score:N0}", "selection-item"));
+    }
+
+    private void SetSelectionDetailMode(bool playlistMode)
+    {
+        SetVisible(selectionList, !playlistMode);
+        SetVisible(selectionPlaylistColumns, playlistMode);
+        SetVisible(selectionLevelRatings, !playlistMode);
+    }
+
+    private void DrawLevelRatings(string songName)
+    {
+        List<RhythmChartLibraryEntry> entries = string.IsNullOrWhiteSpace(songName)
+            ? new List<RhythmChartLibraryEntry>()
+            : GetEntriesForSong(songName);
+        DrawLevelRating("easy", entries);
+        DrawLevelRating("medium", entries);
+        DrawLevelRating("hard", entries);
+    }
+
+    private void DrawLevelRating(string difficulty, IReadOnlyList<RhythmChartLibraryEntry> entries)
+    {
+        RhythmChartLibraryEntry entry = entries
+            .Where(item => string.Equals(item.difficulty, difficulty, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(item => item.difficultyRating)
+            .FirstOrDefault();
+        VisualElement row = root?.Q<VisualElement>($"selection-level-{difficulty}");
+        row?.EnableInClassList("available", entry != null);
+        SetText($"selection-level-{difficulty}-score", entry == null ? ": -/10" : $": {Mathf.Clamp(entry.difficultyRating, 1, 10)}/10");
+    }
+
+    private void DrawDifficultyDetails()
+    {
+        if (selectionList == null)
+            return;
+        selectionList.Clear();
+        if (difficultyEntries == null || difficultyEntries.Count == 0)
+            return;
+
+        RhythmChartLibraryEntry entry = difficultyEntries[selectedDifficulty];
+        selectionList.Add(LabelWithClass($"DIFFICULTY  {entry.difficulty.ToUpperInvariant()}", "selection-item"));
+        selectionList.Add(LabelWithClass($"RATING  {Mathf.Clamp(entry.difficultyRating, 1, 10)} / 10", "selection-item"));
+        if (playlistTab)
+            selectionList.Add(LabelWithClass($"{GetPlaylists()[selectedPlaylist].songNames.Count} TRACKS, NO PAUSE", "selection-item"));
+    }
+
+    private void SetDifficultyRating(int rating)
+    {
+        rating = Mathf.Clamp(rating, 0, 10);
+        for (int i = 1; i <= 10; i++)
+        {
+            VisualElement pip = root?.Q<VisualElement>($"difficulty-pip-{i}");
+            pip?.EnableInClassList("active", i <= rating);
+        }
+    }
+
+    private int GetSongDifficultyRating(string songName)
+    {
+        List<RhythmChartLibraryEntry> entries = GetEntriesForSong(songName);
+        return entries.Count == 0
+            ? 0
+            : Mathf.CeilToInt((float)entries.Average(entry => Mathf.Clamp(entry.difficultyRating, 1, 10)));
+    }
+
+    private int GetPlaylistDifficultyRating(RhythmPlaylist playlist)
+    {
+        if (playlist?.songNames == null || playlist.songNames.Count == 0)
+            return 0;
+        return Mathf.CeilToInt((float)playlist.songNames.Average(GetSongDifficultyRating));
     }
 
     private void DrawSelectionItems(IReadOnlyList<string> items, int active)
@@ -1038,7 +1364,7 @@ public class RhythmArcadeFlow : MonoBehaviour
             BuildFallbackTree(document.rootVisualElement);
 
         VisualElement arcadeRoot = document.rootVisualElement.Q<VisualElement>("arcade-root");
-        if (arcadeRoot != null && arcadeRoot.Q<VisualElement>("result-screen") == null)
+        if (arcadeRoot != null)
             LoadScreenTemplates(arcadeRoot);
 
         if (styleSheet != null)
@@ -1052,18 +1378,24 @@ public class RhythmArcadeFlow : MonoBehaviour
 
     private void LoadScreenTemplates(VisualElement parent)
     {
-        string[] paths =
+        (string path, string elementName)[] screens =
         {
-            "UI/Screens/ResultScreen",
-            "UI/Screens/NameEntryScreen",
-            "UI/Screens/LeaderboardScreen",
-            "UI/Screens/MusicSelectionScreen",
-            "UI/Screens/TitleScreen",
-            "UI/Screens/PauseScreen"
+            ("UI/Screens/ResultScreen", "result-screen"),
+            ("UI/Screens/NameEntryScreen", "name-screen"),
+            ("UI/Screens/LeaderboardScreen", "leaderboard-screen"),
+            ("UI/Screens/MusicSelectionScreen", "selection-screen"),
+            ("UI/Screens/TitleScreen", "title-screen"),
+            ("UI/Screens/PauseScreen", "pause-screen"),
+            ("UI/Screens/MainMenuScreen", "main-menu-screen"),
+            ("UI/Screens/OptionsScreen", "options-screen"),
+            ("UI/Screens/AboutScreen", "about-screen"),
+            ("UI/Screens/HowToPlayScreen", "howto-screen")
         };
 
-        foreach (string path in paths)
+        foreach ((string path, string elementName) in screens)
         {
+            if (parent.Q<VisualElement>(elementName) != null)
+                continue;
             VisualTreeAsset screen = Resources.Load<VisualTreeAsset>(path);
             if (screen != null)
                 screen.CloneTree(parent);
@@ -1220,6 +1552,10 @@ public class RhythmArcadeFlow : MonoBehaviour
         selectionScreen = root.Q<VisualElement>("selection-screen");
         titleScreen = root.Q<VisualElement>("title-screen");
         pauseScreen = root.Q<VisualElement>("pause-screen");
+        mainMenuScreen = root.Q<VisualElement>("main-menu-screen");
+        optionsScreen = root.Q<VisualElement>("options-screen");
+        aboutScreen = root.Q<VisualElement>("about-screen");
+        howToPlayScreen = root.Q<VisualElement>("howto-screen");
         pauseList = root.Q<VisualElement>("pause-list");
         volumeSlider = root.Q<Slider>("pause-volume");
         if (volumeSlider != null)
@@ -1229,6 +1565,13 @@ public class RhythmArcadeFlow : MonoBehaviour
         nameSlots = root.Q<VisualElement>("name-slots");
         leaderboardRows = root.Q<VisualElement>("leaderboard-rows");
         selectionList = root.Q<VisualElement>("selection-list");
+        selectionRating = root.Q<VisualElement>("selection-rating");
+        selectionLevelRatings = root.Q<VisualElement>("selection-level-ratings");
+        selectionPlaylistColumns = root.Q<VisualElement>("selection-playlist-columns");
+        selectionPlaylistSongs = root.Q<VisualElement>("selection-playlist-songs");
+        selectionPlaylistLeaderboard = root.Q<VisualElement>("selection-playlist-leaderboard");
+        howToObstacleList = root.Q<VisualElement>("howto-obstacle-list");
+        optionsVolumeFill = root.Q<VisualElement>("options-volume-fill");
     }
 
     private void ApplySafetyLayoutStyles()
@@ -1251,6 +1594,10 @@ public class RhythmArcadeFlow : MonoBehaviour
         ApplyScreenSafety(selectionScreen);
         ApplyScreenSafety(titleScreen);
         ApplyScreenSafety(pauseScreen);
+        ApplyScreenSafety(mainMenuScreen);
+        ApplyScreenSafety(optionsScreen);
+        ApplyScreenSafety(aboutScreen);
+        ApplyScreenSafety(howToPlayScreen);
     }
 
     private static void ApplyScreenSafety(VisualElement screen)
@@ -1510,6 +1857,10 @@ public class RhythmArcadeFlow : MonoBehaviour
         SetVisible(selectionScreen, newState is ScreenState.SongSelection or ScreenState.DifficultySelection or ScreenState.TrackStarting);
         SetVisible(titleScreen, newState == ScreenState.Title);
         SetVisible(pauseScreen, newState == ScreenState.Pause);
+        SetVisible(mainMenuScreen, newState == ScreenState.MainMenu);
+        SetVisible(optionsScreen, newState == ScreenState.Options);
+        SetVisible(aboutScreen, newState == ScreenState.About);
+        SetVisible(howToPlayScreen, newState == ScreenState.HowToPlay);
         SetGameplayUiHidden(arcadeActive);
     }
 

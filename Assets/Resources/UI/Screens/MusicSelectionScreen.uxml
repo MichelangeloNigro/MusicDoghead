@@ -1,11 +1,62 @@
-<ui:UXML xmlns:ui="UnityEngine.UIElements">
-    <ui:VisualElement name="selection-screen" class="screen selection-screen">
-        <ui:Label name="selection-title" text="MUSIC SELECT" class="mega-title selection-title" />
-        <ui:VisualElement class="selection-frame">
-            <ui:VisualElement class="song-balloon selection-balloon"><ui:Label name="selection-song" text="SONG" /></ui:VisualElement>
-            <ui:Label name="selection-difficulty" text="SELECT A SONG" class="selected-difficulty" />
-            <ui:VisualElement name="selection-list" class="selection-list" />
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/Screens/MusicSelectionScreen.uss?fileID=7433441132597879392&amp;guid=5fbeadd2277540e8a0604a18f1b97406&amp;type=3#MusicSelectionScreen"/>
+    <ui:VisualElement name="selection-screen" class="screen wheel-screen selection-screen">
+        <ui:Label name="selection-title" text="SINGLE TRACKS" class="wheel-screen-title"/>
+        <ui:VisualElement class="wheel-cluster selection-wheel-cluster">
+            <ui:Label name="selection-wheel-previous" text="PREVIOUS" class="wheel-balloon wheel-balloon-previous"/>
+            <ui:Label name="selection-song" text="SONG" class="wheel-balloon wheel-balloon-active">
+                <ui:VisualElement name="selection-level-ratings" class="selection-level-ratings" style="top: 34px; left: 27px; height: 31px; width: 216px;">
+                    <ui:VisualElement name="selection-level-easy" class="selection-level-rating">
+                        <ui:VisualElement class="level-icon">
+                            <ui:Label text="E"/>
+                        </ui:VisualElement>
+                        <ui:Label name="selection-level-easy-score" text=": -/10" class="level-score"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="selection-level-medium" class="selection-level-rating">
+                        <ui:VisualElement class="level-icon">
+                            <ui:Label text="M"/>
+                        </ui:VisualElement>
+                        <ui:Label name="selection-level-medium-score" text=": -/10" class="level-score"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="selection-level-hard" class="selection-level-rating">
+                        <ui:VisualElement class="level-icon">
+                            <ui:Label text="H"/>
+                        </ui:VisualElement>
+                        <ui:Label name="selection-level-hard-score" text=": -/10" class="level-score"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:Label>
+            <ui:Label name="selection-wheel-next" text="NEXT" class="wheel-balloon wheel-balloon-next"/>
         </ui:VisualElement>
-        <ui:Label name="selection-prompt" text="UP / DOWN: SELECT" class="prompt" />
+        <ui:Label name="selection-difficulty" text="SELECT A SONG" class="selected-difficulty wheel-selected-difficulty" style="display: flex;"/>
+        <ui:VisualElement name="selection-rating" class="difficulty-rating">
+            <ui:VisualElement name="difficulty-pip-1" class="difficulty-pip"/>
+            <ui:VisualElement name="difficulty-pip-2" class="difficulty-pip"/>
+            <ui:VisualElement name="difficulty-pip-3" class="difficulty-pip"/>
+            <ui:VisualElement name="difficulty-pip-4" class="difficulty-pip"/>
+            <ui:VisualElement name="difficulty-pip-5" class="difficulty-pip"/>
+            <ui:VisualElement name="difficulty-pip-6" class="difficulty-pip"/>
+            <ui:VisualElement name="difficulty-pip-7" class="difficulty-pip"/>
+            <ui:VisualElement name="difficulty-pip-8" class="difficulty-pip"/>
+            <ui:VisualElement name="difficulty-pip-9" class="difficulty-pip"/>
+            <ui:VisualElement name="difficulty-pip-10" class="difficulty-pip"/>
+        </ui:VisualElement>
+        <ui:VisualElement class="selection-right-panel">
+            <ui:Label name="selection-detail-title" text="LEADERBOARD" class="selection-detail-title"/>
+            <ui:VisualElement name="selection-list" class="selection-list"/>
+            <ui:VisualElement name="selection-playlist-columns" class="selection-playlist-columns">
+                <ui:VisualElement class="playlist-detail-column playlist-song-column">
+                    <ui:Label text="SONGS" class="playlist-column-title"/>
+                    <ui:VisualElement name="selection-playlist-songs" class="playlist-column-content"/>
+                </ui:VisualElement>
+                <ui:VisualElement class="playlist-divider"/>
+                <ui:VisualElement class="playlist-detail-column playlist-score-column">
+                    <ui:Label text="LEADERBOARD" class="playlist-column-title"/>
+                    <ui:VisualElement name="selection-playlist-leaderboard" class="playlist-column-content"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="selection-character-animation" class="menu-character-animation selection-character-animation"/>
+        <ui:Label name="selection-prompt" text="UP / DOWN: SELECT    LEFT / RIGHT: SINGLE / PLAYLIST    A: ENTER    B: BACK" class="wheel-prompt"/>
     </ui:VisualElement>
 </ui:UXML>
