@@ -2,10 +2,12 @@
     <ui:VisualElement name="leaderboard-screen" class="screen vribon-screen page-root leaderboard-screen">
         <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
         <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
-        <ui:VisualElement class="song-balloon idle-target">
+        <ui:VisualElement name="leaderboard-song-panel" class="song-balloon idle-target sprite-backed png-target skin-target">
+            <ui:VisualElement name="leaderboard-song-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
             <ui:Label name="leaderboard-song" text="SONG" />
         </ui:VisualElement>
-        <ui:VisualElement class="leaderboard-panel sketch-panel idle-target">
+        <ui:VisualElement name="leaderboard-panel" class="leaderboard-panel sketch-panel idle-target sprite-backed png-target skin-target">
+            <ui:VisualElement name="leaderboard-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
             <ui:Label name="leaderboard-title" text="HIGH SCORE" class="large-title" />
             <ui:VisualElement name="leaderboard-rows" class="leaderboard-rows" />
         </ui:VisualElement>

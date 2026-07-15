@@ -464,6 +464,98 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!1 &188745731
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 188745732}
+  - component: {fileID: 188745733}
+  m_Layer: 0
+  m_Name: char
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &188745732
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 188745731}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0.142, y: -0.1457, z: 0}
+  m_LocalScale: {x: 0.11689758, y: 0.053622097, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2036311166}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &188745733
+SpriteRenderer:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 188745731}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: 5851821093391781834, guid: 38af6b104725101418a28f1614f65c2e, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 1
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1, y: 1}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &194595184
 GameObject:
   m_ObjectHideFlags: 0
@@ -755,7 +847,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::RhythmEvolutionSystem
   scoreSystem: {fileID: 1430183087}
   gameController: {fileID: 625848573}
-  characterRenderer: {fileID: 2036311165}
+  characterRenderer: {fileID: 188745733}
   lifeDotSprite: {fileID: -712631045867808456, guid: b670ab75dde984907b8570040daa08c5, type: 3}
   lifeRingParent: {fileID: 2036311166}
   lifeRingRadius: {x: 1.5, y: 1.25}
@@ -917,7 +1009,7 @@ MonoBehaviour:
   gameController: {fileID: 625848573}
   scoreSystem: {fileID: 1430183087}
   evolutionSystem: {fileID: 444689350}
-  characterRenderer: {fileID: 2036311165}
+  characterRenderer: {fileID: 188745733}
   chartLibrary: {fileID: 11400000, guid: 8f45925092ddfb74b809d750e1840b4f, type: 2}
   document: {fileID: 0}
   panelSettings: {fileID: 0}
@@ -930,16 +1022,16 @@ MonoBehaviour:
   sortingOrder: 5000
   showSongSelectionOnAwake: 1
   showTitleScreenOnAwake: 1
-  titleCredits: 'MUSIC DOGHEAD
+  titleCredits: 'DOGBEAT
 
-    A GAME BY YOUR NAME'
-  aboutText: 'MUSIC DOGHEAD
+    A GAME BY MICHELANGELO'
+  aboutText: 'DOGBEAT
 
 
-    ADD YOUR ABOUT TEXT IN RHYTHM ARCADE FLOW.'
+'
   clearScreenSeconds: 10
   inputDebounceSeconds: 0.2
-  nameCharacters: ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-
+  nameCharacters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.- '
   nameSlotCount: 5
   allowBackButtonInNameEntry: 1
   highScoreCelebrationMode: 0
@@ -992,6 +1084,28 @@ MonoBehaviour:
   onScreenChanged:
     m_PersistentCalls:
       m_Calls: []
+  menuCharacterSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
+  menuCharacterAnimationFrames: []
+  menuCharacterFramesPerSecond: 8
+  playMenuCharacterAnimation: 1
+  loopMenuCharacterAnimation: 1
+  hideMenuCharacterSlotWhenNoSprite: 0
+  editableUiSpriteTargets:
+  - elementName: main-wheel-previous
+    stillSprite: {fileID: -6470460504253458178, guid: 22509afa8f7bd1144bca40e7a9ca2533, type: 3}
+    idleFrames: []
+    entryFrames: []
+    submitFrames: []
+    backFrames: []
+    invalidFrames: []
+    pageFrames: []
+    framesPerSecond: 0
+    eventFramesPerSecond: 0
+    play: 0
+    loop: 0
+    scaleMode: 0
+    hideFallbackShapeWhenSpriteAssigned: 0
+  playEditableUiSpriteAnimations: 1
   gameplayUiToHideWhileArcadeScreenVisible: []
 --- !u!1 &519420028
 GameObject:
@@ -1783,8 +1897,8 @@ Transform:
   m_GameObject: {fileID: 866081153}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 164.6678, y: -376.6221, z: 0}
-  m_LocalScale: {x: 2750.6665, y: 750.5402, z: 1}
+  m_LocalPosition: {x: 164.6678, y: -1.3997, z: 0}
+  m_LocalScale: {x: 2750.6665, y: 0.081279755, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -3092,6 +3206,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1130838849}
+  - {fileID: 188745732}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2060811501

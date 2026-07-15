@@ -90,6 +90,76 @@
     transition-timing-function: ease-out;
 }
 
+
+
+/* PNG skinning hooks -------------------------------------------------------
+   Every .sprite-backed/.png-target keeps the sketch USS shape by default.
+   Put a PNG on the element itself through the Inspector binding or UI Builder.
+   Add class `uses-png-background`, or use the Inspector binding with
+   hideFallbackShapeWhenSpriteAssigned enabled, to hide the USS outline. */
+.sprite-backed,
+.png-target,
+.skin-target {
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.ui-button,
+.skin-target {
+    overflow: hidden;
+}
+
+.ui-bg {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.ui-text,
+.wheel-button-text {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    top: 8px;
+    bottom: 8px;
+    white-space: normal;
+    color: rgb(230, 230, 230);
+    -unity-text-align: middle-center;
+}
+
+.wheel-balloon-previous .wheel-button-text,
+.wheel-balloon-next .wheel-button-text { font-size: 22px; }
+.wheel-balloon-active .wheel-button-text { font-size: 33px; }
+.selection-wheel-cluster .wheel-balloon-active .wheel-button-text { font-size: 28px; }
+.wheel-back .wheel-button-text { font-size: 20px; top: 6px; bottom: 6px; }
+
+.png-target.png-replaces-sketch,
+.png-target.uses-png-background {
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.png-target.has-png-background {
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.png-target.png-replaces-sketch.entry-change,
+.png-target.png-replaces-sketch.submit-pulse,
+.png-target.png-replaces-sketch.back-pulse,
+.png-target.png-replaces-sketch.invalid-pulse,
+.png-target.uses-png-background.entry-change,
+.png-target.uses-png-background.submit-pulse,
+.png-target.uses-png-background.back-pulse,
+.png-target.uses-png-background.invalid-pulse {
+    background-color: rgba(0, 0, 0, 0);
+}
+
 .sketch-panel.detail-refresh,
 .selection-right-panel.detail-refresh,
 .leaderboard-panel.detail-refresh,
@@ -264,24 +334,57 @@
 .connector-detail { left: 424px; top: 355px; width: 126px; rotate: -24deg; }
 .connector-back { left: 146px; top: 344px; width: 78px; rotate: -46deg; }
 
-.menu-character-animation,
+/* Character slots are only transparent sprite containers now.
+   Put PNGs/animation frames on *-character-sprite; no frame or outline is drawn by default. */
+.menu-character-slot,
 .character-stage {
     position: absolute;
-    right: 108px;
-    bottom: 120px;
-    width: 370px;
-    height: 235px;
-    opacity: 0.62;
+    right: 96px;
+    bottom: 108px;
+    width: 380px;
+    height: 270px;
+    opacity: 1;
+    overflow: visible;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    background-color: rgba(0, 0, 0, 0);
 }
 
-.dog-line { position: absolute; height: 3px; background-color: rgba(230, 230, 230, 0.72); }
-.dog-body { left: 76px; top: 122px; width: 190px; rotate: 0deg; }
-.dog-back { left: 168px; top: 90px; width: 112px; rotate: 17deg; }
-.dog-leg-a { left: 112px; top: 150px; width: 72px; rotate: -30deg; }
-.dog-leg-b { left: 202px; top: 152px; width: 72px; rotate: 27deg; }
-.dog-tail { left: 62px; top: 106px; width: 78px; rotate: -36deg; }
-.dog-ear { left: 278px; top: 78px; width: 72px; rotate: 60deg; }
-.dog-sleep { position: absolute; left: 34px; top: 50px; font-size: 26px; color: rgba(230,230,230,0.72); }
+.menu-character-image {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.menu-character-placeholder {
+    position: absolute;
+    left: 28px;
+    right: 28px;
+    top: 0;
+    bottom: 0;
+    font-size: 20px;
+    color: rgba(230,230,230,0.34);
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.menu-character-slot.has-menu-sprite,
+.menu-character-slot.empty-menu-sprite {
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.menu-character-slot.empty-menu-sprite .menu-character-image {
+    opacity: 0;
+}
 
 .menu-entry.entry-change,
 .wheel-balloon.entry-change,
@@ -372,7 +475,7 @@
     position: absolute;
     left: 54px;
     top: 92px;
-    width: 410px;
+    width: 360px;
     height: 40px;
     flex-direction: row;
 }
@@ -437,6 +540,8 @@
     opacity: 0.24;
 }
 .selection-level-rating.available { opacity: 1; }
+.selection-level-rating.active-difficulty { scale: 1.10 1.10; opacity: 1; }
+.selection-level-rating.active-difficulty .level-icon { background-color: rgba(230,230,230,0.24); border-color: rgb(255,255,255); }
 .level-icon {
     width: 28px;
     height: 28px;
@@ -534,7 +639,10 @@
 }
 .playlist-column-content { flex-grow: 1; }
 .playlist-divider { width: 1px; background-color: rgba(230,230,230,0.32); margin-top: 22px; margin-bottom: 18px; }
-.selection-character-animation { right: 80px; bottom: 92px; opacity: 0.42; }
+.selection-character-slot { right: 70px; bottom: 88px; width: 420px; height: 300px; opacity: 0.88; }
+.main-menu-character-slot { right: 84px; bottom: 112px; width: 390px; height: 280px; }
+.options-character-slot { right: 96px; bottom: 92px; width: 320px; height: 244px; opacity: 0.68; }
+
 
 /* Options */
 .options-screen .wheel-detail-balloon { left: 520px; top: 130px; height: 220px; }
@@ -616,8 +724,8 @@
     color: rgba(225,225,225,0.86);
     -unity-text-align: middle-left;
 }
-.about-screen .menu-character-animation,
-.howto-screen .menu-character-animation { right: 72px; bottom: 132px; }
+.about-screen .menu-character-slot,
+.howto-screen .menu-character-slot { right: 72px; bottom: 132px; width: 340px; height: 246px; opacity: 0.72; }
 
 /* Pause */
 .pause-screen { background-color: rgba(0,0,0,0.94); }
@@ -790,3 +898,92 @@
     border-bottom-left-radius: 38px;
 }
 .result-prompt { right: 78px; left: auto; width: 455px; bottom: 112px; -unity-text-align: middle-right; }
+
+/* v5 direct difficulty selector ------------------------------------------------ */
+.selection-mode-label {
+    min-width: 126px;
+}
+.selection-difficulty-help {
+    min-width: 194px;
+}
+.selection-difficulty-cycler {
+    height: 38px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    margin-top: 0;
+}
+.selection-difficulty-cycler .selected-difficulty {
+    width: 134px;
+    height: 38px;
+    font-size: 22px;
+    -unity-text-align: middle-center;
+    color: rgb(238,238,238);
+    border-bottom-width: 1px;
+    border-color: rgba(230,230,230,0.36);
+}
+.selection-difficulty-side {
+    width: 108px;
+    height: 38px;
+    font-size: 13px;
+    color: rgba(220,220,220,0.48);
+    -unity-text-align: middle-center;
+}
+.selection-difficulty-previous {
+    margin-right: 8px;
+}
+.selection-difficulty-next {
+    margin-left: 8px;
+}
+.png-target.png-event-playing {
+    scale: 1.018 1.018;
+}
+.skinnable-strip.png-target.png-replaces-sketch,
+.skinnable-strip.png-target.uses-png-background {
+    background-color: rgba(0,0,0,0);
+}
+
+
+/* v6 PNG replacement safety -------------------------------------------------
+   These rules are intentionally late in the file so they override the sketch
+   borders and connector-line backgrounds when a PNG target is active. */
+.png-target.png-replaces-sketch,
+.sprite-backed.png-replaces-sketch,
+.ui-button.png-replaces-sketch,
+.skin-target.png-replaces-sketch,
+.sketch-panel.png-replaces-sketch,
+.sketch-balloon.png-replaces-sketch,
+.sketch-connector.png-replaces-sketch,
+.wheel-balloon.png-replaces-sketch,
+.wheel-back.png-replaces-sketch,
+.selection-context-card.png-replaces-sketch,
+.selection-right-panel.png-replaces-sketch,
+.wheel-detail-balloon.png-replaces-sketch,
+.circular-slider.png-replaces-sketch,
+.difficulty-pip.png-replaces-sketch {
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.png-target.png-hides-text > .ui-text,
+.png-target.png-hides-text > .wheel-button-text,
+.png-target.png-hides-text .ui-text,
+.png-target.png-hides-text .wheel-button-text,
+.png-target.png-hides-text .detail-copy,
+.png-target.png-hides-text .selected-song,
+.png-target.png-hides-text .selected-difficulty,
+.png-target.png-hides-text .selection-difficulty-side,
+.png-target.png-hides-text .selection-detail-title,
+.png-target.png-hides-text .circular-slider-percent {
+    opacity: 0;
+}
+
+.sketch-connector.connector-hidden-by-png {
+    display: none;
+}
+
+
+.fallback-hidden { display: none; }
