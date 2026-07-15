@@ -33,3 +33,8 @@ MonoBehaviour:
     difficulty: easy
     chart: {fileID: 4900000, guid: fd8ca8114ecd1b040a332771905de216, type: 3}
     song: {fileID: 8300000, guid: 71f02d8e9a7ee9f4eb19a492b42dcbf7, type: 3}
+  playlists:
+  - name: Hazbin Hotel
+    songNames:
+    - Losing Streak
+    - Love In A Bottle

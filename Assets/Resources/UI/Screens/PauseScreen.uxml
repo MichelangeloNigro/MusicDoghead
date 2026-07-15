@@ -1,0 +1,10 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="PauseScreen.uss" />
+    <ui:VisualElement name="pause-screen" class="screen pause-screen">
+        <ui:Label name="pause-title" text="PAUSED" class="pause-title" />
+        <ui:VisualElement name="pause-list" class="pause-list">
+            <ui:Slider name="pause-volume" low-value="0" high-value="1" value="1" class="pause-volume" />
+        </ui:VisualElement>
+        <ui:Label name="pause-hint" text="UP / DOWN: SELECT    LEFT / RIGHT: VOLUME    A: CONFIRM" class="pause-hint" />
+    </ui:VisualElement>
+</ui:UXML>

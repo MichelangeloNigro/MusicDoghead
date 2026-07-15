@@ -6,6 +6,7 @@ using UnityEngine;
 public sealed class RhythmCameraDirectorEditor : Editor
 {
     private SerializedProperty shots;
+    private int previewingIndex = -1;
 
     private void OnEnable()
     {
@@ -15,6 +16,7 @@ public sealed class RhythmCameraDirectorEditor : Editor
     public override void OnInspectorGUI()
     {
         serializedObject.Update();
+        EditorGUI.BeginChangeCheck();
         DrawPropertiesExcluding(serializedObject, "m_Script", "shots");
 
         EditorGUILayout.Space(6f);
@@ -24,7 +26,13 @@ public sealed class RhythmCameraDirectorEditor : Editor
             MessageType.Info);
 
         if (GUILayout.Button("PREVIEW DEFAULT POSITION", GUILayout.Height(28f)))
+        {
+            previewingIndex = -1;
             PreviewDefault();
+        }
+
+        if (GUILayout.Button("ADD PRESET FROM CURRENT CAMERA", GUILayout.Height(28f)))
+            AddPresetFromCurrentCamera();
 
         int newSize = Mathf.Max(0, EditorGUILayout.IntField("Preset Count", shots.arraySize));
         if (newSize != shots.arraySize)
@@ -33,7 +41,11 @@ public sealed class RhythmCameraDirectorEditor : Editor
         for (int i = 0; i < shots.arraySize; i++)
             DrawPreset(i);
 
+        bool changed = EditorGUI.EndChangeCheck();
         serializedObject.ApplyModifiedProperties();
+
+        if (changed && previewingIndex >= 0 && previewingIndex < shots.arraySize)
+            ApplyLivePreview(previewingIndex);
 
         EditorGUILayout.Space(6f);
         EditorGUILayout.LabelField("Play Mode Debug", EditorStyles.boldLabel);
@@ -60,8 +72,9 @@ public sealed class RhythmCameraDirectorEditor : Editor
             true,
             EditorStyles.foldoutHeader);
 
-        if (GUILayout.Button("PREVIEW", GUILayout.Width(90f), GUILayout.Height(22f)))
-            Preview(index);
+        string previewLabel = previewingIndex == index ? "STOP PREVIEW" : "PREVIEW";
+        if (GUILayout.Button(previewLabel, GUILayout.Width(105f), GUILayout.Height(22f)))
+            TogglePreview(index);
         EditorGUILayout.EndHorizontal();
 
         if (preset.isExpanded)
@@ -74,10 +87,25 @@ public sealed class RhythmCameraDirectorEditor : Editor
             DrawChild(preset, "distance", "Distance");
             DrawChild(preset, "zoom", "Zoom");
             DrawChild(preset, "framingOffset", "Framing Offset");
+            if (GUILayout.Button("BACK TO DEFAULT FOR THIS PRESET", GUILayout.Height(24f)))
+                ResetPresetToDefault(index);
             EditorGUI.indentLevel--;
         }
 
         EditorGUILayout.EndVertical();
+    }
+
+    private void TogglePreview(int index)
+    {
+        if (previewingIndex == index)
+        {
+            previewingIndex = -1;
+            PreviewDefault();
+            return;
+        }
+
+        previewingIndex = index;
+        Preview(index);
     }
 
     private void Preview(int index)
@@ -92,6 +120,46 @@ public sealed class RhythmCameraDirectorEditor : Editor
         EditorUtility.SetDirty(director.transform);
         EditorUtility.SetDirty(camera);
         SceneView.RepaintAll();
+    }
+
+    private void ApplyLivePreview(int index)
+    {
+        RhythmCameraDirector director = (RhythmCameraDirector)target;
+        director.PreviewShot(index);
+        SceneView.RepaintAll();
+        UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+    }
+
+    private void AddPresetFromCurrentCamera()
+    {
+        serializedObject.ApplyModifiedProperties();
+        RhythmCameraDirector director = (RhythmCameraDirector)target;
+        Undo.RecordObject(director, "Add Rhythm Camera Preset From Current Camera");
+        int index = director.AddShotFromCurrentCamera();
+        if (index < 0)
+        {
+            Debug.LogWarning("Could not add the camera preset. Assign the Character reference first.", director);
+            return;
+        }
+
+        EditorUtility.SetDirty(director);
+        serializedObject.Update();
+        previewingIndex = index;
+        ApplyLivePreview(index);
+    }
+
+    private void ResetPresetToDefault(int index)
+    {
+        serializedObject.ApplyModifiedProperties();
+        RhythmCameraDirector director = (RhythmCameraDirector)target;
+        Undo.RecordObject(director, "Reset Rhythm Camera Preset");
+        if (!director.ResetShotToDefault(index))
+            return;
+
+        EditorUtility.SetDirty(director);
+        serializedObject.Update();
+        previewingIndex = index;
+        ApplyLivePreview(index);
     }
 
     private void PreviewDefault()

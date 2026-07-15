@@ -12,11 +12,21 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce3683ea39effb84e8905fe5cc5810c6, type: 3}
   m_Name: SfxSet
   m_EditorClassIdentifier: Assembly-CSharp::ObstacleSfxSet
-  hitA: {fileID: 0}
-  hitB: {fileID: 0}
-  hitUp: {fileID: 0}
-  hitDown: {fileID: 0}
-  hitAUp: {fileID: 0}
-  hitADown: {fileID: 0}
-  hitBUp: {fileID: 0}
-  hitBDown: {fileID: 0}
+  successA: {fileID: 8300000, guid: 33a7a9e7dff6f184b9497abb09bfb188, type: 3}
+  successB: {fileID: 8300000, guid: 33a7a9e7dff6f184b9497abb09bfb188, type: 3}
+  successUp: {fileID: 8300000, guid: 33a7a9e7dff6f184b9497abb09bfb188, type: 3}
+  successDown: {fileID: 8300000, guid: 33a7a9e7dff6f184b9497abb09bfb188, type: 3}
+  successAB: {fileID: 8300000, guid: 33a7a9e7dff6f184b9497abb09bfb188, type: 3}
+  successAUp: {fileID: 8300000, guid: 33a7a9e7dff6f184b9497abb09bfb188, type: 3}
+  successADown: {fileID: 8300000, guid: 33a7a9e7dff6f184b9497abb09bfb188, type: 3}
+  successBUp: {fileID: 8300000, guid: 33a7a9e7dff6f184b9497abb09bfb188, type: 3}
+  successBDown: {fileID: 8300000, guid: 33a7a9e7dff6f184b9497abb09bfb188, type: 3}
+  failA: {fileID: 8300000, guid: fed2fe697bdcedd41a18db37980a0084, type: 3}
+  failB: {fileID: 8300000, guid: fed2fe697bdcedd41a18db37980a0084, type: 3}
+  failUp: {fileID: 8300000, guid: fed2fe697bdcedd41a18db37980a0084, type: 3}
+  failDown: {fileID: 8300000, guid: fed2fe697bdcedd41a18db37980a0084, type: 3}
+  failAB: {fileID: 8300000, guid: fed2fe697bdcedd41a18db37980a0084, type: 3}
+  failAUp: {fileID: 8300000, guid: fed2fe697bdcedd41a18db37980a0084, type: 3}
+  failADown: {fileID: 8300000, guid: fed2fe697bdcedd41a18db37980a0084, type: 3}
+  failBUp: {fileID: 8300000, guid: fed2fe697bdcedd41a18db37980a0084, type: 3}
+  failBDown: {fileID: 8300000, guid: fed2fe697bdcedd41a18db37980a0084, type: 3}

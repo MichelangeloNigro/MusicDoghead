@@ -348,6 +348,8 @@ public class RhythmCameraDirector : MonoBehaviour
         DebugPlayOrbit();
     }
 
+    public float PlaylistTransitionDuration => orbitDuration;
+
     public void DebugChangeShot()
     {
         if (cinematicRunning || character == null || shots == null || shots.Length == 0)
@@ -375,6 +377,57 @@ public class RhythmCameraDirector : MonoBehaviour
 
         EnsureCameraInitialized();
         ApplyShot(defaultOrbitShot);
+    }
+
+    public bool CaptureCurrentCameraToShot(int index)
+    {
+        if (shots == null || index < 0 || index >= shots.Length || character == null)
+            return false;
+
+        EnsureCameraInitialized();
+        string shotName = shots[index] != null ? shots[index].name : $"Shot {index + 1}";
+        RhythmCameraShot captured = ShotFromPose(
+            new RhythmCameraPose(transform.position, transform.rotation, GetCurrentRawZoom()));
+        captured.name = shotName;
+        shots[index] = captured;
+        return true;
+    }
+
+    public int AddShotFromCurrentCamera()
+    {
+        if (character == null)
+            return -1;
+
+        EnsureCameraInitialized();
+        RhythmCameraShot captured = ShotFromPose(
+            new RhythmCameraPose(transform.position, transform.rotation, GetCurrentRawZoom()));
+        int index = shots?.Length ?? 0;
+        captured.name = $"Custom Shot {index + 1}";
+        Array.Resize(ref shots, index + 1);
+        shots[index] = captured;
+        return index;
+    }
+
+    public bool ResetShotToDefault(int index)
+    {
+        if (shots == null || index < 0 || index >= shots.Length)
+            return false;
+
+        shots[index] = CreateDefaultShot(index);
+        return true;
+    }
+
+    private static RhythmCameraShot CreateDefaultShot(int index)
+    {
+        return index switch
+        {
+            0 => new RhythmCameraShot { name = "Low Left", yaw = -18f, pitch = -18f, roll = -5f, distance = 9f, zoom = 0.8f, framingOffset = new Vector2(2.2f, -0.4f) },
+            1 => new RhythmCameraShot { name = "High Wide", yaw = 15f, pitch = 24f, roll = 4f, distance = 13f, zoom = 1.3f, framingOffset = new Vector2(2.5f, 0.5f) },
+            2 => new RhythmCameraShot { name = "Front Close", yaw = 0f, pitch = 2f, roll = 0f, distance = 7f, zoom = 0.65f, framingOffset = new Vector2(2f, 0f) },
+            3 => new RhythmCameraShot { name = "Back Right", yaw = 165f, pitch = 10f, roll = 8f, distance = 11f, zoom = 1.05f, framingOffset = new Vector2(-2f, 0.2f) },
+            4 => new RhythmCameraShot { name = "Tilted Wide", yaw = -35f, pitch = 15f, roll = -12f, distance = 14f, zoom = 1.4f, framingOffset = new Vector2(2.8f, 0.4f) },
+            _ => new RhythmCameraShot { name = $"Shot {index + 1}" }
+        };
     }
 
     public string GetShotName(int index)
@@ -514,7 +567,7 @@ public class RhythmCameraDirector : MonoBehaviour
         RhythmCameraShot current = directedPoseActive ? persistentShot.Copy() : ApproximateCurrentShot();
         RhythmCameraShot start = defaultOrbitShot.Copy();
         RhythmCameraShot landing = GetDifferentRandomShot();
-        float direction = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+        float landingSweep = CalculateLandingSweep(start.yaw, landing.yaw);
 
         if (!isOpeningOrbit)
         {
@@ -532,16 +585,16 @@ public class RhythmCameraDirector : MonoBehaviour
             float t = Mathf.Clamp01(elapsed / orbitDuration);
             float orbitT = Smooth01(t);
             float closePulse = Mathf.Sin(orbitT * Mathf.PI);
-            RhythmCameraShot orbitPose = start.Copy();
-            orbitPose.yaw = start.yaw + direction * orbitDegrees * orbitT;
-            orbitPose.pitch = start.pitch + Mathf.Sin(orbitT * Mathf.PI * 2f) * orbitPitchAmount;
-            orbitPose.roll = start.roll + Mathf.Sin(orbitT * Mathf.PI) * 14f * direction;
-            orbitPose.distance = Mathf.Lerp(start.distance, start.distance * 0.55f, closePulse);
-            orbitPose.zoom = Mathf.Lerp(start.zoom, orbitClosestZoom, closePulse);
-            orbitPose.framingOffset = start.framingOffset;
-
-            float landingBlend = Smooth01(Mathf.InverseLerp(0.58f, 1f, t));
-            RhythmCameraShot pose = LerpShot(orbitPose, landing, landingBlend);
+            float direction = Mathf.Sign(landingSweep);
+            RhythmCameraShot pose = landing.Copy();
+            pose.yaw = start.yaw + landingSweep * orbitT;
+            pose.pitch = Mathf.LerpAngle(start.pitch, landing.pitch, orbitT) + Mathf.Sin(orbitT * Mathf.PI * 2f) * orbitPitchAmount;
+            pose.roll = Mathf.LerpAngle(start.roll, landing.roll, orbitT) + Mathf.Sin(orbitT * Mathf.PI) * 14f * direction;
+            float baseDistance = Mathf.Lerp(start.distance, landing.distance, orbitT);
+            float baseZoom = Mathf.Lerp(start.zoom, landing.zoom, orbitT);
+            pose.distance = Mathf.Max(baseDistance * 0.82f, Mathf.Lerp(baseDistance, baseDistance * 0.7f, closePulse));
+            pose.zoom = Mathf.Max(baseZoom * 0.85f, Mathf.Lerp(baseZoom, orbitClosestZoom, closePulse));
+            pose.framingOffset = Vector2.Lerp(start.framingOffset, landing.framingOffset, orbitT) * (1f - closePulse * 0.85f);
 
             ApplyShot(pose);
             yield return null;
@@ -558,32 +611,57 @@ public class RhythmCameraDirector : MonoBehaviour
         float startDistance = Mathf.Max(0.1f, startOffset.magnitude);
         float startZoom = GetCurrentRawZoom();
         RhythmCameraShot landing = GetDifferentRandomShot();
-        RhythmCameraPose landingPose = EvaluateShotPose(landing);
-        float direction = UnityEngine.Random.value < 0.5f ? -1f : 1f;
+        RhythmCameraShot start = ShotFromPose(new RhythmCameraPose(transform.position, transform.rotation, startZoom));
+        float landingSweep = CalculateLandingSweep(start.yaw, landing.yaw);
 
         for (float elapsed = 0f; elapsed < orbitDuration; elapsed += Time.deltaTime)
         {
             float t = Mathf.Clamp01(elapsed / orbitDuration);
             float orbitT = Smooth01(t);
             float closePulse = Mathf.Sin(orbitT * Mathf.PI);
-            Quaternion orbitRotation = Quaternion.AngleAxis(direction * orbitDegrees * orbitT, Vector3.up);
-            Vector3 offset = orbitRotation * startOffset.normalized * Mathf.Lerp(startDistance, startDistance * 0.55f, closePulse);
-            Vector3 orbitPosition = center + offset;
-            Quaternion lookRotation = Quaternion.LookRotation(center - orbitPosition, Vector3.up);
-
-            RhythmCameraPose orbitPose = new RhythmCameraPose(
-                orbitPosition,
-                lookRotation,
-                Mathf.Lerp(startZoom, orbitClosestZoom, closePulse)
-            );
-
-            float landingBlend = Smooth01(Mathf.InverseLerp(0.58f, 1f, t));
-            ApplyPose(LerpPose(orbitPose, landingPose, landingBlend));
+            float direction = Mathf.Sign(landingSweep);
+            RhythmCameraShot pose = landing.Copy();
+            pose.yaw = start.yaw + landingSweep * orbitT;
+            pose.pitch = Mathf.LerpAngle(start.pitch, landing.pitch, orbitT) + Mathf.Sin(orbitT * Mathf.PI * 2f) * orbitPitchAmount;
+            pose.roll = Mathf.LerpAngle(start.roll, landing.roll, orbitT) + Mathf.Sin(orbitT * Mathf.PI) * 14f * direction;
+            float baseDistance = Mathf.Lerp(startDistance, landing.distance, orbitT);
+            float baseZoom = Mathf.Lerp(startZoom, landing.zoom, orbitT);
+            pose.distance = Mathf.Max(baseDistance * 0.82f, Mathf.Lerp(baseDistance, baseDistance * 0.7f, closePulse));
+            pose.zoom = Mathf.Max(baseZoom * 0.85f, Mathf.Lerp(baseZoom, orbitClosestZoom, closePulse));
+            pose.framingOffset = Vector2.Lerp(start.framingOffset, landing.framingOffset, orbitT) * (1f - closePulse * 0.85f);
+            ApplyShot(pose);
             yield return null;
         }
 
-        ApplyPose(landingPose);
+        ApplyShot(landing);
         FinishOrbit(landing, false);
+    }
+
+    private float CalculateLandingSweep(float startYaw, float landingYaw)
+    {
+        float shortest = Mathf.DeltaAngle(startYaw, landingYaw);
+        float backness = Mathf.Abs(shortest) / 180f;
+        float desiredMagnitude = Mathf.Lerp(Mathf.Clamp(orbitDegrees, 240f, 360f), 180f, backness);
+        float bestSweep = shortest;
+        float bestError = float.PositiveInfinity;
+
+        // Equivalent landing angles let us choose a long route for front shots
+        // and a half orbit for rear shots while ending exactly on the preset.
+        for (int turns = -2; turns <= 2; turns++)
+        {
+            float candidate = shortest + turns * 360f;
+            if (Mathf.Abs(candidate) < 90f)
+                continue;
+
+            float error = Mathf.Abs(Mathf.Abs(candidate) - desiredMagnitude);
+            if (error < bestError)
+            {
+                bestError = error;
+                bestSweep = candidate;
+            }
+        }
+
+        return bestSweep;
     }
 
     private void FinishOrbit(RhythmCameraShot landing, bool applyLandingShot = true)
@@ -659,7 +737,12 @@ public class RhythmCameraDirector : MonoBehaviour
 
     private RhythmCameraShot ApproximateCurrentShot()
     {
-        Vector3 fromCharacter = transform.position - character.position;
+        return ShotFromPose(new RhythmCameraPose(transform.position, transform.rotation, GetCurrentRawZoom()));
+    }
+
+    private RhythmCameraShot ShotFromPose(RhythmCameraPose pose)
+    {
+        Vector3 fromCharacter = pose.position - character.position;
         float distance = Mathf.Max(0.1f, fromCharacter.magnitude);
         Quaternion direction = Quaternion.LookRotation(-fromCharacter.normalized, Vector3.up);
         Vector3 euler = direction.eulerAngles;
@@ -669,9 +752,9 @@ public class RhythmCameraDirector : MonoBehaviour
             name = "Current",
             yaw = NormalizeAngle(euler.y),
             pitch = NormalizeAngle(euler.x),
-            roll = NormalizeAngle(transform.eulerAngles.z),
+            roll = NormalizeAngle(pose.rotation.eulerAngles.z),
             distance = distance,
-            zoom = GetCurrentRawZoom(),
+            zoom = pose.zoom,
             framingOffset = Vector2.zero
         };
     }

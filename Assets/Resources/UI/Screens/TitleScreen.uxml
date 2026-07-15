@@ -1,0 +1,8 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <Style src="TitleScreen.uss" />
+    <ui:VisualElement name="title-screen" class="screen title-screen">
+        <ui:VisualElement name="title-animation" class="title-animation" />
+        <ui:Label name="title-prompt" text="PRESS A BUTTON TO PLAY" class="title-prompt" />
+        <ui:Label name="title-credits" text="MUSIC DOGHEAD&#10;A GAME BY YOUR NAME" class="title-credits" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -105,6 +105,9 @@ public class RhythmGameController : MonoBehaviour
     }
     private void Update()
     {
+        if (RhythmArcadeFlow.IsGameplayPaused)
+            return;
+
         if (!started)
             return;
 
@@ -293,7 +296,7 @@ public class RhythmGameController : MonoBehaviour
     }
 #endif
 
-    private void StartSong()
+    private void StartSong(bool resetScore = true)
     {
         if (audioSource == null)
         {
@@ -307,7 +310,7 @@ public class RhythmGameController : MonoBehaviour
             return;
         }
 
-        ResetRuntimeState();
+        ResetRuntimeState(resetScore);
 
         audioSource.Play();
         started = true;
@@ -765,6 +768,18 @@ public class RhythmGameController : MonoBehaviour
 
     public void PlayChart(TextAsset newChart, AudioClip songClip)
     {
+        PlayChartInternal(newChart, songClip, true);
+    }
+
+    public void PlayChartContinuingScore(TextAsset newChart, AudioClip songClip)
+    {
+        // Playlist tracks are scored individually. Evolution/session state lives
+        // outside the controller and remains intact while scoring starts fresh.
+        PlayChartInternal(newChart, songClip, true);
+    }
+
+    private void PlayChartInternal(TextAsset newChart, AudioClip songClip, bool resetScore)
+    {
         if (newChart == null || audioSource == null)
             return;
 
@@ -780,7 +795,7 @@ public class RhythmGameController : MonoBehaviour
             return;
         }
 
-        StartSong();
+        StartSong(resetScore);
     }
 
     public void StopForGameOver()
@@ -995,7 +1010,7 @@ public class RhythmGameController : MonoBehaviour
 
         return nearest;
     }
-    private void ResetRuntimeState()
+    private void ResetRuntimeState(bool resetScore = true)
     {
         nextEventIndex = 0;
         songEndRaised = false;
@@ -1009,7 +1024,7 @@ public class RhythmGameController : MonoBehaviour
 
         activeObstacles.Clear();
 
-        if (scoreSystem != null)
+        if (resetScore && scoreSystem != null)
             scoreSystem.ResetScore();
     }
 

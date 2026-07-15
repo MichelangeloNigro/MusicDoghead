@@ -11,8 +11,16 @@ public class RhythmChartLibraryEntry
     public AudioClip song;
 }
 
+[Serializable]
+public class RhythmPlaylist
+{
+    public string name = "NEW PLAYLIST";
+    public List<string> songNames = new();
+}
+
 [CreateAssetMenu(menuName = "Rhythm Game/Chart Library")]
 public class RhythmChartLibrary : ScriptableObject
 {
     public List<RhythmChartLibraryEntry> entries = new();
+    public List<RhythmPlaylist> playlists = new();
 }

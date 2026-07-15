@@ -23,6 +23,7 @@ public static class RhythmChartLibraryBuilder
         }
 
         library.entries = FindChartEntries();
+        library.playlists ??= new List<RhythmPlaylist>();
         EditorUtility.SetDirty(library);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();

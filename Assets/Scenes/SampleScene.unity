@@ -273,7 +273,7 @@ MonoBehaviour:
   m_UiScaleMode: 1
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
-  m_ReferenceResolution: {x: 1920, y: 1080}
+  m_ReferenceResolution: {x: 1280, y: 1024}
   m_ScreenMatchMode: 0
   m_MatchWidthOrHeight: 0
   m_PhysicalUnit: 3
@@ -359,11 +359,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1742201616}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -100}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 200, y: 50}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_Pivot: {x: 0, y: 1}
 --- !u!222 &117080434
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -606,7 +606,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 454, y: 0}
+  m_AnchoredPosition: {x: -282, y: 355}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &221326955
@@ -656,8 +656,8 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
-  m_fontSizeBase: 36
+  m_fontSize: 20
+  m_fontSizeBase: 20
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
@@ -926,7 +926,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 47.6
+  field of view: 90.06842
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -953,7 +953,7 @@ Transform:
   m_GameObject: {fileID: 519420028}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -1.4619999, y: -0.389, z: -10}
+  m_LocalPosition: {x: 2.158, y: -0.389, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -994,50 +994,50 @@ MonoBehaviour:
   preventPauseOrbitAfterFinalObstacle: 1
   shots:
   - name: Low Left
-    yaw: -18
-    pitch: -18
-    roll: -31.9
+    yaw: 23
+    pitch: -21.6
+    roll: -19.1
     distance: 12
-    zoom: 1.62
-    framingOffset: {x: 2.2, y: -0.4}
+    zoom: 0.583
+    framingOffset: {x: 5.27, y: -0.4}
   - name: High Wide
     yaw: 15
     pitch: 24
     roll: 4
     distance: 13
-    zoom: 1.3
-    framingOffset: {x: 2.5, y: 0.5}
+    zoom: 0.75
+    framingOffset: {x: 3.68, y: 0.5}
   - name: Front Close
-    yaw: 47
-    pitch: 27
-    roll: 0
-    distance: 7
-    zoom: 1.09
-    framingOffset: {x: 2, y: 0}
+    yaw: 7
+    pitch: 14
+    roll: -8.4
+    distance: 7.65
+    zoom: 0.956
+    framingOffset: {x: 6.07, y: 0.3}
   - name: Back Right
     yaw: 165
     pitch: 10
-    roll: 8
-    distance: 11
-    zoom: 1.05
-    framingOffset: {x: -2, y: 0.2}
+    roll: 7.8
+    distance: 7.07
+    zoom: 0.95
+    framingOffset: {x: -4.88, y: 1.3}
   - name: Tilted Wide
-    yaw: -35
-    pitch: 15
-    roll: -12
+    yaw: -17
+    pitch: 15.7
+    roll: 11.4
     distance: 14
-    zoom: 1.4
-    framingOffset: {x: 2.8, y: 0.4}
+    zoom: 0.788
+    framingOffset: {x: 8.8, y: 0.4}
   shotTransitionDuration: 7
-  openingOrbitStartsFromCurrentCameraPose: 1
+  openingOrbitStartsFromCurrentCameraPose: 0
   defaultOrbitShot:
     name: Default Orbit Start
     yaw: 0
     pitch: 0
     roll: 0
     distance: 10
-    zoom: 1
-    framingOffset: {x: 5.5, y: 0}
+    zoom: 0.974
+    framingOffset: {x: 9.12, y: 0}
   returnToDefaultDuration: 2.5
   orbitDuration: 7
   orbitDegrees: 270
@@ -1188,7 +1188,7 @@ MonoBehaviour:
   obstacleSfxSet: {fileID: 11400000, guid: f2ecf1888d1c6ca449eaf818b1ce1e4f, type: 2}
   sfxAudioSource: {fileID: 2060811502}
   sfxVolume: 1
-  autoStart: 1
+  autoStart: 0
   audioSource: {fileID: 808454727}
   chartJson: {fileID: 4900000, guid: 21962063f5ada6e448db787d75c22c33, type: 3}
   autoAssignAudioClipFromChart: 1
@@ -1261,11 +1261,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 37847672}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -10.674, y: -491}
-  m_SizeDelta: {x: 1860.965, y: 51.556}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.5, y: 0}
+  m_AnchorMax: {x: 0.5, y: 0}
+  m_AnchoredPosition: {x: 0, y: 10}
+  m_SizeDelta: {x: 1060.0817, y: 25.007385}
+  m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &707259298
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1391,11 +1391,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 950360074}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -2.900032, y: 435.89996}
-  m_SizeDelta: {x: 67.5503, y: 67.5503}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: -82}
+  m_SizeDelta: {x: 67.5503, y: 67.55029}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &808454726
 GameObject:
   m_ObjectHideFlags: 0
@@ -1407,7 +1407,7 @@ GameObject:
   - component: {fileID: 808454728}
   - component: {fileID: 808454727}
   m_Layer: 0
-  m_Name: Audio Source
+  m_Name: audioSong
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1425,7 +1425,7 @@ AudioSource:
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 205ded9fb6571a442bfb928c0fab8372, type: 3}
-  m_PlayOnAwake: 1
+  m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
   Loop: 0
@@ -1687,11 +1687,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 950360074}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -2.9, y: 435.9}
-  m_SizeDelta: {x: 67.5503, y: 67.5503}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: -82}
+  m_SizeDelta: {x: 67.5503, y: 67.55029}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &914090702
 GameObject:
   m_ObjectHideFlags: 0
@@ -1762,11 +1762,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 950360074}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -2.900032, y: 435.89996}
-  m_SizeDelta: {x: 67.5503, y: 67.5503}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: -82}
+  m_SizeDelta: {x: 67.5503, y: 67.55029}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &950360073
 GameObject:
   m_ObjectHideFlags: 0
@@ -2102,11 +2102,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 950360074}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -2.900032, y: 435.89996}
-  m_SizeDelta: {x: 67.5503, y: 67.5503}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: -82}
+  m_SizeDelta: {x: 67.5503, y: 67.55029}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &1231382295
 GameObject:
   m_ObjectHideFlags: 0
@@ -2177,11 +2177,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 950360074}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -2.900032, y: 435.89996}
-  m_SizeDelta: {x: 67.5503, y: 67.5503}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: -82}
+  m_SizeDelta: {x: 67.5503, y: 67.55029}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &1419733858
 GameObject:
   m_ObjectHideFlags: 0
@@ -2252,11 +2252,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 950360074}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -2.900032, y: 435.89996}
-  m_SizeDelta: {x: 67.5503, y: 67.5503}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: -82}
+  m_SizeDelta: {x: 67.5503, y: 67.55029}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &1430183086
 GameObject:
   m_ObjectHideFlags: 0
@@ -2455,6 +2455,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1676862784}
+  - component: {fileID: 1676862785}
   m_Layer: 0
   m_Name: SpawnPoint
   m_TagString: Untagged
@@ -2471,12 +2472,72 @@ Transform:
   m_GameObject: {fileID: 1676862783}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 12.42, y: 0.01, z: 0.01}
+  m_LocalPosition: {x: 26.33, y: 0.01, z: 0.01}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!212 &1676862785
+SpriteRenderer:
+  serializedVersion: 3
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1676862783}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 2100000, guid: a97c105638bdf8b4a8650670310a4cd3, type: 2}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 0
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_Sprite: {fileID: -6270953770400647376, guid: 86a72cca525fdb3419c58ac24a7de722, type: 3}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_FlipX: 0
+  m_FlipY: 0
+  m_DrawMode: 0
+  m_Size: {x: 1.25, y: 1.25}
+  m_AdaptiveModeThreshold: 0.5
+  m_SpriteTileMode: 0
+  m_WasSpriteAssigned: 1
+  m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!1 &1742201615
 GameObject:
   m_ObjectHideFlags: 0
@@ -2514,7 +2575,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -721, y: 356}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1742201617
@@ -2587,11 +2648,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1742201616}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 1024, y: 103}
+  m_AnchorMin: {x: 1, y: 1}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 200, y: 50}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_Pivot: {x: 1, y: 1}
 --- !u!114 &1835175623
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2678,7 +2739,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: -513.1459, w: -47.668976}
+  m_margin: {x: -329.64685, y: 0, z: -1.4082031, w: -47.668976}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -2762,11 +2823,11 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 950360074}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -2.900032, y: 435.89996}
-  m_SizeDelta: {x: 67.5503, y: 67.5503}
-  m_Pivot: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0, y: -82}
+  m_SizeDelta: {x: 67.5503, y: 67.55029}
+  m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &2036311164
 GameObject:
   m_ObjectHideFlags: 0
@@ -2871,7 +2932,7 @@ GameObject:
   - component: {fileID: 2060811503}
   - component: {fileID: 2060811502}
   m_Layer: 0
-  m_Name: Audio Source (1)
+  m_Name: audioFX
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2890,7 +2951,7 @@ AudioSource:
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 0}
   m_PlayOnAwake: 1
-  m_Volume: 1
+  m_Volume: 0.539
   m_Pitch: 1
   Loop: 0
   Mute: 0

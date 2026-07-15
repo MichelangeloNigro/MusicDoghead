@@ -18,7 +18,7 @@ private bool showEventPanel = true;
 private bool showSectionPanel = true;
 private bool showLegendPanel = false;
 
-private float controlsHeight = 260f;
+private const float controlsHeightRatio = 0.35f;
 private int selectedSectionIndex = -1;
 private bool showSections = true;
 private RhythmGameController linkedGameController;
@@ -79,7 +79,9 @@ private float defaultNewEventTravelTime = 0f;
 
     private void OnDisable()
     {
-        StopPreview();
+        // Window layout changes (including maximizing another docked window) can
+        // disable this EditorWindow. Never let that stop the running game.
+        StopEditorPreview();
         EditorApplication.update -= EditorUpdate;
     }
     private void DrawSelectedSectionInspector()
@@ -174,8 +176,15 @@ private void DrawChartPanel()
 
         if (newJson != chartJson)
         {
-            chartJson = newJson;
-            LoadChart();
+            if (newJson == null || IsAssetInFolder(newJson, "Assets/Charts"))
+            {
+                chartJson = newJson;
+                LoadChart();
+            }
+            else
+            {
+                Debug.LogWarning("Track Visualizer charts must be in Assets/Charts.");
+            }
         }
 
         EditorGUILayout.BeginHorizontal();
@@ -194,12 +203,17 @@ private void DrawChartPanel()
 
         EditorGUILayout.EndHorizontal();
 
-        audioClip = (AudioClip)EditorGUILayout.ObjectField(
+        AudioClip newAudioClip = (AudioClip)EditorGUILayout.ObjectField(
             "Audio Clip",
             audioClip,
             typeof(AudioClip),
             false
         );
+
+        if (newAudioClip == null || IsAssetInFolder(newAudioClip, "Assets/Music"))
+            audioClip = newAudioClip;
+        else if (newAudioClip != audioClip)
+            Debug.LogWarning("Track Visualizer audio clips must be in Assets/Music.");
 
         if (chart != null)
         {
@@ -301,7 +315,11 @@ private void DrawRuntimePanel()
 }
 private void DrawTopControlsArea()
 {
-    controlsHeight = EditorGUILayout.Slider("Controls Height", controlsHeight, 160f, 420f);
+    // Playback stays visible while the remaining controls scroll underneath it.
+    if (chart != null)
+        DrawPlaybackPanel();
+
+    float controlsHeight = Mathf.Clamp(position.height * controlsHeightRatio, 160f, 420f);
 
     controlsScrollPosition = EditorGUILayout.BeginScrollView(
         controlsScrollPosition,
@@ -312,7 +330,6 @@ private void DrawTopControlsArea()
 
     if (chart != null)
     {
-        DrawPlaybackPanel();
         DrawViewPanel();
         DrawRuntimePanel();
         DrawLegendPanel();
@@ -725,7 +742,7 @@ GUI.enabled = canUseEditorAudio || canUseRuntimeAudio;
 {
     chart = null;
     currentTime = 0f;
-    StopPreview();
+    StopEditorPreview();
 
     if (chartJson == null)
         return;
@@ -745,6 +762,7 @@ GUI.enabled = canUseEditorAudio || canUseRuntimeAudio;
             chart.sections = new List<RhythmSection>();
 
         SortEvents();
+        TryFindChartAudioClip();
         Debug.Log($"Loaded chart: {chart.events.Count} events, {chart.sections.Count} sections.");
     }
     catch (Exception ex)
@@ -752,7 +770,36 @@ GUI.enabled = canUseEditorAudio || canUseRuntimeAudio;
         Debug.LogError($"Could not load chart JSON: {ex.Message}");
         chart = null;
     }
-}
+    }
+
+    private void TryFindChartAudioClip()
+    {
+        if (chart == null || string.IsNullOrWhiteSpace(chart.source))
+            return;
+
+        string sourceName = System.IO.Path.GetFileNameWithoutExtension(chart.source);
+        string[] guids = AssetDatabase.FindAssets($"{sourceName} t:AudioClip", new[] { "Assets/Music" });
+
+        foreach (string guid in guids)
+        {
+            AudioClip candidate = AssetDatabase.LoadAssetAtPath<AudioClip>(AssetDatabase.GUIDToAssetPath(guid));
+            if (candidate != null && string.Equals(candidate.name, sourceName, StringComparison.OrdinalIgnoreCase))
+            {
+                audioClip = candidate;
+                return;
+            }
+        }
+    }
+
+    private static bool IsAssetInFolder(UnityEngine.Object asset, string folder)
+    {
+        if (asset == null)
+            return true;
+
+        string path = AssetDatabase.GetAssetPath(asset).Replace('\\', '/');
+        string normalizedFolder = folder.TrimEnd('/');
+        return path.StartsWith(normalizedFolder + "/", StringComparison.OrdinalIgnoreCase);
+    }
     private void DrawGameplayPreview()
 {
     Rect rect = GUILayoutUtility.GetRect(
@@ -1759,6 +1806,14 @@ if (Application.isPlaying && syncWithRunningGame && linkedGameController != null
 
         isPlaying = false;
         currentTime = 0f;
+        playbackStartTime = 0f;
+        Repaint();
+    }
+
+    private void StopEditorPreview()
+    {
+        StopAllPreviewClips();
+        isPlaying = false;
         playbackStartTime = 0f;
         Repaint();
     }

@@ -38,6 +38,7 @@ public class RhythmEvolutionSystem : MonoBehaviour
     public event Action<RhythmFinalForm> FormChanged;
     public event Action GameOver;
     public event Action<int> EndBonusApplied;
+    public bool PlaylistSessionActive { get; set; }
 
     private SpriteRenderer[] progressDots;
 
@@ -226,6 +227,18 @@ public class RhythmEvolutionSystem : MonoBehaviour
     }
 
     private void HandleSongEnded()
+    {
+        if (!PlaylistSessionActive)
+            ApplyEndBonus();
+    }
+
+    public void CompletePlaylistSession()
+    {
+        PlaylistSessionActive = false;
+        ApplyEndBonus();
+    }
+
+    private void ApplyEndBonus()
     {
         if (scoreSystem != null)
             EndBonusApplied?.Invoke(scoreSystem.ApplyEndBonus(CurrentForm));
