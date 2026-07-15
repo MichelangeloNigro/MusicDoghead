@@ -875,6 +875,7 @@ GameObject:
   - component: {fileID: 479790471}
   - component: {fileID: 479790473}
   - component: {fileID: 479790472}
+  - component: {fileID: 479790474}
   m_Layer: 0
   m_Name: FlowManager
   m_TagString: Untagged
@@ -1049,20 +1050,118 @@ MonoBehaviour:
   gameOverDialogue: Only joking! Choose another song.
   clearPrompt: 'A: CONTINUE'
   gameOverPrompt: 'A: MUSIC SELECT'
+  uiAnimator: {fileID: 479790474}
+  gameplayUiToHideWhileArcadeScreenVisible: []
+--- !u!114 &479790474
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479790470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 965fe30ae91732c4fa70539b0f381099, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UiToolkitSpriteAnimator
+  document: {fileID: 0}
+  autoBindDocumentRoot: 1
+  targets:
+  - elementName: main-menu-character-sprite
+    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
+    idleFrames: []
+    entryFrames: []
+    submitFrames: []
+    backFrames: []
+    invalidFrames: []
+    pageFrames: []
+    detailFrames: []
+    framesPerSecond: 0
+    eventFramesPerSecond: 0
+    play: 0
+    loop: 0
+    scaleMode: 0
+    hideSketchFallbackWhenSpriteAssigned: 0
+    hideTextWhenSpriteAssigned: 0
+    applyFallbackClassesToParent: 1
+  - elementName: selection-character-sprite
+    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
+    idleFrames: []
+    entryFrames: []
+    submitFrames: []
+    backFrames: []
+    invalidFrames: []
+    pageFrames: []
+    detailFrames: []
+    framesPerSecond: 0
+    eventFramesPerSecond: 0
+    play: 0
+    loop: 0
+    scaleMode: 0
+    hideSketchFallbackWhenSpriteAssigned: 0
+    hideTextWhenSpriteAssigned: 0
+    applyFallbackClassesToParent: 1
+  - elementName: options-character-sprite
+    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
+    idleFrames: []
+    entryFrames: []
+    submitFrames: []
+    backFrames: []
+    invalidFrames: []
+    pageFrames: []
+    detailFrames: []
+    framesPerSecond: 0
+    eventFramesPerSecond: 0
+    play: 0
+    loop: 0
+    scaleMode: 0
+    hideSketchFallbackWhenSpriteAssigned: 0
+    hideTextWhenSpriteAssigned: 0
+    applyFallbackClassesToParent: 1
+  - elementName: about-character-sprite
+    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
+    idleFrames: []
+    entryFrames: []
+    submitFrames: []
+    backFrames: []
+    invalidFrames: []
+    pageFrames: []
+    detailFrames: []
+    framesPerSecond: 0
+    eventFramesPerSecond: 0
+    play: 0
+    loop: 0
+    scaleMode: 0
+    hideSketchFallbackWhenSpriteAssigned: 0
+    hideTextWhenSpriteAssigned: 0
+    applyFallbackClassesToParent: 1
+  - elementName: howto-character-sprite
+    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
+    idleFrames: []
+    entryFrames: []
+    submitFrames: []
+    backFrames: []
+    invalidFrames: []
+    pageFrames: []
+    detailFrames: []
+    framesPerSecond: 0
+    eventFramesPerSecond: 0
+    play: 0
+    loop: 0
+    scaleMode: 0
+    hideSketchFallbackWhenSpriteAssigned: 0
+    hideTextWhenSpriteAssigned: 0
+    applyFallbackClassesToParent: 1
+  playSpriteFrameAnimations: 1
+  playSfxAndEvents: 1
   uiAudioSource: {fileID: 0}
+  createAudioSourceIfMissing: 1
   menuCycleClip: {fileID: 0}
   menuSubmitClip: {fileID: 0}
   menuBackClip: {fileID: 0}
   menuPageClip: {fileID: 0}
   menuInvalidClip: {fileID: 0}
   uiSfxVolume: 1
-  useBuiltInUiFeedback: 1
-  animateIdleUi: 1
-  idleMovePixels: 3
-  idleScaleAmount: 0.018
-  idleAnimationSpeed: 1.25
-  entryPulseSeconds: 0.18
-  pagePulseSeconds: 0.24
   onMenuCycle:
     m_PersistentCalls:
       m_Calls: []
@@ -1072,10 +1171,13 @@ MonoBehaviour:
   onMenuBack:
     m_PersistentCalls:
       m_Calls: []
+  onMenuInvalid:
+    m_PersistentCalls:
+      m_Calls: []
   onMenuPageChanged:
     m_PersistentCalls:
       m_Calls: []
-  onMenuInvalid:
+  onMenuDetail:
     m_PersistentCalls:
       m_Calls: []
   onFocusedElementChanged:
@@ -1084,29 +1186,59 @@ MonoBehaviour:
   onScreenChanged:
     m_PersistentCalls:
       m_Calls: []
-  menuCharacterSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
-  menuCharacterAnimationFrames: []
-  menuCharacterFramesPerSecond: 8
-  playMenuCharacterAnimation: 1
-  loopMenuCharacterAnimation: 1
-  hideMenuCharacterSlotWhenNoSprite: 0
-  editableUiSpriteTargets:
-  - elementName: main-wheel-previous
-    stillSprite: {fileID: -6470460504253458178, guid: 22509afa8f7bd1144bca40e7a9ca2533, type: 3}
-    idleFrames: []
-    entryFrames: []
-    submitFrames: []
-    backFrames: []
-    invalidFrames: []
-    pageFrames: []
-    framesPerSecond: 0
-    eventFramesPerSecond: 0
-    play: 0
-    loop: 0
-    scaleMode: 0
-    hideFallbackShapeWhenSpriteAssigned: 0
-  playEditableUiSpriteAnimations: 1
-  gameplayUiToHideWhileArcadeScreenVisible: []
+  onElementCycled:
+    m_PersistentCalls:
+      m_Calls: []
+  onElementSubmitted:
+    m_PersistentCalls:
+      m_Calls: []
+  onElementBack:
+    m_PersistentCalls:
+      m_Calls: []
+  onElementInvalid:
+    m_PersistentCalls:
+      m_Calls: []
+  onElementDetailed:
+    m_PersistentCalls:
+      m_Calls: []
+  playDefaultMotion: 1
+  idleMovePixels: 3
+  idleScaleAmount: 0.018
+  idleAnimationSpeed: 1.25
+  primaryIdleElementNames:
+  - main-wheel-active
+  - selection-wheel-active
+  - options-wheel-active
+  - main-menu-detail-panel
+  - main-menu-description
+  - selection-context-card
+  - selection-difficulty-cycler
+  - selection-detail-panel
+  - options-volume-dial
+  - title-prompt
+  - name-slots
+  - leaderboard-rows
+  - pause-list
+  - result-character
+  - main-menu-character-slot
+  - selection-character-slot
+  - options-character-slot
+  - about-character-slot
+  - howto-character-slot
+  secondaryIdleElementNames:
+  - main-wheel-previous
+  - main-wheel-next
+  - selection-wheel-previous
+  - selection-wheel-next
+  - selection-wheel-back
+  - options-wheel-previous
+  - options-wheel-next
+  - options-wheel-back
+  playDefaultClassPulses: 1
+  entryPulseSeconds: 0.18
+  pagePulseSeconds: 0.24
+  playBuiltInLinkedPulses: 1
+  extraPulseLinks: []
 --- !u!1 &519420028
 GameObject:
   m_ObjectHideFlags: 0
