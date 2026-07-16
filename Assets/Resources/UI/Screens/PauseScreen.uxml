@@ -1,11 +1,16 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
     <ui:VisualElement name="pause-screen" class="screen vribon-screen page-root pause-screen">
-        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
-        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
-        <ui:Label name="pause-title" text="PAUSED" class="pause-title" />
-        <ui:VisualElement name="pause-list" class="pause-list sketch-panel idle-target sprite-backed png-target">
-            <ui:Slider name="pause-volume" low-value="0" high-value="1" value="1" class="pause-volume" />
+            <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+            <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+            <ui:Label name="pause-title" text="PAUSED" class="pause-title" />
+            <ui:VisualElement name="pause-list" class="pause-list sketch-panel idle-target sprite-backed png-target">
+                <ui:Label name="pause-item-1" text="CONTINUE" class="pause-item idle-target" />
+                <ui:Label name="pause-item-2" text="BACK TO SONG SELECTION" class="pause-item idle-target" />
+                <ui:Label name="pause-item-3" text="VOLUME   100%" class="pause-item idle-target" />
+                <ui:Label name="pause-item-4" text="EXIT" class="pause-item idle-target" />
+                <ui:Slider name="pause-volume" low-value="0" high-value="1" value="1" class="pause-volume" />
+            </ui:VisualElement>
+            <ui:Label name="pause-hint" text="UP / DOWN: SELECT    LEFT / RIGHT: VOLUME    A: CONFIRM" class="pause-hint" />
         </ui:VisualElement>
-        <ui:Label name="pause-hint" text="UP / DOWN: SELECT    LEFT / RIGHT: VOLUME    A: CONFIRM" class="pause-hint" />
-    </ui:VisualElement>
 </ui:UXML>

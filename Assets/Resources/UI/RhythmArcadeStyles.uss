@@ -1,8 +1,8 @@
 /*
    RhythmArcadeStyles.uss
    Vribon-inspired arcade UI layout for a 1280 x 1024 panel.
-   This file is loaded directly by RhythmArcadeFlow through Resources.Load("UI/RhythmArcadeStyles"),
-   so it does not depend on project://database GUIDs or per-screen USS imports.
+   This file is linked by the UXML files for UI Builder preview.
+   RhythmArcadeFlow does not inject this stylesheet; the UXML link is the source of truth.
 */
 
 .arcade-root {
@@ -458,7 +458,7 @@
 }
 
 /* Music selection */
-.selection-screen .wheel-screen-title { top: 44px; left: 54px; }
+.music-selection-screen .wheel-screen-title { top: 44px; left: 54px; }
 .selection-wheel-cluster { left: 58px; top: 170px; width: 420px; height: 620px; }
 .selection-wheel-cluster .wheel-balloon-active {
     width: 266px;
@@ -987,3 +987,53 @@
 
 
 .fallback-hidden { display: none; }
+
+
+/* v9 static UXML editing ---------------------------------------------------
+   All layout elements now exist in UXML. The flow script only changes text,
+   selected classes, visibility, and animation triggers. */
+.static-row.hidden-row { display: none; }
+.static-row { display: flex; }
+.single-selection-screen,
+.playlist-selection-screen { background-color: rgb(0, 0, 0); }
+
+.single-selection-screen .selection-right-panel,
+.playlist-selection-screen .selection-right-panel { display: flex; }
+
+.single-score-row,
+.playlist-song-row,
+.playlist-score-row { min-height: 34px; }
+
+.pause-list .pause-volume { margin-top: 10px; }
+
+.result-screen.game-over-layout .mega-title { left: 220px; right: 600px; top: 230px; font-size: 68px; }
+.result-screen.game-over-layout .score-block { left: 260px; top: 430px; width: 420px; min-height: 100px; }
+.result-screen.game-over-layout .score-block .bonus,
+.result-screen.game-over-layout .score-block .score-rule,
+.result-screen.game-over-layout .score-block .score-total { display: none; }
+.result-screen.game-over-layout .character { left: 690px; top: 195px; width: 410px; height: 560px; }
+.result-screen.game-over-layout .dialogue-box { width: 520px; }
+
+/* Old v8 selection target names kept as aliases in the animator inspector are not required anymore.
+   Use single-* or playlist-* names for new PNG targets. */
+
+/* UI Designer tool hooks. Runtime motion is handled by UiToolkitSpriteAnimator; these classes are visible in UI Builder. */
+.ui-tool-animated {
+    transition-property: scale, rotate, translate;
+    transition-duration: 120ms;
+}
+.hide-ui-text .ui-text,
+.hide-ui-text .wheel-button-text,
+.hide-ui-text .selected-song,
+.hide-ui-text .selected-difficulty {
+    display: none;
+}
+.motion-breathing,
+.motion-bouncing,
+.motion-scaling,
+.motion-jiggle,
+.motion-rotate,
+.motion-floating,
+.motion-wobble {
+    transform-origin: center;
+}

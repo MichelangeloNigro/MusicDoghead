@@ -1,32 +1,38 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
     <ui:VisualElement name="main-menu-screen" class="screen vribon-screen page-root wheel-screen main-menu-screen">
-        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
-        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
-        <ui:Label text="MAIN MENU" class="wheel-screen-title" />
-        <ui:VisualElement name="main-connector-prev" class="sketch-connector connector-prev sprite-backed png-target connector-target" picking-mode="Ignore" />
-        <ui:VisualElement name="main-connector-next" class="sketch-connector connector-next sprite-backed png-target connector-target" picking-mode="Ignore" />
-        <ui:VisualElement name="main-connector-detail" class="sketch-connector connector-detail sprite-backed png-target connector-target" picking-mode="Ignore" />
-        <ui:VisualElement name="main-wheel-cluster" class="wheel-cluster sketch-wheel">
-            <ui:VisualElement name="main-wheel-previous" class="wheel-balloon wheel-balloon-previous menu-entry idle-target sprite-backed png-target ui-button skin-target">
-                <ui:VisualElement name="main-wheel-previous-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
-                <ui:Label name="main-wheel-previous-text" text="EXIT" class="ui-text wheel-button-text" picking-mode="Ignore" />
+            <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+            <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+            <ui:Label name="main-menu-title" text="MAIN MENU" class="wheel-screen-title" />
+            <ui:VisualElement name="main-connector-prev" class="sketch-connector connector-prev sprite-backed png-target connector-target" picking-mode="Ignore" />
+            <ui:VisualElement name="main-connector-next" class="sketch-connector connector-next sprite-backed png-target connector-target" picking-mode="Ignore" />
+            <ui:VisualElement name="main-connector-detail" class="sketch-connector connector-detail sprite-backed png-target connector-target" picking-mode="Ignore" />
+            <ui:VisualElement name="main-wheel-cluster" class="wheel-cluster sketch-wheel">
+                <ui:VisualElement name="main-wheel-previous" class="wheel-balloon wheel-balloon-previous menu-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="main-wheel-previous-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
+                    <ui:Label name="main-wheel-previous-text" text="EXIT" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="main-wheel-active" class="wheel-balloon wheel-balloon-active menu-entry active-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="main-wheel-active-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
+                    <ui:Label name="main-wheel-active-text" text="PLAY SINGLE" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="main-wheel-next" class="wheel-balloon wheel-balloon-next menu-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="main-wheel-next-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
+                    <ui:Label name="main-wheel-next-text" text="PLAY PLAYLIST" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
-            <ui:VisualElement name="main-wheel-active" class="wheel-balloon wheel-balloon-active menu-entry active-entry idle-target sprite-backed png-target ui-button skin-target">
-                <ui:VisualElement name="main-wheel-active-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
-                <ui:Label name="main-wheel-active-text" text="PLAY SINGLE" class="ui-text wheel-button-text" picking-mode="Ignore" />
+            <ui:VisualElement name="main-menu-detail-panel" class="wheel-detail-balloon sketch-panel idle-target sprite-backed png-target skin-target">
+                <ui:VisualElement name="main-menu-detail-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
+                <ui:Label name="main-menu-description-1" text="PICK ONE TRACK. LEFT / RIGHT CHANGES DIFFICULTY." class="detail-copy" />
+                <ui:Label name="main-menu-description-2" text="PICK A PLAYLIST. LEFT / RIGHT CHANGES THE SHARED DIFFICULTY." class="detail-copy" style="display: none;" />
+                <ui:Label name="main-menu-description-3" text="AUDIO AND LEADERBOARD SETTINGS." class="detail-copy" style="display: none;" />
+                <ui:Label name="main-menu-description-4" text="CREDITS AND INFORMATION." class="detail-copy" style="display: none;" />
+                <ui:Label name="main-menu-description-5" text="OBSTACLES AND THEIR BUTTONS." class="detail-copy" style="display: none;" />
+                <ui:Label name="main-menu-description-6" text="CLOSE THE GAME." class="detail-copy" style="display: none;" />
             </ui:VisualElement>
-            <ui:VisualElement name="main-wheel-next" class="wheel-balloon wheel-balloon-next menu-entry idle-target sprite-backed png-target ui-button skin-target">
-                <ui:VisualElement name="main-wheel-next-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
-                <ui:Label name="main-wheel-next-text" text="PLAY PLAYLIST" class="ui-text wheel-button-text" picking-mode="Ignore" />
+            <ui:VisualElement name="main-menu-character-slot" class="menu-character-slot character-stage main-menu-character-slot idle-target sprite-backed png-target" picking-mode="Ignore">
+                <ui:VisualElement name="main-menu-character-sprite" class="menu-character-image menu-character-sprite" picking-mode="Ignore" />
             </ui:VisualElement>
+            <ui:Label name="main-menu-prompt" text="UP / DOWN: CHOOSE    A: ENTER" class="wheel-prompt" />
         </ui:VisualElement>
-        <ui:VisualElement name="main-menu-detail-panel" class="wheel-detail-balloon sketch-panel idle-target sprite-backed png-target skin-target">
-            <ui:VisualElement name="main-menu-detail-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
-            <ui:Label name="main-menu-description" text="PICK ONE TRACK, THEN CHOOSE DIFFICULTY WITH LEFT / RIGHT" class="detail-copy" />
-        </ui:VisualElement>
-        <ui:VisualElement name="main-menu-character-slot" class="menu-character-slot character-stage main-menu-character-slot idle-target sprite-backed png-target" picking-mode="Ignore">
-            <ui:VisualElement name="main-menu-character-sprite" class="menu-character-image menu-character-sprite" picking-mode="Ignore" />
-        </ui:VisualElement>
-        <ui:Label name="main-menu-prompt" text="UP / DOWN: CHOOSE    A: ENTER" class="wheel-prompt" />
-    </ui:VisualElement>
 </ui:UXML>

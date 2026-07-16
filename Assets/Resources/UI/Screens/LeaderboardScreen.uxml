@@ -1,16 +1,43 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
     <ui:VisualElement name="leaderboard-screen" class="screen vribon-screen page-root leaderboard-screen">
-        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
-        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
-        <ui:VisualElement name="leaderboard-song-panel" class="song-balloon idle-target sprite-backed png-target skin-target">
-            <ui:VisualElement name="leaderboard-song-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
-            <ui:Label name="leaderboard-song" text="SONG" />
+            <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+            <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+            <ui:VisualElement name="leaderboard-song-panel" class="song-balloon idle-target sprite-backed png-target skin-target">
+                <ui:VisualElement name="leaderboard-song-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
+                <ui:Label name="leaderboard-song" text="SONG" />
+            </ui:VisualElement>
+            <ui:VisualElement name="leaderboard-panel" class="leaderboard-panel sketch-panel idle-target sprite-backed png-target skin-target">
+                <ui:VisualElement name="leaderboard-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
+                <ui:Label name="leaderboard-title" text="HIGH SCORE" class="large-title" />
+                <ui:VisualElement name="leaderboard-rows" class="leaderboard-rows">
+                    <ui:VisualElement name="leaderboard-row-1" class="leaderboard-row static-row">
+                        <ui:Label name="leaderboard-rank-1" text="1" class="leaderboard-rank" />
+                        <ui:Label name="leaderboard-name-1" text="-----" class="leaderboard-name" />
+                        <ui:Label name="leaderboard-score-1" text="0" class="leaderboard-score" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="leaderboard-row-2" class="leaderboard-row static-row">
+                        <ui:Label name="leaderboard-rank-2" text="2" class="leaderboard-rank" />
+                        <ui:Label name="leaderboard-name-2" text="-----" class="leaderboard-name" />
+                        <ui:Label name="leaderboard-score-2" text="0" class="leaderboard-score" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="leaderboard-row-3" class="leaderboard-row static-row">
+                        <ui:Label name="leaderboard-rank-3" text="3" class="leaderboard-rank" />
+                        <ui:Label name="leaderboard-name-3" text="-----" class="leaderboard-name" />
+                        <ui:Label name="leaderboard-score-3" text="0" class="leaderboard-score" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="leaderboard-row-4" class="leaderboard-row static-row">
+                        <ui:Label name="leaderboard-rank-4" text="4" class="leaderboard-rank" />
+                        <ui:Label name="leaderboard-name-4" text="-----" class="leaderboard-name" />
+                        <ui:Label name="leaderboard-score-4" text="0" class="leaderboard-score" />
+                    </ui:VisualElement>
+                    <ui:VisualElement name="leaderboard-row-5" class="leaderboard-row static-row">
+                        <ui:Label name="leaderboard-rank-5" text="5" class="leaderboard-rank" />
+                        <ui:Label name="leaderboard-name-5" text="-----" class="leaderboard-name" />
+                        <ui:Label name="leaderboard-score-5" text="0" class="leaderboard-score" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="leaderboard-prompt" text="A: MUSIC SELECT" class="prompt" />
         </ui:VisualElement>
-        <ui:VisualElement name="leaderboard-panel" class="leaderboard-panel sketch-panel idle-target sprite-backed png-target skin-target">
-            <ui:VisualElement name="leaderboard-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
-            <ui:Label name="leaderboard-title" text="HIGH SCORE" class="large-title" />
-            <ui:VisualElement name="leaderboard-rows" class="leaderboard-rows" />
-        </ui:VisualElement>
-        <ui:Label name="leaderboard-prompt" text="A: MUSIC SELECT" class="prompt" />
-    </ui:VisualElement>
 </ui:UXML>

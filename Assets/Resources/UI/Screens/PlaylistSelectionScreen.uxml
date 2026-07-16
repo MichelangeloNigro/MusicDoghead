@@ -1,0 +1,113 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
+    <ui:VisualElement name="playlist-selection-screen" class="screen vribon-screen page-root wheel-screen music-selection-screen playlist-selection-screen">
+            <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+            <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+            <ui:Label name="playlist-title" text="PLAYLISTS" class="wheel-screen-title" />
+            <ui:VisualElement name="playlist-tab-strip" class="selection-tab-strip skinnable-strip png-target">
+                <ui:Label name="playlist-mode-label" text="PLAY PLAYLIST" class="selection-tab selection-mode-label" />
+                <ui:Label name="playlist-difficulty-help" text="LEFT / RIGHT: DIFFICULTY" class="selection-tab selection-difficulty-help" />
+            </ui:VisualElement>
+            <ui:VisualElement name="playlist-connector-prev" class="sketch-connector connector-prev sprite-backed png-target connector-target" picking-mode="Ignore" />
+            <ui:VisualElement name="playlist-connector-next" class="sketch-connector connector-next sprite-backed png-target connector-target" picking-mode="Ignore" />
+            <ui:VisualElement name="playlist-connector-detail" class="sketch-connector connector-detail sprite-backed png-target connector-target" picking-mode="Ignore" />
+            <ui:VisualElement name="playlist-connector-back" class="sketch-connector connector-back sprite-backed png-target connector-target" picking-mode="Ignore" />
+
+            <ui:VisualElement name="playlist-wheel-cluster" class="wheel-cluster selection-wheel-cluster sketch-wheel">
+
+                <ui:VisualElement name="playlist-wheel-back" class="wheel-back sketch-balloon idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="playlist-wheel-back-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
+                    <ui:Label name="playlist-wheel-back-text" text="BACK" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="playlist-wheel-previous" class="wheel-balloon wheel-balloon-previous menu-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="playlist-wheel-previous-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
+                    <ui:Label name="playlist-wheel-previous-text" text="PREVIOUS" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="playlist-wheel-active" class="wheel-balloon wheel-balloon-active menu-entry active-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="playlist-wheel-active-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
+                    <ui:Label name="playlist-wheel-active-text" text="SONG" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="playlist-wheel-next" class="wheel-balloon wheel-balloon-next menu-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="playlist-wheel-next-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
+                    <ui:Label name="playlist-wheel-next-text" text="NEXT" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="playlist-context-card" class="selection-context-card sketch-panel idle-target sprite-backed png-target skin-target">
+                <ui:VisualElement name="playlist-context-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
+                <ui:Label name="playlist-song" text="SONG" class="selected-song" />
+                <ui:VisualElement name="playlist-difficulty-cycler" class="selection-difficulty-cycler sprite-backed png-target skin-target">
+                    <ui:Label name="playlist-difficulty-previous" text="&lt; HARD" class="selection-difficulty-side selection-difficulty-previous" />
+                    <ui:Label name="playlist-difficulty" text="EASY" class="selected-difficulty" />
+                    <ui:Label name="playlist-difficulty-next" text="MEDIUM &gt;" class="selection-difficulty-side selection-difficulty-next" />
+                </ui:VisualElement>
+                <ui:VisualElement name="playlist-level-ratings" class="selection-level-ratings">
+
+                    <ui:VisualElement name="playlist-level-easy" class="selection-level-rating">
+                        <ui:VisualElement name="playlist-level-easy-icon" class="level-icon sprite-backed png-target"><ui:Label text="E" /></ui:VisualElement>
+                        <ui:Label name="playlist-level-easy-score" text=": -/10" class="level-score" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="playlist-level-medium" class="selection-level-rating">
+                        <ui:VisualElement name="playlist-level-medium-icon" class="level-icon sprite-backed png-target"><ui:Label text="M" /></ui:VisualElement>
+                        <ui:Label name="playlist-level-medium-score" text=": -/10" class="level-score" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="playlist-level-hard" class="selection-level-rating">
+                        <ui:VisualElement name="playlist-level-hard-icon" class="level-icon sprite-backed png-target"><ui:Label text="H" /></ui:VisualElement>
+                        <ui:Label name="playlist-level-hard-score" text=": -/10" class="level-score" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="playlist-rating" class="difficulty-rating">
+                    <ui:VisualElement name="playlist-difficulty-pip-1" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="playlist-difficulty-pip-2" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="playlist-difficulty-pip-3" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="playlist-difficulty-pip-4" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="playlist-difficulty-pip-5" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="playlist-difficulty-pip-6" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="playlist-difficulty-pip-7" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="playlist-difficulty-pip-8" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="playlist-difficulty-pip-9" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="playlist-difficulty-pip-10" class="difficulty-pip sprite-backed png-target" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="playlist-detail-panel" class="selection-right-panel sketch-panel idle-target sprite-backed png-target skin-target">
+                <ui:VisualElement name="playlist-detail-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
+                <ui:Label name="playlist-detail-title" text="PLAYLIST" class="selection-detail-title" />
+
+                <ui:VisualElement name="playlist-columns" class="selection-playlist-columns">
+                    <ui:VisualElement class="playlist-detail-column playlist-song-column">
+                        <ui:Label text="SONGS" class="playlist-column-title" />
+                        <ui:VisualElement name="playlist-songs" class="playlist-column-content">
+                        <ui:Label name="playlist-song-row-1" text="SONG" class="selection-item playlist-song-row static-row" />
+                        <ui:Label name="playlist-song-row-2" text="" class="selection-item playlist-song-row static-row" />
+                        <ui:Label name="playlist-song-row-3" text="" class="selection-item playlist-song-row static-row" />
+                        <ui:Label name="playlist-song-row-4" text="" class="selection-item playlist-song-row static-row" />
+                        <ui:Label name="playlist-song-row-5" text="" class="selection-item playlist-song-row static-row" />
+                        <ui:Label name="playlist-song-row-6" text="" class="selection-item playlist-song-row static-row" />
+                        <ui:Label name="playlist-song-row-7" text="" class="selection-item playlist-song-row static-row" />
+                        <ui:Label name="playlist-song-row-8" text="" class="selection-item playlist-song-row static-row" />
+                        <ui:Label name="playlist-song-row-9" text="" class="selection-item playlist-song-row static-row" />
+                        <ui:Label name="playlist-song-row-10" text="" class="selection-item playlist-song-row static-row" />
+                        <ui:Label name="playlist-song-row-11" text="" class="selection-item playlist-song-row static-row" />
+                        <ui:Label name="playlist-song-row-12" text="" class="selection-item playlist-song-row static-row" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement class="playlist-divider" />
+                    <ui:VisualElement class="playlist-detail-column playlist-score-column">
+                        <ui:Label text="LEADERBOARD" class="playlist-column-title" />
+                        <ui:VisualElement name="playlist-leaderboard" class="playlist-column-content">
+                        <ui:Label name="playlist-score-row-1" text="NO SCORES YET" class="selection-item playlist-score-row static-row" />
+                        <ui:Label name="playlist-score-row-2" text="" class="selection-item playlist-score-row static-row" />
+                        <ui:Label name="playlist-score-row-3" text="" class="selection-item playlist-score-row static-row" />
+                        <ui:Label name="playlist-score-row-4" text="" class="selection-item playlist-score-row static-row" />
+                        <ui:Label name="playlist-score-row-5" text="" class="selection-item playlist-score-row static-row" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="playlist-character-slot" class="menu-character-slot character-stage selection-character-slot idle-target sprite-backed png-target" picking-mode="Ignore">
+                <ui:VisualElement name="playlist-character-sprite" class="menu-character-image menu-character-sprite" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="playlist-prompt" text="UP / DOWN: SELECT    LEFT / RIGHT: DIFFICULTY    A: PLAY    B: BACK" class="wheel-prompt skinnable-strip png-target" />
+        </ui:VisualElement>
+</ui:UXML>

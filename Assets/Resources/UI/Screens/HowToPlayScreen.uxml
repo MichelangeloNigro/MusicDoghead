@@ -1,12 +1,23 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
     <ui:VisualElement name="howto-screen" class="screen vribon-screen page-root wheel-screen howto-screen">
-        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
-        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
-        <ui:Label text="HOW TO PLAY" class="wheel-screen-title" />
-        <ui:VisualElement name="howto-obstacle-list" class="howto-obstacle-list sketch-panel idle-target sprite-backed png-target skin-target" />
-        <ui:VisualElement name="howto-character-slot" class="menu-character-slot character-stage howto-character-slot idle-target sprite-backed png-target" picking-mode="Ignore">
-            <ui:VisualElement name="howto-character-sprite" class="menu-character-image menu-character-sprite" picking-mode="Ignore" />
+            <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+            <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+            <ui:Label name="howto-title" text="HOW TO PLAY" class="wheel-screen-title" />
+            <ui:VisualElement name="howto-obstacle-list" class="howto-obstacle-list sketch-panel idle-target sprite-backed png-target skin-target">
+                <ui:Label name="howto-row-1" text="OBSTACLE" class="howto-row static-row" />
+                <ui:Label name="howto-row-2" text="OBSTACLE" class="howto-row static-row" />
+                <ui:Label name="howto-row-3" text="OBSTACLE" class="howto-row static-row" />
+                <ui:Label name="howto-row-4" text="OBSTACLE" class="howto-row static-row" />
+                <ui:Label name="howto-row-5" text="OBSTACLE" class="howto-row static-row" />
+                <ui:Label name="howto-row-6" text="OBSTACLE" class="howto-row static-row" />
+                <ui:Label name="howto-row-7" text="OBSTACLE" class="howto-row static-row" />
+                <ui:Label name="howto-row-8" text="OBSTACLE" class="howto-row static-row" />
+                <ui:Label name="howto-row-9" text="OBSTACLE" class="howto-row static-row" />
+            </ui:VisualElement>
+            <ui:VisualElement name="howto-character-slot" class="menu-character-slot character-stage howto-character-slot idle-target sprite-backed png-target" picking-mode="Ignore">
+                <ui:VisualElement name="howto-character-sprite" class="menu-character-image menu-character-sprite" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="howto-prompt" text="A / B: BACK" class="wheel-prompt" />
         </ui:VisualElement>
-        <ui:Label name="howto-prompt" text="A / B: BACK" class="wheel-prompt" />
-    </ui:VisualElement>
 </ui:UXML>

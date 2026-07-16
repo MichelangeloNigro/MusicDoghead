@@ -1,9 +1,19 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
     <ui:VisualElement name="name-screen" class="screen vribon-screen page-root name-screen">
-        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
-        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
-        <ui:Label name="name-title" text="ENTER YOUR NAME" class="large-title" />
-        <ui:VisualElement name="name-slots" class="name-slots sketch-panel idle-target sprite-backed png-target" />
-        <ui:Label name="name-prompt" text="UP / DOWN: LETTER    A: CONFIRM" class="prompt" />
-    </ui:VisualElement>
+            <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+            <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+            <ui:Label name="name-title" text="ENTER YOUR NAME" class="large-title" />
+            <ui:VisualElement name="name-slots" class="name-slots sketch-panel idle-target sprite-backed png-target">
+                <ui:Label name="name-slot-1" text="-" class="name-slot idle-target" />
+                <ui:Label name="name-slot-2" text="-" class="name-slot idle-target" />
+                <ui:Label name="name-slot-3" text="-" class="name-slot idle-target" />
+                <ui:Label name="name-slot-4" text="-" class="name-slot idle-target" />
+                <ui:Label name="name-slot-5" text="-" class="name-slot idle-target" />
+                <ui:Label name="name-slot-6" text="" class="name-slot idle-target" />
+                <ui:Label name="name-slot-7" text="" class="name-slot idle-target" />
+                <ui:Label name="name-slot-8" text="" class="name-slot idle-target" />
+            </ui:VisualElement>
+            <ui:Label name="name-prompt" text="UP / DOWN: LETTER    A: CONFIRM" class="prompt" />
+        </ui:VisualElement>
 </ui:UXML>

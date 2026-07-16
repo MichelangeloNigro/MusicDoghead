@@ -30,8 +30,8 @@ public class RhythmArcadeFlowEditor : Editor
         GameObject go = existing != null ? existing : new GameObject("Rhythm Arcade Flow");
         Undo.RegisterCreatedObjectUndo(go, "Create Rhythm Arcade Flow UI");
 
-        if (go.GetComponent<UIDocument>() == null)
-            go.AddComponent<UIDocument>();
+        if (go.GetComponent<PanelRenderer>() == null)
+            go.AddComponent<PanelRenderer>();
         if (go.GetComponent<RhythmArcadeFlow>() == null)
             go.AddComponent<RhythmArcadeFlow>();
 

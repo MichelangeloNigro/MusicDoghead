@@ -1,0 +1,90 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
+    <ui:VisualElement name="single-selection-screen" class="screen vribon-screen page-root wheel-screen music-selection-screen single-selection-screen">
+            <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+            <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+            <ui:Label name="single-title" text="SINGLE TRACKS" class="wheel-screen-title" />
+            <ui:VisualElement name="single-tab-strip" class="selection-tab-strip skinnable-strip png-target">
+                <ui:Label name="single-mode-label" text="PLAY SINGLE" class="selection-tab selection-mode-label" />
+                <ui:Label name="single-difficulty-help" text="LEFT / RIGHT: DIFFICULTY" class="selection-tab selection-difficulty-help" />
+            </ui:VisualElement>
+            <ui:VisualElement name="single-connector-prev" class="sketch-connector connector-prev sprite-backed png-target connector-target" picking-mode="Ignore" />
+            <ui:VisualElement name="single-connector-next" class="sketch-connector connector-next sprite-backed png-target connector-target" picking-mode="Ignore" />
+            <ui:VisualElement name="single-connector-detail" class="sketch-connector connector-detail sprite-backed png-target connector-target" picking-mode="Ignore" />
+            <ui:VisualElement name="single-connector-back" class="sketch-connector connector-back sprite-backed png-target connector-target" picking-mode="Ignore" />
+
+            <ui:VisualElement name="single-wheel-cluster" class="wheel-cluster selection-wheel-cluster sketch-wheel">
+
+                <ui:VisualElement name="single-wheel-back" class="wheel-back sketch-balloon idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="single-wheel-back-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
+                    <ui:Label name="single-wheel-back-text" text="BACK" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="single-wheel-previous" class="wheel-balloon wheel-balloon-previous menu-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="single-wheel-previous-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
+                    <ui:Label name="single-wheel-previous-text" text="PREVIOUS" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="single-wheel-active" class="wheel-balloon wheel-balloon-active menu-entry active-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="single-wheel-active-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
+                    <ui:Label name="single-wheel-active-text" text="SONG" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="single-wheel-next" class="wheel-balloon wheel-balloon-next menu-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="single-wheel-next-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
+                    <ui:Label name="single-wheel-next-text" text="NEXT" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="single-context-card" class="selection-context-card sketch-panel idle-target sprite-backed png-target skin-target">
+                <ui:VisualElement name="single-context-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
+                <ui:Label name="single-song" text="SONG" class="selected-song" />
+                <ui:VisualElement name="single-difficulty-cycler" class="selection-difficulty-cycler sprite-backed png-target skin-target">
+                    <ui:Label name="single-difficulty-previous" text="&lt; HARD" class="selection-difficulty-side selection-difficulty-previous" />
+                    <ui:Label name="single-difficulty" text="EASY" class="selected-difficulty" />
+                    <ui:Label name="single-difficulty-next" text="MEDIUM &gt;" class="selection-difficulty-side selection-difficulty-next" />
+                </ui:VisualElement>
+                <ui:VisualElement name="single-level-ratings" class="selection-level-ratings">
+
+                    <ui:VisualElement name="single-level-easy" class="selection-level-rating">
+                        <ui:VisualElement name="single-level-easy-icon" class="level-icon sprite-backed png-target"><ui:Label text="E" /></ui:VisualElement>
+                        <ui:Label name="single-level-easy-score" text=": -/10" class="level-score" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="single-level-medium" class="selection-level-rating">
+                        <ui:VisualElement name="single-level-medium-icon" class="level-icon sprite-backed png-target"><ui:Label text="M" /></ui:VisualElement>
+                        <ui:Label name="single-level-medium-score" text=": -/10" class="level-score" />
+                    </ui:VisualElement>
+
+                    <ui:VisualElement name="single-level-hard" class="selection-level-rating">
+                        <ui:VisualElement name="single-level-hard-icon" class="level-icon sprite-backed png-target"><ui:Label text="H" /></ui:VisualElement>
+                        <ui:Label name="single-level-hard-score" text=": -/10" class="level-score" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="single-rating" class="difficulty-rating">
+                    <ui:VisualElement name="single-difficulty-pip-1" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="single-difficulty-pip-2" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="single-difficulty-pip-3" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="single-difficulty-pip-4" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="single-difficulty-pip-5" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="single-difficulty-pip-6" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="single-difficulty-pip-7" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="single-difficulty-pip-8" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="single-difficulty-pip-9" class="difficulty-pip sprite-backed png-target" />
+                    <ui:VisualElement name="single-difficulty-pip-10" class="difficulty-pip sprite-backed png-target" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="single-detail-panel" class="selection-right-panel sketch-panel idle-target sprite-backed png-target skin-target">
+                <ui:VisualElement name="single-detail-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
+                <ui:Label name="single-detail-title" text="LEADERBOARD" class="selection-detail-title" />
+
+                <ui:VisualElement name="single-list" class="selection-list">
+                <ui:Label name="single-score-row-1" text="NO SCORES YET" class="selection-item single-score-row static-row" />
+                <ui:Label name="single-score-row-2" text="" class="selection-item single-score-row static-row" />
+                <ui:Label name="single-score-row-3" text="" class="selection-item single-score-row static-row" />
+                <ui:Label name="single-score-row-4" text="" class="selection-item single-score-row static-row" />
+                <ui:Label name="single-score-row-5" text="" class="selection-item single-score-row static-row" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="single-character-slot" class="menu-character-slot character-stage selection-character-slot idle-target sprite-backed png-target" picking-mode="Ignore">
+                <ui:VisualElement name="single-character-sprite" class="menu-character-image menu-character-sprite" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:Label name="single-prompt" text="UP / DOWN: SELECT    LEFT / RIGHT: DIFFICULTY    A: PLAY    B: BACK" class="wheel-prompt skinnable-strip png-target" />
+        </ui:VisualElement>
+</ui:UXML>
