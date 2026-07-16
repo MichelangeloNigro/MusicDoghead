@@ -5,6 +5,43 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Rhythm Arcade/UI Page Transition Profile", fileName = "RhythmArcadePageTransitionProfile")]
 public class ArcadeUiPageTransitionProfile : ScriptableObject
 {
+    [Serializable]
+    public class PageCharacterAnimation
+    {
+        [Tooltip("Page that owns this character behavior, for example main-menu-screen.")]
+        public string page = "main-menu-screen";
+
+        [Header("Placement On This Page (Percent)")]
+        [Range(0f, 100f)] public float left = 65f;
+        [Range(0f, 100f)] public float top = 45f;
+        [Range(1f, 100f)] public float width = 32f;
+        [Range(1f, 100f)] public float height = 50f;
+
+        [Header("Idle")]
+        public Sprite stillSprite;
+        public Sprite[] idleFrames;
+        [Min(1f)] public float idleFramesPerSecond = 8f;
+        public bool loopIdle = true;
+
+        [Header("Input Reactions On This Page")]
+        public Sprite[] cycleFrames;
+        public Sprite[] submitFrames;
+        public Sprite[] backFrames;
+        public Sprite[] invalidFrames;
+        public Sprite[] detailFrames;
+        [Min(1f)] public float eventFramesPerSecond = 12f;
+
+        [Header("Page Boundary")]
+        [Tooltip("Played after this page appears, before its idle.")]
+        public Sprite[] pageEnterFrames;
+        [Tooltip("Played before this page is replaced. Route-specific character frames follow these.")]
+        public Sprite[] pageExitFrames;
+
+        [Header("Display")]
+        public ScaleMode scaleMode = ScaleMode.ScaleToFit;
+        public bool visible = true;
+    }
+
     public enum PageTransitionPreset
     {
         None,
@@ -84,11 +121,11 @@ public class ArcadeUiPageTransitionProfile : ScriptableObject
         public string enterCharacterElementName = "AUTO";
         [Tooltip("Overlay child created inside the character element while transition frames play.")]
         public string characterOverlayElementName = "page-transition-character-layer";
-        [Tooltip("Frames played on the old/current page before the screen is swapped.")]
+        [Tooltip("First part of the old page character animation. Played before Character Transition Frames, while the old page is still visible.")]
         public Sprite[] characterExitFrames;
-        [Tooltip("Frames appended to the old/current page exit. Use this for the in-between animation before the new page appears.")]
+        [Tooltip("Optional continuation appended directly after Character Exit Frames. It still plays on the old page because the new UXML does not exist yet. Leave empty unless the exit has two distinct animation clips.")]
         public Sprite[] characterTransitionFrames;
-        [Tooltip("Frames played on the new page after the screen is swapped, before that page's idle animation takes over.")]
+        [Tooltip("Frames played on the new page after its UXML loads, before that page's idle animation takes over.")]
         public Sprite[] characterEnterFrames;
         [Min(1f)] public float characterFramesPerSecond = 12f;
         public ScaleMode characterScaleMode = ScaleMode.ScaleToFit;
@@ -107,6 +144,32 @@ public class ArcadeUiPageTransitionProfile : ScriptableObject
     public PageTransitionRoute defaultRoute = new PageTransitionRoute();
 
     public List<PageTransitionRoute> routes = new List<PageTransitionRoute>();
+
+    [Tooltip("Persistent character behavior for each page. The character is rendered above the page PanelRenderer and survives UXML page swaps.")]
+    public List<PageCharacterAnimation> pageCharacters = new List<PageCharacterAnimation>();
+
+    public PageCharacterAnimation GetOrCreatePageCharacter(string page)
+    {
+        string safePage = string.IsNullOrWhiteSpace(page) ? "ANY" : page.Trim();
+        if (pageCharacters == null)
+            pageCharacters = new List<PageCharacterAnimation>();
+
+        PageCharacterAnimation existing = pageCharacters.Find(x => x != null && string.Equals(Normalize(x.page), Normalize(safePage), StringComparison.OrdinalIgnoreCase));
+        if (existing != null)
+            return existing;
+
+        PageCharacterAnimation created = new PageCharacterAnimation { page = safePage };
+        pageCharacters.Add(created);
+        return created;
+    }
+
+    public PageCharacterAnimation FindPageCharacter(string page)
+    {
+        if (pageCharacters == null)
+            return null;
+        PageCharacterAnimation exact = pageCharacters.Find(x => x != null && string.Equals(Normalize(x.page), Normalize(page), StringComparison.OrdinalIgnoreCase));
+        return exact ?? pageCharacters.Find(x => x != null && (string.IsNullOrWhiteSpace(x.page) || x.page == "*" || string.Equals(x.page, "ANY", StringComparison.OrdinalIgnoreCase)));
+    }
 
     public PageTransitionRoute GetOrCreateRoute(string fromPage, string toPage)
     {

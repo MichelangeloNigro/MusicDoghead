@@ -64,9 +64,9 @@ public static class RhythmArcadeSceneSetup
         SerializedObject pageAnimatorObject = new SerializedObject(pageAnimator);
         SetObject(pageAnimatorObject, "document", panelRenderer);
         SetObject(pageAnimatorObject, "profile", Resources.Load<ArcadeUiPageTransitionProfile>("UI/RhythmArcadePageTransitionProfile"));
-        SetObject(pageAnimatorObject, "transitionBackgroundTree", LoadScreen("PageTransitionBackgroundScreen"));
         SetBool(pageAnimatorObject, "autoBindDocumentRoot", true);
         pageAnimatorObject.ApplyModifiedPropertiesWithoutUndo();
+        EnsureAuxiliaryPanelRenderers(pageAnimator, panelRenderer);
 
         EditorUtility.SetDirty(host);
         EditorUtility.SetDirty(flow);
@@ -75,6 +75,54 @@ public static class RhythmArcadeSceneSetup
         EditorUtility.SetDirty(pageAnimator);
         EditorSceneManager.MarkSceneDirty(host.scene);
         Debug.Log("Rhythm Arcade UI repaired: independent screen UXML assets are assigned to a PanelRenderer. UI Designer handles element/per-page character animation; Page Transitions handles screen and route-specific character transitions. UIDocument is disabled if it exists.");
+    }
+
+    public static void EnsureAuxiliaryPanelRenderers(UiToolkitPageTransitionAnimator pageAnimator = null, PanelRenderer mainRenderer = null)
+    {
+        pageAnimator ??= Object.FindAnyObjectByType<UiToolkitPageTransitionAnimator>();
+        if (pageAnimator == null)
+            return;
+        mainRenderer ??= pageAnimator.GetComponent<PanelRenderer>();
+        if (mainRenderer == null || mainRenderer.panelSettings == null)
+            return;
+
+        Transform parent = pageAnimator.transform.parent;
+        PanelRenderer background = GetOrCreateAuxiliaryRenderer(parent, pageAnimator.gameObject.name + " Page Transition Background", mainRenderer.panelSettings, LoadScreen("PageTransitionBackgroundScreen"), mainRenderer.sortingOrder - 1);
+        PanelRenderer character = GetOrCreateAuxiliaryRenderer(parent, pageAnimator.gameObject.name + " Persistent Character", mainRenderer.panelSettings, LoadScreen("PersistentCharacterScreen"), mainRenderer.sortingOrder + 1);
+
+        SerializedObject pageAnimatorObject = new SerializedObject(pageAnimator);
+        SetObject(pageAnimatorObject, "transitionBackgroundRenderer", background);
+        SetObject(pageAnimatorObject, "transitionBackgroundTree", LoadScreen("PageTransitionBackgroundScreen"));
+        SetObject(pageAnimatorObject, "persistentCharacterRenderer", character);
+        SetObject(pageAnimatorObject, "persistentCharacterTree", LoadScreen("PersistentCharacterScreen"));
+        SetString(pageAnimatorObject, "persistentCharacterTreeResourcePath", "UI/Screens/PersistentCharacterScreen");
+        pageAnimatorObject.ApplyModifiedPropertiesWithoutUndo();
+
+        EditorUtility.SetDirty(pageAnimator);
+        EditorUtility.SetDirty(background);
+        EditorUtility.SetDirty(character);
+        if (pageAnimator.gameObject.scene.IsValid())
+            EditorSceneManager.MarkSceneDirty(pageAnimator.gameObject.scene);
+    }
+
+    private static PanelRenderer GetOrCreateAuxiliaryRenderer(Transform parent, string objectName, PanelSettings settings, VisualTreeAsset tree, int sortingOrder)
+    {
+        Transform existing = parent != null ? parent.Find(objectName) : null;
+        GameObject host = existing != null ? existing.gameObject : GameObject.Find(objectName);
+        if (host == null)
+        {
+            host = new GameObject(objectName);
+            Undo.RegisterCreatedObjectUndo(host, "Create " + objectName);
+        }
+        host.transform.SetParent(parent, false);
+        PanelRenderer renderer = host.GetComponent<PanelRenderer>();
+        if (renderer == null)
+            renderer = Undo.AddComponent<PanelRenderer>(host);
+        renderer.panelSettings = settings;
+        renderer.visualTreeAsset = tree;
+        renderer.sortingOrder = sortingOrder;
+        renderer.enabled = true;
+        return renderer;
     }
 
     private static VisualTreeAsset LoadScreen(string name)

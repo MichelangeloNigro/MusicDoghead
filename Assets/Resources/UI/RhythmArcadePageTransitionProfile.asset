@@ -15,8 +15,8 @@ MonoBehaviour:
   defaultRoute:
     fromPage: ANY
     toPage: ANY
-    exitPreset: 0
-    enterPreset: 0
+    exitPreset: 8
+    enterPreset: 8
     exitSeconds: 0
     enterSeconds: 0
     waitForExit: 1
@@ -47,52 +47,31 @@ MonoBehaviour:
     characterEnterFrames: []
     characterFramesPerSecond: 12
     characterScaleMode: 2
-    waitForCharacterExit: 1
+    waitForCharacterExit: 0
     waitForCharacterEnter: 0
     exitClip: {fileID: 0}
     enterClip: {fileID: 0}
     characterExitClip: {fileID: 0}
     characterTransitionClip: {fileID: 0}
     characterEnterClip: {fileID: 0}
-  routes:
-  - fromPage: main-menu-screen
-    toPage: single-selection-screen
-    exitPreset: 1
-    enterPreset: 2
-    exitSeconds: 0
-    enterSeconds: 0
-    waitForExit: 1
-    waitForEnter: 0
-    useTransitionBackground: 1
-    transitionBackgroundElementName: page-transition-background
-    transitionBackgroundColor: {r: 0, g: 0, b: 0, a: 1}
-    transitionBackgroundSprite: {fileID: 0}
-    transitionBackgroundScaleMode: 0
-    keepTransitionBackgroundBetweenExitAndEnter: 1
-    transitionBackgroundHoldAfterEnter: 0.02
-    transitionBackgroundMaxWaitForEnter: 5
-    excludeCharacterFromPageMotion: 1
-    pageContentElementName: page-transition-content
-    customExitClass: 
-    customEnterClass: 
-    exitFrames: []
-    enterFrames: []
-    framesPerSecond: 12
-    overlayElementName: page-transition-overlay
-    frameScaleMode: 2
-    useCharacterTransition: 0
-    exitCharacterElementName: AUTO
-    enterCharacterElementName: AUTO
-    characterOverlayElementName: page-transition-character-layer
-    characterExitFrames: []
-    characterTransitionFrames: []
-    characterEnterFrames: []
-    characterFramesPerSecond: 12
-    characterScaleMode: 2
-    waitForCharacterExit: 1
-    waitForCharacterEnter: 0
-    exitClip: {fileID: 0}
-    enterClip: {fileID: 0}
-    characterExitClip: {fileID: 0}
-    characterTransitionClip: {fileID: 0}
-    characterEnterClip: {fileID: 0}
+  routes: []
+  pageCharacters:
+  - page: main-menu-screen
+    left: 65
+    top: 45
+    width: 32
+    height: 50
+    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
+    idleFrames: []
+    idleFramesPerSecond: 8
+    loopIdle: 1
+    cycleFrames: []
+    submitFrames: []
+    backFrames: []
+    invalidFrames: []
+    detailFrames: []
+    eventFramesPerSecond: 12
+    pageEnterFrames: []
+    pageExitFrames: []
+    scaleMode: 2
+    visible: 1

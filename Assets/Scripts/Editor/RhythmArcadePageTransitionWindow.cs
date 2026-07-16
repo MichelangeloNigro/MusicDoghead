@@ -44,7 +44,7 @@ public class RhythmArcadePageTransitionWindow : EditorWindow
     private void OnGUI()
     {
         EditorGUILayout.LabelField("Arcade Page Transitions", EditorStyles.boldLabel);
-        EditorGUILayout.HelpBox("This edits full-page transitions and route-specific character transitions. Element/button idle and in-page character loops stay in Rhythm Arcade > UI Designer. By default pages do not fade; fade/swipe/zoom happens only if a route here asks for it. Each route also has an Opaque Gameplay Cover section so transitions can draw a black or PNG background behind the UI and never reveal gameplay through transparent frames/fades. For character transitions, leave element names as AUTO to use the page character element on each screen.", MessageType.Info);
+        EditorGUILayout.HelpBox("This window configures From Page -> To Page routes. A route may combine a preset, full-screen PNG frames, background cover, and route-specific persistent-character frames. Per-page character idle/input behavior is in Rhythm Arcade > Persistent Character.", MessageType.Info);
 
         profile = (ArcadeUiPageTransitionProfile)EditorGUILayout.ObjectField("Profile", profile, typeof(ArcadeUiPageTransitionProfile), false);
         if (profile == null)
@@ -58,6 +58,7 @@ public class RhythmArcadePageTransitionWindow : EditorWindow
             serializedProfile = new SerializedObject(profile);
 
         serializedProfile.Update();
+        scroll = EditorGUILayout.BeginScrollView(scroll);
 
         EditorGUILayout.Space(6);
         EditorGUILayout.LabelField("Select Route", EditorStyles.boldLabel);
@@ -77,18 +78,16 @@ public class RhythmArcadePageTransitionWindow : EditorWindow
             EditorGUILayout.PropertyField(defaultRoute, new GUIContent("Default Route / Fallback"), true);
 
         EditorGUILayout.Space(8);
-        scroll = EditorGUILayout.BeginScrollView(scroll);
         SerializedProperty routes = serializedProfile.FindProperty("routes");
         if (routes != null)
             EditorGUILayout.PropertyField(routes, new GUIContent("Specific Routes"), true);
+        EditorGUILayout.Space(6);
+        if (GUILayout.Button("Extract Sprite Frames From Assigned AnimationClips"))
+            ExtractAllClipFrames();
         EditorGUILayout.EndScrollView();
 
         if (serializedProfile.ApplyModifiedProperties())
             EditorUtility.SetDirty(profile);
-
-        EditorGUILayout.Space(6);
-        if (GUILayout.Button("Extract Sprite Frames From Assigned AnimationClips"))
-            ExtractAllClipFrames();
     }
 
     private string PagePopup(string label, string current)

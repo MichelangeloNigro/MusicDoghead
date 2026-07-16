@@ -5,7 +5,7 @@
         <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
         <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
         <ui:Label name="result-title" text="GAME OVER!" class="mega-title" />
-        <ui:VisualElement name="result-character" class="character character-right idle-target sprite-backed png-target" />
+        <ui:VisualElement name="gameover-character-sprite" class="character character-right idle-target sprite-backed png-target" />
         <ui:VisualElement name="result-score-panel" class="score-block sketch-panel idle-target sprite-backed png-target skin-target">
             <ui:VisualElement name="result-score-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
             <ui:Label name="base-score" text="POINTS 0" class="score-line" />

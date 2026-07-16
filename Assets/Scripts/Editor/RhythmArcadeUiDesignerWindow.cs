@@ -18,6 +18,9 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
     private bool hideText;
     private Vector2 scroll;
     private int selectedScreenIndex;
+    private bool showEventAnimations;
+    private bool showPageAnimations;
+    private bool showAdvancedAnimationSettings;
 
     private readonly string[] screenResourceNames =
     {
@@ -42,7 +45,7 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
 
     private void OnGUI()
     {
-        EditorGUILayout.HelpBox("This tool edits the profile that drives per-element runtime animation and PNG/frame playback. Each page now has its own character element, for example main-menu-character-sprite or single-menu-character-sprite. Page-to-page character transitions live in Rhythm Arcade > Page Transitions.", MessageType.Info);
+        EditorGUILayout.HelpBox("This tool animates ordinary named UXML elements such as buttons, labels, panels, and icons. Input, Page Start, and Page End frames are broadcast to every configured element on the active page. The persistent character is configured only in Rhythm Arcade > Page Transitions.", MessageType.Info);
 
         EditorGUILayout.BeginHorizontal();
         selectedScreenIndex = Mathf.Clamp(selectedScreenIndex, 0, screenResourceNames.Length - 1);
@@ -79,9 +82,6 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
             profile = CreateOrFindProfile();
         EditorGUILayout.EndHorizontal();
 
-        if (profile != null && GUILayout.Button("Migrate Legacy Shared Character To Page Characters"))
-            MigrateSharedCharacterEntry();
-
         if (elementNames.Count == 0)
         {
             EditorGUILayout.HelpBox("No named elements found in this UXML. Give elements a Name in UI Builder first.", MessageType.Warning);
@@ -102,9 +102,6 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
 
             if (GUILayout.Button("Create/Update Profile Entry"))
                 CreateOrUpdateProfileEntry(elementName);
-
-            if (GUILayout.Button("Select This Page Character"))
-                SelectElementByName(GetDefaultCharacterNameForSelectedScreen());
 
             EditorGUILayout.HelpBox("For Unity sprite AnimationClips, assign clips inside the selected profile entry below, then click Extract Sprite Frames From Assigned Clips. Runtime uses the extracted Sprite[] arrays, which is safer for UI Toolkit/PanelRenderer.", MessageType.None);
         }
@@ -144,10 +141,76 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
             return;
 
         SerializedProperty item = elementsProperty.GetArrayElementAtIndex(index);
-        scroll = EditorGUILayout.BeginScrollView(scroll, GUILayout.MaxHeight(500));
-        EditorGUILayout.PropertyField(item, includeChildren: true);
+        scroll = EditorGUILayout.BeginScrollView(scroll, GUILayout.MaxHeight(560));
+
+        EditorGUILayout.LabelField("Identity", EditorStyles.boldLabel);
+        DrawChild(item, "elementName", "UXML Element Name");
+
+        EditorGUILayout.Space(4f);
+        EditorGUILayout.LabelField("Idle Animation", EditorStyles.boldLabel);
+        EditorGUILayout.HelpBox("These settings control what this element does while its page is waiting for input.", MessageType.None);
+        DrawChild(item, "stillSprite", "Still Sprite");
+        DrawChild(item, "idleFrames", "Idle Frames");
+        DrawChild(item, "idleClip", "Idle AnimationClip (Import Only)");
+        DrawChild(item, "framesPerSecond", "Idle Frames Per Second");
+        DrawChild(item, "loopIdleFrames", "Loop Idle Frames");
+        DrawChild(item, "motion", "Idle Motion");
+        if (item.FindPropertyRelative("motion").enumValueIndex != 0)
+        {
+            DrawChild(item, "playMotion", "Enable Idle Motion");
+            DrawChild(item, "amplitude", "Movement Amount");
+            DrawChild(item, "scaleAmount", "Scale Amount");
+            DrawChild(item, "rotationDegrees", "Rotation Amount");
+            DrawChild(item, "speed", "Motion Speed");
+        }
+
+        showEventAnimations = EditorGUILayout.Foldout(showEventAnimations, "Button Event Animations", true);
+        if (showEventAnimations)
+        {
+            EditorGUILayout.HelpBox("Optional one-shot animations played for menu input. Leave empty to keep using the idle animation.", MessageType.None);
+            DrawChild(item, "cycleFrames", "Selection Changed");
+            DrawChild(item, "submitFrames", "Confirm");
+            DrawChild(item, "backFrames", "Back");
+            DrawChild(item, "invalidFrames", "Invalid Input");
+            DrawChild(item, "detailFrames", "Detail Changed");
+            DrawChild(item, "eventFramesPerSecond", "Event Frames Per Second");
+        }
+
+        showPageAnimations = EditorGUILayout.Foldout(showPageAnimations, "Page Start / End Animations", true);
+        if (showPageAnimations)
+        {
+            EditorGUILayout.HelpBox("Page Enter plays when this page appears. Page Exit plays before this page is replaced. Each screen character has its own profile entry.", MessageType.None);
+            DrawChild(item, "pageEnterFrames", "Page Start Frames");
+            DrawChild(item, "pageExitFrames", "Page End Frames");
+            DrawChild(item, "pageEnterClip", "Page Start Clip (Import Only)");
+            DrawChild(item, "pageExitClip", "Page End Clip (Import Only)");
+            EditorGUILayout.HelpBox("These are local to this UXML page. Route-specific visuals belong in Rhythm Arcade > Page Transitions.", MessageType.None);
+        }
+
+        showAdvancedAnimationSettings = EditorGUILayout.Foldout(showAdvancedAnimationSettings, "Advanced / Compatibility", true);
+        if (showAdvancedAnimationSettings)
+        {
+            DrawChild(item, "scaleMode", "Sprite Scale Mode");
+            DrawChild(item, "hideSketchFallbackWhenSpriteAssigned", "Hide UXML Placeholder With Sprite");
+            DrawChild(item, "hideTextWhenSpriteAssigned", "Hide Child Text With Sprite");
+            DrawChild(item, "sharedTransitionFrames", "Legacy Shared Transition Frames");
+            DrawChild(item, "pageFrames", "Legacy Page Frames");
+            DrawChild(item, "cycleClip", "Selection Clip (Import Only)");
+            DrawChild(item, "submitClip", "Confirm Clip (Import Only)");
+            DrawChild(item, "backClip", "Back Clip (Import Only)");
+            DrawChild(item, "invalidClip", "Invalid Clip (Import Only)");
+            DrawChild(item, "detailClip", "Detail Clip (Import Only)");
+            DrawChild(item, "sharedTransitionClip", "Legacy Transition Clip");
+        }
         EditorGUILayout.EndScrollView();
         so.ApplyModifiedProperties();
+    }
+
+    private static void DrawChild(SerializedProperty parent, string propertyName, string label)
+    {
+        SerializedProperty property = parent.FindPropertyRelative(propertyName);
+        if (property != null)
+            EditorGUILayout.PropertyField(property, new GUIContent(label), includeChildren: true);
     }
 
     private ArcadeUiAnimationProfile CreateOrFindProfile()
@@ -237,6 +300,8 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
                 XAttribute name = element.Attribute("name");
                 if (name == null || string.IsNullOrWhiteSpace(name.Value))
                     continue;
+                if (IsEmbeddedCharacterElementName(name.Value))
+                    continue;
                 if (!elementNames.Contains(name.Value))
                     elementNames.Add(name.Value);
             }
@@ -246,6 +311,17 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
         {
             Debug.LogError("Could not read UXML: " + ex.Message);
         }
+    }
+
+    private static bool IsEmbeddedCharacterElementName(string elementName)
+    {
+        if (string.IsNullOrWhiteSpace(elementName))
+            return false;
+        return elementName.IndexOf("menu-character", StringComparison.OrdinalIgnoreCase) >= 0 ||
+               string.Equals(elementName, "clear-character-sprite", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(elementName, "gameover-character-sprite", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(elementName, "result-character", StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(elementName, "leaderboard-character-sprite", StringComparison.OrdinalIgnoreCase);
     }
 
     private void SelectElementByName(string elementName)
@@ -281,12 +357,15 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
 
         string[] targets =
         {
+            "title-animation",
             "main-menu-character-sprite",
             "single-menu-character-sprite",
             "playlist-menu-character-sprite",
             "options-menu-character-sprite",
             "about-menu-character-sprite",
-            "howto-menu-character-sprite"
+            "howto-menu-character-sprite",
+            "clear-character-sprite",
+            "gameover-character-sprite"
         };
 
         Undo.RecordObject(profile, "Migrate shared character profile entry");
@@ -342,6 +421,7 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
         string screenName = screenResourceNames[Mathf.Clamp(selectedScreenIndex, 0, screenResourceNames.Length - 1)];
         switch (screenName)
         {
+            case "TitleScreen": return "title-animation";
             case "MainMenuScreen": return "main-menu-character-sprite";
             case "SingleTrackSelectionScreen": return "single-menu-character-sprite";
             case "PlaylistSelectionScreen": return "playlist-menu-character-sprite";
@@ -349,6 +429,8 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
             case "AboutScreen": return "about-menu-character-sprite";
             case "HowToPlayScreen": return "howto-menu-character-sprite";
             case "LeaderboardScreen": return "leaderboard-character-sprite";
+            case "ClearScreen": return "clear-character-sprite";
+            case "GameOverScreen": return "gameover-character-sprite";
             default: return string.Empty;
         }
     }

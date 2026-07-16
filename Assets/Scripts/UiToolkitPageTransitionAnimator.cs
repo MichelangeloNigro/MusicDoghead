@@ -10,6 +10,7 @@ using UnityEditor;
 [DisallowMultipleComponent]
 public class UiToolkitPageTransitionAnimator : MonoBehaviour
 {
+    private const string DefaultPersistentCharacterResourcePath = "UI/Screens/PersistentCharacterScreen";
     private class RuntimeTransition
     {
         public readonly Dictionary<VisualElement, Vector3> basePositions = new();
@@ -127,12 +128,17 @@ public class UiToolkitPageTransitionAnimator : MonoBehaviour
     [Tooltip("Always keep page characters outside page preset motion. Character motion is controlled by the Character Transition section of the route or by the per-page UI Designer profile.")]
     [SerializeField] private bool alwaysExcludeCharactersFromPageMotion = true;
 
+    [Header("Persistent Page Character")]
+    [Tooltip("Separate PanelRenderer that keeps the character alive while page UXML is replaced. Created automatically when empty.")]
+    [SerializeField] private PanelRenderer persistentCharacterRenderer;
+    [SerializeField] private VisualTreeAsset persistentCharacterTree;
+    [SerializeField] private string persistentCharacterTreeResourcePath = "UI/Screens/PersistentCharacterScreen";
+    [SerializeField] private int persistentCharacterSortingOffset = 1;
+
     [Header("Fallbacks")]
     [Tooltip("Used only when a route has a preset but its seconds value is 0.")]
     [SerializeField, Min(0f)] private float defaultPresetSeconds = 0.22f;
     [SerializeField] private bool resetRootWhenTransitionEnds = true;
-    [Tooltip("Delay enter transitions so PanelRenderer/UI Toolkit has time to apply the new UXML/USS transforms before base transforms are captured.")]
-    [SerializeField, Min(0)] private int enterTransitionCaptureDelayFrames = 2;
 
     private VisualElement root;
     private VisualElement persistentBackgroundRoot;
@@ -141,12 +147,22 @@ public class UiToolkitPageTransitionAnimator : MonoBehaviour
     private float persistentBackgroundHideAt = -1f;
     private float persistentBackgroundSafetyHideAt = -1f;
     private bool persistentBackgroundWaitingForEnter;
+    private VisualElement persistentCharacterRoot;
+    private VisualElement persistentCharacterElement;
+    private ArcadeUiPageTransitionProfile.PageCharacterAnimation currentCharacterPage;
+    private string currentCharacterPageName = string.Empty;
+    private Sprite[] persistentCharacterFrames;
+    private float persistentCharacterAnimationStartedAt;
+    private float persistentCharacterFramesPerSecond = 8f;
+    private int persistentCharacterLastFrame = int.MinValue;
+    private bool persistentCharacterReturnToIdle = true;
 
     private readonly List<RuntimeTransition> activeTransitions = new List<RuntimeTransition>();
     private readonly List<RuntimeCharacterTransition> activeCharacterTransitions = new List<RuntimeCharacterTransition>();
     private readonly List<RuntimeInlineBackdrop> activeInlineBackdrops = new List<RuntimeInlineBackdrop>();
     private bool panelReloadCallbackRegistered;
     private bool transitionBackgroundReloadCallbackRegistered;
+    private bool persistentCharacterReloadCallbackRegistered;
 
     private void Awake()
     {
@@ -154,6 +170,8 @@ public class UiToolkitPageTransitionAnimator : MonoBehaviour
             profile = Resources.Load<ArcadeUiPageTransitionProfile>(resourcesProfilePath);
         if (transitionBackgroundTree == null)
             transitionBackgroundTree = Resources.Load<VisualTreeAsset>(transitionBackgroundTreeResourcePath);
+        if (persistentCharacterTree == null)
+            persistentCharacterTree = Resources.Load<VisualTreeAsset>(string.IsNullOrWhiteSpace(persistentCharacterTreeResourcePath) ? DefaultPersistentCharacterResourcePath : persistentCharacterTreeResourcePath);
     }
 
     private void OnEnable()
@@ -161,12 +179,14 @@ public class UiToolkitPageTransitionAnimator : MonoBehaviour
         if (autoBindDocumentRoot && document == null)
             document = GetComponent<PanelRenderer>() ?? FindAnyObjectByType<PanelRenderer>();
         RegisterPanelRendererCallback();
+        EnsurePersistentCharacterRenderer();
     }
 
     private void OnDisable()
     {
         UnregisterPanelRendererCallback();
         UnregisterTransitionBackgroundCallback();
+        UnregisterPersistentCharacterCallback();
         ClearRuntimeTransitions();
     }
 
@@ -174,6 +194,7 @@ public class UiToolkitPageTransitionAnimator : MonoBehaviour
     {
         UnregisterPanelRendererCallback();
         UnregisterTransitionBackgroundCallback();
+        UnregisterPersistentCharacterCallback();
     }
 
     private void Update()
@@ -219,11 +240,167 @@ public class UiToolkitPageTransitionAnimator : MonoBehaviour
 
         UpdateInlineBackdrops();
         UpdatePersistentBackground();
+        UpdatePersistentCharacter();
     }
 
     public void Bind(VisualElement documentRoot)
     {
         root = documentRoot;
+        EnsurePersistentCharacterRenderer();
+    }
+
+    public void PlayCharacterCycle() => PlayPersistentCharacterEvent(currentCharacterPage?.cycleFrames);
+    public void PlayCharacterSubmit() => PlayPersistentCharacterEvent(currentCharacterPage?.submitFrames);
+    public void PlayCharacterBack() => PlayPersistentCharacterEvent(currentCharacterPage?.backFrames);
+    public void PlayCharacterInvalid() => PlayPersistentCharacterEvent(currentCharacterPage?.invalidFrames);
+    public void PlayCharacterDetail() => PlayPersistentCharacterEvent(currentCharacterPage?.detailFrames);
+
+    public float GetCharacterSubmitDuration() => GetPersistentCharacterEventDuration(currentCharacterPage?.submitFrames);
+    public float GetCharacterBackDuration() => GetPersistentCharacterEventDuration(currentCharacterPage?.backFrames);
+
+    public string PersistentCharacterStatus
+    {
+        get
+        {
+            if (persistentCharacterRenderer == null) return "Renderer missing";
+            if (persistentCharacterTree == null) return "PersistentCharacterScreen UXML missing";
+            if (persistentCharacterRoot == null) return "Waiting for PanelRenderer root";
+            if (persistentCharacterElement == null) return "UXML element persistent-page-character missing";
+            if (currentCharacterPage == null) return "No configuration for " + (string.IsNullOrEmpty(currentCharacterPageName) ? "the current page" : currentCharacterPageName);
+            if (!currentCharacterPage.visible) return "Visible is disabled";
+            if (currentCharacterPage.stillSprite == null && !HasFrames(currentCharacterPage.idleFrames)) return "Assign a Still Sprite or Idle Frames";
+            return "Ready: " + currentCharacterPage.page;
+        }
+    }
+
+    public void RefreshPersistentCharacter()
+    {
+        EnsurePersistentCharacterRenderer();
+        if (!string.IsNullOrEmpty(currentCharacterPageName))
+            currentCharacterPage = profile?.FindPageCharacter(currentCharacterPageName);
+        ApplyPersistentCharacterPageSettings();
+        StartPersistentCharacterIdle();
+        SetEmbeddedCharacterFallbackVisible(currentCharacterPage == null || persistentCharacterElement == null);
+    }
+
+    private void PlayPersistentCharacterEvent(Sprite[] frames)
+    {
+        if (!HasFrames(frames) || currentCharacterPage == null)
+            return;
+        StartPersistentCharacterAnimation(frames, currentCharacterPage.eventFramesPerSecond, true);
+    }
+
+    private float GetPersistentCharacterEventDuration(Sprite[] frames)
+    {
+        return HasFrames(frames) && currentCharacterPage != null
+            ? frames.Length / Mathf.Max(1f, currentCharacterPage.eventFramesPerSecond)
+            : 0f;
+    }
+
+    private float PlayPersistentCharacterExit(string fromPage, ArcadeUiPageTransitionProfile.PageTransitionRoute route)
+    {
+        ArcadeUiPageTransitionProfile.PageCharacterAnimation pageCharacter = profile?.FindPageCharacter(fromPage) ?? currentCharacterPage;
+        Sprite[] frames = CombineFrames(pageCharacter?.pageExitFrames, route != null && route.useCharacterTransition
+            ? CombineFrames(route.characterExitFrames, route.characterTransitionFrames)
+            : null);
+        float fps = route != null && route.useCharacterTransition && (HasFrames(route.characterExitFrames) || HasFrames(route.characterTransitionFrames))
+            ? route.characterFramesPerSecond
+            : pageCharacter != null ? pageCharacter.eventFramesPerSecond : 12f;
+        StartPersistentCharacterAnimation(frames, fps, false);
+        return HasFrames(frames) ? frames.Length / Mathf.Max(1f, fps) : 0f;
+    }
+
+    private float PlayPersistentCharacterEnter(string toPage, ArcadeUiPageTransitionProfile.PageTransitionRoute route)
+    {
+        currentCharacterPageName = toPage ?? string.Empty;
+        currentCharacterPage = profile?.FindPageCharacter(toPage);
+        ApplyPersistentCharacterPageSettings();
+        SetEmbeddedCharacterFallbackVisible(currentCharacterPage == null || persistentCharacterElement == null);
+        Sprite[] frames = CombineFrames(route != null && route.useCharacterTransition ? route.characterEnterFrames : null, currentCharacterPage?.pageEnterFrames);
+        float fps = route != null && route.useCharacterTransition && HasFrames(route.characterEnterFrames)
+            ? route.characterFramesPerSecond
+            : currentCharacterPage != null ? currentCharacterPage.eventFramesPerSecond : 12f;
+        StartPersistentCharacterAnimation(frames, fps, true);
+        if (!HasFrames(frames))
+            StartPersistentCharacterIdle();
+        return HasFrames(frames) ? frames.Length / Mathf.Max(1f, fps) : 0f;
+    }
+
+    private float ResolvePersistentCharacterEnterDuration(string toPage, ArcadeUiPageTransitionProfile.PageTransitionRoute route)
+    {
+        ArcadeUiPageTransitionProfile.PageCharacterAnimation pageCharacter = profile?.FindPageCharacter(toPage);
+        int count = (route != null && route.useCharacterTransition && HasFrames(route.characterEnterFrames) ? route.characterEnterFrames.Length : 0) +
+                    (HasFrames(pageCharacter?.pageEnterFrames) ? pageCharacter.pageEnterFrames.Length : 0);
+        float fps = route != null && route.useCharacterTransition && HasFrames(route.characterEnterFrames)
+            ? route.characterFramesPerSecond
+            : pageCharacter != null ? pageCharacter.eventFramesPerSecond : 12f;
+        return count > 0 ? count / Mathf.Max(1f, fps) : 0f;
+    }
+
+    private void StartPersistentCharacterAnimation(Sprite[] frames, float framesPerSecond, bool returnToIdle)
+    {
+        if (!HasFrames(frames) || persistentCharacterElement == null)
+            return;
+        persistentCharacterFrames = frames;
+        persistentCharacterFramesPerSecond = Mathf.Max(1f, framesPerSecond);
+        persistentCharacterAnimationStartedAt = Time.unscaledTime;
+        persistentCharacterLastFrame = int.MinValue;
+        persistentCharacterReturnToIdle = returnToIdle;
+        ApplyPersistentCharacterFrame(0);
+    }
+
+    private void StartPersistentCharacterIdle()
+    {
+        if (currentCharacterPage == null || persistentCharacterElement == null)
+            return;
+        persistentCharacterFrames = HasFrames(currentCharacterPage.idleFrames) ? currentCharacterPage.idleFrames : null;
+        persistentCharacterFramesPerSecond = Mathf.Max(1f, currentCharacterPage.idleFramesPerSecond);
+        persistentCharacterAnimationStartedAt = Time.unscaledTime;
+        persistentCharacterLastFrame = int.MinValue;
+        persistentCharacterReturnToIdle = false;
+        if (persistentCharacterFrames == null)
+            persistentCharacterElement.style.backgroundImage = currentCharacterPage.stillSprite != null ? new StyleBackground(currentCharacterPage.stillSprite) : StyleKeyword.None;
+        else
+            ApplyPersistentCharacterFrame(0);
+    }
+
+    private void UpdatePersistentCharacter()
+    {
+        if (currentCharacterPage == null && !string.IsNullOrEmpty(currentCharacterPageName))
+            currentCharacterPage = profile?.FindPageCharacter(currentCharacterPageName);
+        ApplyPersistentCharacterPageSettings();
+        if (persistentCharacterElement == null || currentCharacterPage == null || !HasFrames(persistentCharacterFrames))
+        {
+            if (persistentCharacterElement != null && currentCharacterPage != null && currentCharacterPage.stillSprite != null)
+                persistentCharacterElement.style.backgroundImage = new StyleBackground(currentCharacterPage.stillSprite);
+            return;
+        }
+        float elapsed = Mathf.Max(0f, Time.unscaledTime - persistentCharacterAnimationStartedAt);
+        int rawFrame = Mathf.FloorToInt(elapsed * persistentCharacterFramesPerSecond);
+        bool isIdle = ReferenceEquals(persistentCharacterFrames, currentCharacterPage.idleFrames);
+        bool loop = isIdle && currentCharacterPage.loopIdle;
+        if (!loop && rawFrame >= persistentCharacterFrames.Length)
+        {
+            if (persistentCharacterReturnToIdle)
+                StartPersistentCharacterIdle();
+            else
+                ApplyPersistentCharacterFrame(persistentCharacterFrames.Length - 1);
+            return;
+        }
+        int frame = loop ? rawFrame % persistentCharacterFrames.Length : Mathf.Clamp(rawFrame, 0, persistentCharacterFrames.Length - 1);
+        ApplyPersistentCharacterFrame(frame);
+    }
+
+    private void ApplyPersistentCharacterFrame(int frame)
+    {
+        if (persistentCharacterElement == null || !HasFrames(persistentCharacterFrames))
+            return;
+        frame = Mathf.Clamp(frame, 0, persistentCharacterFrames.Length - 1);
+        if (frame == persistentCharacterLastFrame)
+            return;
+        persistentCharacterLastFrame = frame;
+        Sprite sprite = persistentCharacterFrames[frame];
+        persistentCharacterElement.style.backgroundImage = sprite != null ? new StyleBackground(sprite) : StyleKeyword.None;
     }
 
     public float PlayPageExit(VisualElement pageRoot, string fromPage, string toPage)
@@ -233,7 +410,7 @@ public class UiToolkitPageTransitionAnimator : MonoBehaviour
 
         ShowInlineBackdrop(actualPageRoot, route, false, 0f);
         float pageDuration = BeginTransition(actualPageRoot, route, false);
-        float characterDuration = BeginCharacterTransition(actualPageRoot, route, false);
+        float characterDuration = PlayPersistentCharacterExit(fromPage, route);
         float coverDuration = Mathf.Max(pageDuration, characterDuration);
         BeginBackdrop(route, coverDuration, false, toPage);
         ShowInlineBackdrop(actualPageRoot, route, false, coverDuration);
@@ -241,8 +418,9 @@ public class UiToolkitPageTransitionAnimator : MonoBehaviour
         float wait = 0f;
         if (route != null && route.waitForExit)
             wait = Mathf.Max(wait, pageDuration);
-        if (route != null && route.useCharacterTransition && route.waitForCharacterExit)
-            wait = Mathf.Max(wait, characterDuration);
+        // The persistent character's exit sequence must finish before its destination
+        // enter sequence replaces it. Otherwise only the first exit frame is visible.
+        wait = Mathf.Max(wait, characterDuration);
         return wait;
     }
 
@@ -250,111 +428,21 @@ public class UiToolkitPageTransitionAnimator : MonoBehaviour
     {
         ArcadeUiPageTransitionProfile.PageTransitionRoute route = GetRoute(fromPage, toPage);
         VisualElement actualPageRoot = ResolvePageRoot(pageRoot, toPage);
-
-        // IMPORTANT: for enter transitions the new PanelRenderer tree may exist,
-        // but USS/layout transforms on children such as connector lines are not
-        // always resolved yet. Estimate the duration now, but start the actual
-        // transition a couple of frames later so CaptureBaseTransforms() stores
-        // the real rotations/positions.
-        float pageDuration = GetPotentialPageTransitionDuration(actualPageRoot, route, true);
-        float characterDuration = ResolveCharacterDuration(route, true);
-        float enterDelaySeconds = enterTransitionCaptureDelayFrames > 0 ? Mathf.Max(0.02f, enterTransitionCaptureDelayFrames * Time.unscaledDeltaTime) : 0f;
-        float coverDuration = Mathf.Max(pageDuration, characterDuration) + enterDelaySeconds;
-
-        bool delayEnterTransition = enterTransitionCaptureDelayFrames > 0 && isActiveAndEnabled;
-        List<VisualElement> hiddenEnterElements = null;
-        if (delayEnterTransition)
-        {
-            // Hide only the page content that will be animated, not the whole screen root.
-            // This keeps the inline opaque cover visible while UI Toolkit resolves layout.
-            hiddenEnterElements = HideEnterContentUntilTransitionStarts(actualPageRoot, route);
-        }
-
         ShowInlineBackdrop(actualPageRoot, route, true, 0f);
+        // Start at t=0 in the same callback that receives the new UXML root. Delaying
+        // this by frames allowed the final layout to render once before the entrance.
+        float pageDuration = BeginTransition(actualPageRoot, route, true);
+        float characterDuration = PlayPersistentCharacterEnter(toPage, route);
+        float coverDuration = Mathf.Max(pageDuration, characterDuration);
         BeginBackdrop(route, coverDuration, true, toPage);
         ShowInlineBackdrop(actualPageRoot, route, true, coverDuration);
 
-        if (delayEnterTransition)
-        {
-            StartCoroutine(BeginEnterTransitionAfterLayout(actualPageRoot, route, toPage, hiddenEnterElements));
-        }
-        else
-        {
-            pageDuration = BeginTransition(actualPageRoot, route, true);
-            characterDuration = BeginCharacterTransition(actualPageRoot, route, true);
-            enterDelaySeconds = 0f;
-        }
-
         float wait = 0f;
         if (route != null && route.waitForEnter)
-            wait = Mathf.Max(wait, pageDuration + enterDelaySeconds);
+            wait = Mathf.Max(wait, pageDuration);
         if (route != null && route.useCharacterTransition && route.waitForCharacterEnter)
-            wait = Mathf.Max(wait, characterDuration + enterDelaySeconds);
+            wait = Mathf.Max(wait, characterDuration);
         return wait;
-    }
-
-    private IEnumerator BeginEnterTransitionAfterLayout(
-        VisualElement initialPageRoot,
-        ArcadeUiPageTransitionProfile.PageTransitionRoute route,
-        string toPage,
-        List<VisualElement> initiallyHiddenElements)
-    {
-        int framesToWait = Mathf.Max(0, enterTransitionCaptureDelayFrames);
-        for (int i = 0; i < framesToWait; i++)
-            yield return null;
-
-        // Re-resolve from the currently bound document root, because PanelRenderer
-        // may have reloaded the tree after PlayPageEnter() was called.
-        VisualElement pageRoot = ResolvePageRoot(root ?? initialPageRoot, toPage);
-        if (pageRoot == null)
-            pageRoot = ResolvePageRoot(initialPageRoot, toPage);
-
-        if (pageRoot == null || pageRoot.panel == null)
-        {
-            RevealElements(initiallyHiddenElements);
-            yield break;
-        }
-
-        pageRoot.MarkDirtyRepaint();
-
-        // Start the enter transition while the animated content is still hidden.
-        // BeginTransition applies t=0 immediately; then we reveal the content in
-        // that same frame, so the user sees the first transition frame, not the
-        // final layout followed by a jump.
-        float pageDuration = BeginTransition(pageRoot, route, true);
-        BeginCharacterTransition(pageRoot, route, true);
-
-        if (pageDuration <= 0f)
-            RevealElements(initiallyHiddenElements);
-        else
-            RevealElements(initiallyHiddenElements);
-    }
-
-    private List<VisualElement> HideEnterContentUntilTransitionStarts(VisualElement pageRoot, ArcadeUiPageTransitionProfile.PageTransitionRoute route)
-    {
-        List<VisualElement> elements = FindAnimatedPageElements(pageRoot, route);
-        for (int i = 0; i < elements.Count; i++)
-        {
-            VisualElement element = elements[i];
-            if (element == null)
-                continue;
-            element.style.visibility = Visibility.Hidden;
-        }
-        return elements;
-    }
-
-    private static void RevealElements(List<VisualElement> elements)
-    {
-        if (elements == null)
-            return;
-
-        for (int i = 0; i < elements.Count; i++)
-        {
-            VisualElement element = elements[i];
-            if (element == null)
-                continue;
-            element.style.visibility = Visibility.Visible;
-        }
     }
 
     private float GetPotentialPageTransitionDuration(VisualElement pageRoot, ArcadeUiPageTransitionProfile.PageTransitionRoute route, bool entering)
@@ -869,6 +957,118 @@ public class UiToolkitPageTransitionAnimator : MonoBehaviour
         RegisterTransitionBackgroundCallback();
     }
 
+    private void EnsurePersistentCharacterRenderer()
+    {
+        if (persistentCharacterRenderer == null)
+        {
+            string hostName = gameObject.name + " Persistent Character Renderer";
+            Transform parent = transform.parent;
+            Transform existing = parent != null ? parent.Find(hostName) : null;
+            GameObject host = existing != null ? existing.gameObject : GameObject.Find(hostName);
+            if (host == null)
+                host = new GameObject(hostName);
+            // Keep an independent screen-space panel. Child PanelRenderers can be
+            // interpreted as nested UI and fail to create a separate overlay root.
+            host.transform.SetParent(parent, false);
+            persistentCharacterRenderer = host.GetComponent<PanelRenderer>() ?? host.AddComponent<PanelRenderer>();
+        }
+
+        if (persistentCharacterRenderer == null)
+            return;
+        if (document != null)
+        {
+            persistentCharacterRenderer.panelSettings = document.panelSettings;
+            persistentCharacterRenderer.sortingOrder = document.sortingOrder + persistentCharacterSortingOffset;
+        }
+        if (persistentCharacterTree == null)
+            persistentCharacterTree = Resources.Load<VisualTreeAsset>(string.IsNullOrWhiteSpace(persistentCharacterTreeResourcePath) ? DefaultPersistentCharacterResourcePath : persistentCharacterTreeResourcePath);
+        RegisterPersistentCharacterCallback();
+        if (persistentCharacterTree != null && persistentCharacterRenderer.visualTreeAsset != persistentCharacterTree)
+            persistentCharacterRenderer.visualTreeAsset = persistentCharacterTree;
+        if (persistentCharacterRoot == null)
+        {
+            // PanelRenderer does not consistently invoke the reload callback when a
+            // source asset is assigned while already enabled in Play Mode.
+            persistentCharacterRenderer.enabled = false;
+            persistentCharacterRenderer.enabled = true;
+        }
+        else
+        {
+            persistentCharacterRenderer.enabled = true;
+        }
+    }
+
+    private void RegisterPersistentCharacterCallback()
+    {
+        if (persistentCharacterReloadCallbackRegistered || persistentCharacterRenderer == null)
+            return;
+        persistentCharacterRenderer.RegisterUIReloadCallback(HandlePersistentCharacterReload);
+        persistentCharacterReloadCallbackRegistered = true;
+    }
+
+    private void UnregisterPersistentCharacterCallback()
+    {
+        if (persistentCharacterReloadCallbackRegistered && persistentCharacterRenderer != null)
+            persistentCharacterRenderer.UnregisterUIReloadCallback(HandlePersistentCharacterReload);
+        persistentCharacterReloadCallbackRegistered = false;
+    }
+
+    private void HandlePersistentCharacterReload(PanelRenderer renderer, VisualElement rendererRoot)
+    {
+        if (renderer != persistentCharacterRenderer || rendererRoot == null)
+            return;
+        persistentCharacterRoot = rendererRoot;
+        PrepareTransparentOverlayRoot(rendererRoot);
+        persistentCharacterElement = rendererRoot.Q<VisualElement>("persistent-page-character");
+        ApplyPersistentCharacterPageSettings();
+        StartPersistentCharacterIdle();
+        SetEmbeddedCharacterFallbackVisible(currentCharacterPage == null);
+    }
+
+    private void ApplyPersistentCharacterPageSettings()
+    {
+        if (persistentCharacterElement == null)
+            return;
+        bool visible = currentCharacterPage != null && currentCharacterPage.visible;
+        persistentCharacterElement.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        if (!visible)
+            return;
+        persistentCharacterElement.style.position = Position.Absolute;
+        persistentCharacterElement.style.left = Length.Percent(currentCharacterPage.left);
+        persistentCharacterElement.style.top = Length.Percent(currentCharacterPage.top);
+        persistentCharacterElement.style.width = Length.Percent(currentCharacterPage.width);
+        persistentCharacterElement.style.height = Length.Percent(currentCharacterPage.height);
+        persistentCharacterElement.style.unityBackgroundScaleMode = currentCharacterPage.scaleMode;
+    }
+
+    private static void PrepareTransparentOverlayRoot(VisualElement element)
+    {
+        if (element == null)
+            return;
+        element.pickingMode = PickingMode.Ignore;
+        element.style.position = Position.Absolute;
+        element.style.left = 0f;
+        element.style.right = 0f;
+        element.style.top = 0f;
+        element.style.bottom = 0f;
+        element.style.width = Length.Percent(100f);
+        element.style.height = Length.Percent(100f);
+        element.style.backgroundColor = Color.clear;
+    }
+
+    private void SetEmbeddedCharacterFallbackVisible(bool visible)
+    {
+        if (root == null)
+            return;
+        root.Query<VisualElement>(className: "page-menu-character-slot").ForEach(x => x.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None);
+        VisualElement clearCharacter = root.Q<VisualElement>("clear-character-sprite");
+        VisualElement gameOverCharacter = root.Q<VisualElement>("gameover-character-sprite");
+        VisualElement legacyResultCharacter = root.Q<VisualElement>("result-character");
+        if (clearCharacter != null) clearCharacter.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        if (gameOverCharacter != null) gameOverCharacter.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        if (legacyResultCharacter != null) legacyResultCharacter.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+    }
+
     private void RegisterTransitionBackgroundCallback()
     {
         if (transitionBackgroundReloadCallbackRegistered || transitionBackgroundRenderer == null)
@@ -1104,6 +1304,8 @@ public class UiToolkitPageTransitionAnimator : MonoBehaviour
         VisualElement character = pageRoot.Q<VisualElement>(className: "page-menu-character-slot") ??
                                   pageRoot.Q<VisualElement>(className: "menu-character-slot") ??
                                   pageRoot.Q<VisualElement>(className: "character-stage") ??
+                                  pageRoot.Q<VisualElement>("clear-character-sprite") ??
+                                  pageRoot.Q<VisualElement>("gameover-character-sprite") ??
                                   pageRoot.Q<VisualElement>("result-character") ??
                                   pageRoot.Q<VisualElement>("leaderboard-character-slot");
         return character;

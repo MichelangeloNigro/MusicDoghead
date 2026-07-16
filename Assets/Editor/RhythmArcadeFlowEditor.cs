@@ -6,9 +6,37 @@ using UnityEngine.UIElements;
 [CustomEditor(typeof(RhythmArcadeFlow))]
 public class RhythmArcadeFlowEditor : Editor
 {
+    private bool showScreenAssets;
+    private bool showHighScore;
+    private bool showAdvanced;
+
     public override void OnInspectorGUI()
     {
-        DrawDefaultInspector();
+        serializedObject.Update();
+
+        EditorGUILayout.HelpBox("RhythmArcadeFlow coordinates screen navigation and gameplay results. Edit screen layout/text in UXML, character animation in Rhythm Arcade > UI Designer, and page transitions in Rhythm Arcade > Page Transitions.", MessageType.Info);
+
+        DrawSection("Required Gameplay References", "gameController", "scoreSystem", "evolutionSystem", "characterRenderer", "chartLibrary");
+        DrawSection("Startup and Player Input", "showTitleScreenOnAwake", "showSongSelectionOnAwake", "clearScreenSeconds", "inputDebounceSeconds", "nameSlotCount", "allowBackButtonInNameEntry");
+        DrawSection("Result Screen Text", "clearDialogue", "gameOverDialogue", "clearPrompt", "gameOverPrompt");
+        DrawSection("UI Services", "document", "panelSettings", "uiAnimator", "pageTransitionAnimator", "gameplayUiToHideWhileArcadeScreenVisible");
+
+        showScreenAssets = EditorGUILayout.Foldout(showScreenAssets, "Screen UXML Overrides", true);
+        if (showScreenAssets)
+        {
+            EditorGUILayout.HelpBox("Normally leave Load From Resources enabled and edit Assets/Resources/UI/Screens. Assign fields below only to override individual screens.", MessageType.None);
+            DrawSection(null, "loadScreenAssetsFromResources", "titleScreenTree", "mainMenuScreenTree", "singleTrackSelectionScreenTree", "playlistSelectionScreenTree", "optionsScreenTree", "aboutScreenTree", "howToPlayScreenTree", "pauseScreenTree", "clearScreenTree", "gameOverScreenTree", "nameEntryScreenTree", "leaderboardScreenTree");
+        }
+
+        showHighScore = EditorGUILayout.Foldout(showHighScore, "Optional #1 High-score Celebration", true);
+        if (showHighScore)
+            DrawSection(null, "highScoreCelebrationMode", "highScoreVideoPlayer", "highScoreVideo", "highScoreCelebrationDuration", "allowSkippingHighScoreCelebration", "onHighScoreCelebrationStarted", "onHighScoreCelebrationFinished");
+
+        showAdvanced = EditorGUILayout.Foldout(showAdvanced, "Advanced Panel Loading", true);
+        if (showAdvanced)
+            DrawSection(null, "sortingOrder", "screenResourceFolder", "themeResourcePath", "nameCharacters");
+
+        serializedObject.ApplyModifiedProperties();
 
         EditorGUILayout.Space(8f);
         EditorGUILayout.LabelField("Runtime Debug", EditorStyles.boldLabel);
@@ -20,6 +48,22 @@ public class RhythmArcadeFlowEditor : Editor
             if (GUILayout.Button("Trigger Clear Now")) flow.DebugEndSongNow();
             if (GUILayout.Button("Perfect Clear Remaining")) flow.DebugPerfectClearRemaining();
             if (GUILayout.Button("Trigger Game Over")) flow.DebugTriggerGameOver();
+        }
+    }
+
+    private void DrawSection(string heading, params string[] propertyNames)
+    {
+        if (!string.IsNullOrEmpty(heading))
+        {
+            EditorGUILayout.Space(5f);
+            EditorGUILayout.LabelField(heading, EditorStyles.boldLabel);
+        }
+
+        foreach (string propertyName in propertyNames)
+        {
+            SerializedProperty property = serializedObject.FindProperty(propertyName);
+            if (property != null)
+                EditorGUILayout.PropertyField(property, includeChildren: true);
         }
     }
 

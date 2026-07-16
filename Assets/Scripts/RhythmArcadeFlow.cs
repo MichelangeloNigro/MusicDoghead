@@ -946,7 +946,10 @@ public class RhythmArcadeFlow : MonoBehaviour
         volumeSlider = root == null ? null : root.Q<Slider>("pause-volume");
         if (volumeSlider != null)
             volumeSlider.RegisterValueChangedCallback(e => SetMasterVolume(e.newValue));
-        characterImage = root == null ? null : root.Q<VisualElement>("result-character");
+        characterImage = root == null ? null :
+            root.Q<VisualElement>("clear-character-sprite") ??
+            root.Q<VisualElement>("gameover-character-sprite") ??
+            root.Q<VisualElement>("result-character");
         nameSlots = root == null ? null : root.Q<VisualElement>("name-slots");
         leaderboardRows = root == null ? null : root.Q<VisualElement>("leaderboard-rows");
         howToObstacleList = root == null ? null : root.Q<VisualElement>("howto-obstacle-list");
@@ -1071,6 +1074,7 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (!string.IsNullOrEmpty(screenName))
         {
             uiAnimator?.NotifyPageChanged(fromScreenName, screenName, pendingPageEnterPlaySound);
+            uiAnimator?.TriggerAllPageEnter(fromScreenName, screenName);
             pageTransitionAnimator?.PlayPageEnter(root, fromScreenName, screenName);
         }
 
@@ -1113,7 +1117,12 @@ public class RhythmArcadeFlow : MonoBehaviour
 
         float elementWait = 0f;
         if (uiAnimator != null)
+        {
             elementWait = submit ? uiAnimator.GetSubmitDuration(elementName) : uiAnimator.GetBackDuration(elementName);
+            float characterWait = pageTransitionAnimator == null ? 0f :
+                submit ? pageTransitionAnimator.GetCharacterSubmitDuration() : pageTransitionAnimator.GetCharacterBackDuration();
+            elementWait = Mathf.Max(elementWait, characterWait);
+        }
         if (elementWait > 0f)
             yield return new WaitForSecondsRealtime(elementWait);
 
@@ -1136,7 +1145,11 @@ public class RhythmArcadeFlow : MonoBehaviour
             return 0f;
 
         string toScreenName = GetScreenName(targetState);
-        return pageTransitionAnimator != null ? pageTransitionAnimator.PlayPageExit(root, fromScreenName, toScreenName) : 0f;
+        uiAnimator?.TriggerAllPageExit(fromScreenName, toScreenName);
+        float elementExitWait = uiAnimator?.GetAllPageExitDuration(fromScreenName, toScreenName) ?? 0f;
+
+        float routeWait = pageTransitionAnimator != null ? pageTransitionAnimator.PlayPageExit(root, fromScreenName, toScreenName) : 0f;
+        return Mathf.Max(elementExitWait, routeWait);
     }
 
     private static void SetVisible(VisualElement element, bool visible) { if (element != null) element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None; }
@@ -1160,11 +1173,11 @@ public class RhythmArcadeFlow : MonoBehaviour
         }
     }
 
-    private void Cycle(string elementName) { Debounce(); uiAnimator?.TriggerCycle(elementName); }
-    private void Submit(string elementName) { uiAnimator?.TriggerSubmit(elementName); }
-    private void Back(string elementName) { uiAnimator?.TriggerBack(elementName); }
-    private void Invalid(string elementName) { uiAnimator?.TriggerInvalid(elementName); }
-    private void Detail(string elementName) { uiAnimator?.TriggerDetail(elementName); }
+    private void Cycle(string elementName) { Debounce(); uiAnimator?.TriggerCycle(elementName); pageTransitionAnimator?.PlayCharacterCycle(); }
+    private void Submit(string elementName) { uiAnimator?.TriggerSubmit(elementName); pageTransitionAnimator?.PlayCharacterSubmit(); }
+    private void Back(string elementName) { uiAnimator?.TriggerBack(elementName); pageTransitionAnimator?.PlayCharacterBack(); }
+    private void Invalid(string elementName) { uiAnimator?.TriggerInvalid(elementName); pageTransitionAnimator?.PlayCharacterInvalid(); }
+    private void Detail(string elementName) { uiAnimator?.TriggerDetail(elementName); pageTransitionAnimator?.PlayCharacterDetail(); }
     private void Debounce() { inputEnabledAt = Time.unscaledTime + 0.12f; }
 
     private void ShowPauseMenu()

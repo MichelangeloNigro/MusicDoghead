@@ -1,0 +1,5 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="persistent-character-screen" picking-mode="Ignore" style="position: absolute; left: 0; right: 0; top: 0; bottom: 0;">
+        <ui:VisualElement name="persistent-page-character" picking-mode="Ignore" style="position: absolute; background-repeat: no-repeat;" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -44,7 +44,7 @@ public class ArcadeUiAnimationProfile : ScriptableObject
     [Serializable]
     public class ElementAnimation
     {
-        [Tooltip("UXML element name. For page characters, use page-specific names such as main-menu-character-sprite, single-menu-character-sprite, playlist-menu-character-sprite, options-menu-character-sprite, about-menu-character-sprite, or howto-menu-character-sprite.")]
+        [Tooltip("Name of an ordinary element in a page UXML, such as a button, label, icon, or panel. Persistent character animation belongs to the Page Transitions profile.")]
         public string elementName;
 
         [Header("Default Motion")]

@@ -232,6 +232,7 @@ public class UiToolkitSpriteAnimator : MonoBehaviour
         PlayClip(menuCycleClip);
         onMenuCycle?.Invoke();
         TriggerElementEvent(elementName, "entry-change", GetFrames(elementName, UiEventKind.Cycle, null, null, out float fps), pulseSeconds, fps);
+        TriggerConfiguredPageEvent(UiEventKind.Cycle, "entry-change", elementName, null, null);
     }
 
     public void TriggerSubmit(string elementName)
@@ -239,6 +240,7 @@ public class UiToolkitSpriteAnimator : MonoBehaviour
         PlayClip(menuSubmitClip);
         onMenuSubmit?.Invoke();
         TriggerElementEvent(elementName, "submit-pulse", GetFrames(elementName, UiEventKind.Submit, null, null, out float fps), pulseSeconds, fps);
+        TriggerConfiguredPageEvent(UiEventKind.Submit, "submit-pulse", elementName, null, null);
     }
 
     public void TriggerBack(string elementName)
@@ -246,6 +248,7 @@ public class UiToolkitSpriteAnimator : MonoBehaviour
         PlayClip(menuBackClip);
         onMenuBack?.Invoke();
         TriggerElementEvent(elementName, "back-pulse", GetFrames(elementName, UiEventKind.Back, null, null, out float fps), pulseSeconds, fps);
+        TriggerConfiguredPageEvent(UiEventKind.Back, "back-pulse", elementName, null, null);
     }
 
     public void TriggerInvalid(string elementName)
@@ -253,12 +256,55 @@ public class UiToolkitSpriteAnimator : MonoBehaviour
         PlayClip(menuInvalidClip);
         onMenuInvalid?.Invoke();
         TriggerElementEvent(elementName, "invalid-pulse", GetFrames(elementName, UiEventKind.Invalid, null, null, out float fps), pulseSeconds, fps);
+        TriggerConfiguredPageEvent(UiEventKind.Invalid, "invalid-pulse", elementName, null, null);
     }
 
     public void TriggerDetail(string elementName)
     {
         onMenuDetail?.Invoke();
         TriggerElementEvent(elementName, "detail-refresh", GetFrames(elementName, UiEventKind.Detail, null, null, out float fps), pulseSeconds, fps);
+        TriggerConfiguredPageEvent(UiEventKind.Detail, "detail-refresh", elementName, null, null);
+    }
+
+    public void TriggerAllPageEnter(string fromScreenName, string toScreenName)
+    {
+        TriggerConfiguredPageEvent(UiEventKind.PageEnter, "page-enter", null, fromScreenName, toScreenName);
+    }
+
+    public void TriggerAllPageExit(string fromScreenName, string toScreenName)
+    {
+        TriggerConfiguredPageEvent(UiEventKind.PageExit, "page-exit", null, fromScreenName, toScreenName);
+    }
+
+    public float GetAllPageExitDuration(string fromScreenName, string toScreenName)
+    {
+        float longest = 0f;
+        for (int i = 0; i < profileEntries.Count; i++)
+        {
+            RuntimeEntry entry = profileEntries[i];
+            if (entry?.config == null || entry.element == null || entry.element.panel == null)
+                continue;
+            Sprite[] frames = GetFrames(entry.config.elementName, UiEventKind.PageExit, fromScreenName, toScreenName, out float fps);
+            if (HasFrames(frames))
+                longest = Mathf.Max(longest, frames.Length / Mathf.Max(1f, fps));
+        }
+        return longest;
+    }
+
+    private void TriggerConfiguredPageEvent(UiEventKind kind, string className, string skipElementName, string fromScreenName, string toScreenName)
+    {
+        // A page event is broadcast to every configured element currently present in
+        // the loaded UXML. Elements without frames for that event are left untouched.
+        for (int i = 0; i < profileEntries.Count; i++)
+        {
+            RuntimeEntry entry = profileEntries[i];
+            string name = entry?.config?.elementName;
+            if (string.IsNullOrEmpty(name) || string.Equals(name, skipElementName, StringComparison.Ordinal) || entry.element == null || entry.element.panel == null)
+                continue;
+            Sprite[] frames = GetFrames(name, kind, fromScreenName, toScreenName, out float fps);
+            if (HasFrames(frames))
+                TriggerElementEvent(name, className, frames, kind == UiEventKind.PageEnter || kind == UiEventKind.PageExit ? pagePulseSeconds : pulseSeconds, fps);
+        }
     }
 
     public void TriggerPage(string elementName, string screenName, bool playSound)
@@ -326,8 +372,24 @@ public class UiToolkitSpriteAnimator : MonoBehaviour
         TriggerElementEvent(sharedMenuCharacterElementName, "shared-character-page-enter", GetFrames(sharedMenuCharacterElementName, UiEventKind.PageEnter, fromScreenName, toScreenName, out float fps), pagePulseSeconds, fps);
     }
 
-    public float GetSubmitDuration(string elementName) { return Mathf.Max(minimumSubmitWaitSeconds, GetEventDuration(elementName, UiEventKind.Submit, null, null, pulseSeconds)); }
-    public float GetBackDuration(string elementName) { return Mathf.Max(minimumSubmitWaitSeconds, GetEventDuration(elementName, UiEventKind.Back, null, null, pulseSeconds)); }
+    public float GetSubmitDuration(string elementName) { return Mathf.Max(minimumSubmitWaitSeconds, GetEventDuration(elementName, UiEventKind.Submit, null, null, pulseSeconds), GetLongestConfiguredEventDuration(UiEventKind.Submit)); }
+    public float GetBackDuration(string elementName) { return Mathf.Max(minimumSubmitWaitSeconds, GetEventDuration(elementName, UiEventKind.Back, null, null, pulseSeconds), GetLongestConfiguredEventDuration(UiEventKind.Back)); }
+    public float GetCycleDuration(string elementName) { return GetEventDuration(elementName, UiEventKind.Cycle, null, null, pulseSeconds); }
+
+    private float GetLongestConfiguredEventDuration(UiEventKind kind)
+    {
+        float longest = 0f;
+        for (int i = 0; i < profileEntries.Count; i++)
+        {
+            RuntimeEntry entry = profileEntries[i];
+            if (entry?.config == null || entry.element == null || entry.element.panel == null)
+                continue;
+            Sprite[] frames = GetFrames(entry.config.elementName, kind, null, null, out float fps);
+            if (HasFrames(frames))
+                longest = Mathf.Max(longest, frames.Length / Mathf.Max(1f, fps));
+        }
+        return longest;
+    }
     public float GetPageExitDuration(string elementName) { return Mathf.Max(minimumPageExitWaitSeconds, GetEventDuration(elementName, UiEventKind.PageExit, null, null, pagePulseSeconds)); }
     public float GetPageExitDuration(string elementName, string fromScreenName, string toScreenName) { return Mathf.Max(minimumPageExitWaitSeconds, GetEventDuration(elementName, UiEventKind.PageExit, fromScreenName, toScreenName, pagePulseSeconds)); }
     public float GetPageEnterDuration(string elementName) { return GetEventDuration(elementName, UiEventKind.PageEnter, null, null, pagePulseSeconds); }
@@ -360,7 +422,13 @@ public class UiToolkitSpriteAnimator : MonoBehaviour
         ArcadeUiAnimationProfile.ElementAnimation c = entry.config;
         framesPerSecond = Mathf.Max(1f, c.eventFramesPerSecond);
 
-        Sprite[] routeFrames = GetRouteFrames(c, kind, fromScreenName, toScreenName, out float routeFps);
+        // Ordinary UXML elements are page-local. Their enter/exit behavior must not
+        // depend on a route hidden elsewhere in the profile. Route-specific visuals
+        // belong to UiToolkitPageTransitionAnimator.
+        float routeFps = framesPerSecond;
+        Sprite[] routeFrames = kind == UiEventKind.SharedTransition
+            ? GetRouteFrames(c, kind, fromScreenName, toScreenName, out routeFps)
+            : null;
         if (HasFrames(routeFrames))
         {
             framesPerSecond = routeFps;
