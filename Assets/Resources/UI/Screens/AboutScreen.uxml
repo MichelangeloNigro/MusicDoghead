@@ -1,16 +1,19 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss?fileID=7433441132597879392&amp;guid=bcb55322034b4b0aa42cce97ab1e7179&amp;type=3#RhythmArcadeStyles"/>
+    <Style src="project://database/Assets/Resources/UI/Screens/AboutScreen.uss?fileID=7433441132597879392&amp;guid=6ff5422fd8bf493cb7a0b589d14da401&amp;type=3#AboutScreen"/>
     <ui:VisualElement name="about-screen" class="screen vribon-screen page-root wheel-screen about-screen">
-            <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
-            <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
-            <ui:Label text="ABOUT" class="wheel-screen-title" />
+        <ui:VisualElement name="page-transition-content" class="page-transition-content" style="flex-grow: 1;">
+            <ui:VisualElement picking-mode="Ignore" name="VisualElement" class="screen-edge edge-top"/>
+            <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
+            <ui:Label text="ABOUT" class="wheel-screen-title"/>
             <ui:VisualElement name="about-text-panel" class="about-text-balloon sketch-panel idle-target sprite-backed png-target skin-target">
-                <ui:VisualElement name="about-text-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
-                <ui:Label name="about-text" text="DOGBEAT" class="about-text" />
+                <ui:VisualElement name="about-text-bg" picking-mode="Ignore" class="ui-bg panel-bg"/>
+                <ui:Label name="about-text" text="DOGBEAT" class="about-text"/>
             </ui:VisualElement>
-            <ui:VisualElement name="about-character-slot" class="menu-character-slot character-stage about-character-slot idle-target sprite-backed png-target" picking-mode="Ignore">
-                <ui:VisualElement name="about-character-sprite" class="menu-character-image menu-character-sprite" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:Label name="about-prompt" text="A / B: BACK" class="wheel-prompt" />
+            <ui:Label name="about-prompt" text="A / B: BACK" class="wheel-prompt"/>
         </ui:VisualElement>
+        <ui:VisualElement name="about-menu-character-slot" picking-mode="Ignore" class="menu-character-slot character-stage page-menu-character-slot about-character-slot sprite-backed png-target">
+            <ui:VisualElement name="about-menu-character-sprite" picking-mode="Ignore" class="menu-character-image menu-character-sprite page-menu-character-sprite"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
 </ui:UXML>

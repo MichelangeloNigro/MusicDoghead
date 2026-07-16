@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
+    <Style src="project://database/Assets/Resources/UI/Screens/ClearScreen.uss" />
+    <ui:VisualElement name="clear-screen" class="screen vribon-screen page-root result-screen clear-screen">
+        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+        <ui:Label name="result-title" text="CLEAR!" class="mega-title" />
+        <ui:VisualElement name="result-character" class="character character-left idle-target sprite-backed png-target" />
+        <ui:VisualElement name="result-score-panel" class="score-block sketch-panel idle-target sprite-backed png-target skin-target">
+            <ui:VisualElement name="result-score-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
+            <ui:Label name="base-score" text="BASE POINTS 0" class="score-line" />
+            <ui:Label name="bonus-score" text="+ FORM BONUS 0" class="score-line bonus" />
+            <ui:VisualElement class="score-rule" />
+            <ui:Label name="final-score" text="TOTAL 0" class="score-total" />
+        </ui:VisualElement>
+        <ui:Label name="result-dialogue" text="That's a clear!" class="dialogue-box sketch-panel sprite-backed png-target" />
+        <ui:Label name="result-prompt" text="A: CONTINUE" class="prompt result-prompt" />
+    </ui:VisualElement>
+</ui:UXML>

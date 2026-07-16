@@ -1,5 +1,6 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
+    <Style src="project://database/Assets/Resources/UI/Screens/PauseScreen.uss" />
     <ui:VisualElement name="pause-screen" class="screen vribon-screen page-root pause-screen">
             <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
             <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />

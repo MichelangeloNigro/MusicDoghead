@@ -474,6 +474,7 @@ GameObject:
   m_Component:
   - component: {fileID: 188745732}
   - component: {fileID: 188745733}
+  - component: {fileID: 188745734}
   m_Layer: 0
   m_Name: char
   m_TagString: Untagged
@@ -490,7 +491,7 @@ Transform:
   m_GameObject: {fileID: 188745731}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0.142, y: -0.1457, z: 0}
+  m_LocalPosition: {x: -0.28, y: -0.046, z: 0}
   m_LocalScale: {x: 0.11689758, y: 0.053622097, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -545,9 +546,9 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: 5851821093391781834, guid: 38af6b104725101418a28f1614f65c2e, type: 3}
+  m_Sprite: {fileID: -3259381817145097022, guid: 9d35440640f82c0498cacb49f68e058c, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_FlipX: 1
+  m_FlipX: 0
   m_FlipY: 0
   m_DrawMode: 0
   m_Size: {x: 1, y: 1}
@@ -556,6 +557,28 @@ SpriteRenderer:
   m_WasSpriteAssigned: 1
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
+--- !u!95 &188745734
+Animator:
+  serializedVersion: 7
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 188745731}
+  m_Enabled: 1
+  m_Avatar: {fileID: 0}
+  m_Controller: {fileID: 9100000, guid: 5d9efe2561491134c8179450251ea9ca, type: 2}
+  m_CullingMode: 0
+  m_UpdateMode: 0
+  m_ApplyRootMotion: 0
+  m_LinearVelocityBlending: 0
+  m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
+  m_WarningMessage: 
+  m_HasTransformHierarchy: 1
+  m_AllowConstantClipSamplingOptimization: 1
+  m_KeepAnimatorStateOnDisable: 0
+  m_WriteDefaultValuesOnDisable: 0
 --- !u!1 &194595184
 GameObject:
   m_ObjectHideFlags: 0
@@ -850,8 +873,8 @@ MonoBehaviour:
   characterRenderer: {fileID: 188745733}
   lifeDotSprite: {fileID: -712631045867808456, guid: b670ab75dde984907b8570040daa08c5, type: 3}
   lifeRingParent: {fileID: 2036311166}
-  lifeRingRadius: {x: 1.5, y: 1.25}
-  lifeDotScale: 0.12
+  lifeRingRadius: {x: 2.5, y: 1.5}
+  lifeDotScale: 0.1
   lifeDotSortingOrder: 32760
   clearsToEvolve: 20
   queenMistakesToDevolve: 1
@@ -876,6 +899,8 @@ GameObject:
   - component: {fileID: 479790473}
   - component: {fileID: 479790472}
   - component: {fileID: 479790474}
+  - component: {fileID: 479790475}
+  - component: {fileID: 479790476}
   m_Layer: 0
   m_Name: FlowManager
   m_TagString: Untagged
@@ -1012,24 +1037,26 @@ MonoBehaviour:
   evolutionSystem: {fileID: 444689350}
   characterRenderer: {fileID: 188745733}
   chartLibrary: {fileID: 11400000, guid: 8f45925092ddfb74b809d750e1840b4f, type: 2}
-  document: {fileID: 0}
-  panelSettings: {fileID: 0}
-  visualTree: {fileID: 0}
-  styleSheet: {fileID: 0}
-  loadUiFromResources: 1
-  resourcePath: UI/RhythmArcadeUI
-  styleResourcePath: UI/RhythmArcadeStyles
-  themeResourcePath: UI/RhythmArcadeTheme
+  document: {fileID: 479790475}
+  panelSettings: {fileID: 11400000, guid: 6033fbe055cdf7a47980066a90eb81c4, type: 2}
   sortingOrder: 5000
-  showSongSelectionOnAwake: 1
+  loadScreenAssetsFromResources: 1
+  screenResourceFolder: UI/Screens
+  themeResourcePath: UI/RhythmArcadeTheme
+  titleScreenTree: {fileID: 9197481963319205126, guid: 79511f52857c4ef2a9311ab9c50ae974, type: 3}
+  mainMenuScreenTree: {fileID: 9197481963319205126, guid: ea9b6efbf5f244e3bd9adf83fcc55148, type: 3}
+  singleTrackSelectionScreenTree: {fileID: 9197481963319205126, guid: c68fa48b2c5b4b988ee5c1462b4a6b74, type: 3}
+  playlistSelectionScreenTree: {fileID: 9197481963319205126, guid: 78c03ef05e5c42d6a915eb6b232b8333, type: 3}
+  optionsScreenTree: {fileID: 9197481963319205126, guid: 48b8c4fe2b9f4a61a5fe3d8c8fe5711b, type: 3}
+  aboutScreenTree: {fileID: 9197481963319205126, guid: e9adff88f02c4866a6fe519e4e78189b, type: 3}
+  howToPlayScreenTree: {fileID: 9197481963319205126, guid: 87b46a55b4c1402aa82fe72fe63b5fb0, type: 3}
+  pauseScreenTree: {fileID: 9197481963319205126, guid: 1a5a39b3fb3340849ad718de8d4bc0d4, type: 3}
+  clearScreenTree: {fileID: 9197481963319205126, guid: 1cd1b73fcac5495b89135e79852efd92, type: 3}
+  gameOverScreenTree: {fileID: 9197481963319205126, guid: 4eebf406d8484ae58c4014befc39b101, type: 3}
+  nameEntryScreenTree: {fileID: 9197481963319205126, guid: aa45c00da90f4f1297da33c9c9a63103, type: 3}
+  leaderboardScreenTree: {fileID: 9197481963319205126, guid: ce188ed1a30845678b3f446b8c087165, type: 3}
+  showSongSelectionOnAwake: 0
   showTitleScreenOnAwake: 1
-  titleCredits: 'DOGBEAT
-
-    A GAME BY MICHELANGELO'
-  aboutText: 'DOGBEAT
-
-
-'
   clearScreenSeconds: 10
   inputDebounceSeconds: 0.2
   nameCharacters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.- '
@@ -1051,6 +1078,7 @@ MonoBehaviour:
   clearPrompt: 'A: CONTINUE'
   gameOverPrompt: 'A: MUSIC SELECT'
   uiAnimator: {fileID: 479790474}
+  pageTransitionAnimator: {fileID: 479790476}
   gameplayUiToHideWhileArcadeScreenVisible: []
 --- !u!114 &479790474
 MonoBehaviour:
@@ -1064,104 +1092,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 965fe30ae91732c4fa70539b0f381099, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UiToolkitSpriteAnimator
-  document: {fileID: 0}
+  document: {fileID: 479790475}
   autoBindDocumentRoot: 1
-  targets:
-  - elementName: main-menu-character-sprite
-    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
-    idleFrames: []
-    entryFrames: []
-    submitFrames: []
-    backFrames: []
-    invalidFrames: []
-    pageFrames: []
-    detailFrames: []
-    framesPerSecond: 0
-    eventFramesPerSecond: 0
-    play: 0
-    loop: 0
-    scaleMode: 0
-    hideSketchFallbackWhenSpriteAssigned: 0
-    hideTextWhenSpriteAssigned: 0
-    applyFallbackClassesToParent: 1
-  - elementName: selection-character-sprite
-    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
-    idleFrames: []
-    entryFrames: []
-    submitFrames: []
-    backFrames: []
-    invalidFrames: []
-    pageFrames: []
-    detailFrames: []
-    framesPerSecond: 0
-    eventFramesPerSecond: 0
-    play: 0
-    loop: 0
-    scaleMode: 0
-    hideSketchFallbackWhenSpriteAssigned: 0
-    hideTextWhenSpriteAssigned: 0
-    applyFallbackClassesToParent: 1
-  - elementName: options-character-sprite
-    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
-    idleFrames: []
-    entryFrames: []
-    submitFrames: []
-    backFrames: []
-    invalidFrames: []
-    pageFrames: []
-    detailFrames: []
-    framesPerSecond: 0
-    eventFramesPerSecond: 0
-    play: 0
-    loop: 0
-    scaleMode: 0
-    hideSketchFallbackWhenSpriteAssigned: 0
-    hideTextWhenSpriteAssigned: 0
-    applyFallbackClassesToParent: 1
-  - elementName: about-character-sprite
-    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
-    idleFrames: []
-    entryFrames: []
-    submitFrames: []
-    backFrames: []
-    invalidFrames: []
-    pageFrames: []
-    detailFrames: []
-    framesPerSecond: 0
-    eventFramesPerSecond: 0
-    play: 0
-    loop: 0
-    scaleMode: 0
-    hideSketchFallbackWhenSpriteAssigned: 0
-    hideTextWhenSpriteAssigned: 0
-    applyFallbackClassesToParent: 1
-  - elementName: howto-character-sprite
-    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
-    idleFrames: []
-    entryFrames: []
-    submitFrames: []
-    backFrames: []
-    invalidFrames: []
-    pageFrames: []
-    detailFrames: []
-    framesPerSecond: 0
-    eventFramesPerSecond: 0
-    play: 0
-    loop: 0
-    scaleMode: 0
-    hideSketchFallbackWhenSpriteAssigned: 0
-    hideTextWhenSpriteAssigned: 0
-    applyFallbackClassesToParent: 1
-  playSpriteFrameAnimations: 1
-  playSfxAndEvents: 1
-  uiAudioSource: {fileID: 0}
-  createAudioSourceIfMissing: 1
+  profile: {fileID: 11400000, guid: 2bf06c8e65d7466f8a8fbac6e0c1a4f2, type: 2}
+  resourcesProfilePath: UI/RhythmArcadeUiAnimationProfile
+  sharedMenuCharacterElementName: shared-menu-character-sprite
+  triggerSharedCharacterOnPageTransitions: 0
+  uiAudioSource: {fileID: 479790472}
+  createAudioSourceIfMissing: 0
   menuCycleClip: {fileID: 0}
   menuSubmitClip: {fileID: 0}
   menuBackClip: {fileID: 0}
   menuPageClip: {fileID: 0}
   menuInvalidClip: {fileID: 0}
   uiSfxVolume: 1
+  animateMotionClasses: 1
+  defaultAmplitude: 4
+  defaultScaleAmount: 0.02
+  defaultRotationDegrees: 2
+  defaultSpeed: 1.2
+  usePulseClasses: 1
+  pulseSeconds: 0.18
+  pagePulseSeconds: 0.24
+  minimumSubmitWaitSeconds: 0.08
+  minimumPageExitWaitSeconds: 0.1
   onMenuCycle:
     m_PersistentCalls:
       m_Calls: []
@@ -1186,59 +1140,91 @@ MonoBehaviour:
   onScreenChanged:
     m_PersistentCalls:
       m_Calls: []
-  onElementCycled:
-    m_PersistentCalls:
-      m_Calls: []
-  onElementSubmitted:
-    m_PersistentCalls:
-      m_Calls: []
-  onElementBack:
-    m_PersistentCalls:
-      m_Calls: []
-  onElementInvalid:
-    m_PersistentCalls:
-      m_Calls: []
-  onElementDetailed:
-    m_PersistentCalls:
-      m_Calls: []
-  playDefaultMotion: 1
-  idleMovePixels: 3
-  idleScaleAmount: 0.018
-  idleAnimationSpeed: 1.25
-  primaryIdleElementNames:
-  - main-wheel-active
-  - selection-wheel-active
-  - options-wheel-active
-  - main-menu-detail-panel
-  - main-menu-description
-  - selection-context-card
-  - selection-difficulty-cycler
-  - selection-detail-panel
-  - options-volume-dial
-  - title-prompt
-  - name-slots
-  - leaderboard-rows
-  - pause-list
-  - result-character
-  - main-menu-character-slot
-  - selection-character-slot
-  - options-character-slot
-  - about-character-slot
-  - howto-character-slot
-  secondaryIdleElementNames:
-  - main-wheel-previous
-  - main-wheel-next
-  - selection-wheel-previous
-  - selection-wheel-next
-  - selection-wheel-back
-  - options-wheel-previous
-  - options-wheel-next
-  - options-wheel-back
-  playDefaultClassPulses: 1
-  entryPulseSeconds: 0.18
-  pagePulseSeconds: 0.24
-  playBuiltInLinkedPulses: 1
-  extraPulseLinks: []
+--- !u!1931382934 &479790475
+PanelRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479790470}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 5000
+  m_MaskInteraction: 0
+  serializedVersion: 1
+  m_PanelSettings: {fileID: 11400000, guid: 6033fbe055cdf7a47980066a90eb81c4, type: 2}
+  sourceAsset: {fileID: 9197481963319205126, guid: 79511f52857c4ef2a9311ab9c50ae974, type: 3}
+  m_ParentUI: {fileID: 0}
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_Position: 0
+--- !u!114 &479790476
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479790470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 08185c22a0604ee3bc9c94568ef7e5d8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UiToolkitPageTransitionAnimator
+  document: {fileID: 479790475}
+  autoBindDocumentRoot: 1
+  profile: {fileID: 11400000, guid: 683dd3565ab44abfaef961c43fe6a06d, type: 2}
+  resourcesProfilePath: UI/RhythmArcadePageTransitionProfile
+  transitionBackgroundRenderer: {fileID: 0}
+  transitionBackgroundTree: {fileID: 9197481963319205126, guid: 519bdb0297010a442bc1b8ff4e83d6cf, type: 3}
+  transitionBackgroundTreeResourcePath: UI/Screens/PageTransitionBackgroundScreen
+  transitionBackgroundSortingOffset: -1
+  autoCreateTransitionBackgroundRenderer: 1
+  alwaysUseTransitionBackground: 1
+  useInlineTransitionCover: 1
+  inlineTransitionCoverName: page-transition-inline-background
+  alwaysExcludeCharactersFromPageMotion: 1
+  defaultPresetSeconds: 0.22
+  resetRootWhenTransitionEnds: 1
 --- !u!1 &519420028
 GameObject:
   m_ObjectHideFlags: 0
@@ -2267,6 +2253,96 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 950360073}
   m_CullTransparentMesh: 1
+--- !u!1 &964036135
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 964036136}
+  - component: {fileID: 964036137}
+  m_Layer: 0
+  m_Name: bg
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &964036136
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 964036135}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -427.6039, y: -312.7806, z: -2.8603}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1525613332}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1931382934 &964036137
+PanelRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 964036135}
+  m_Enabled: 1
+  m_CastShadows: 0
+  m_ReceiveShadows: 0
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 0
+  m_ReflectionProbeUsage: 0
+  m_RayTracingMode: 0
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: 0}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  serializedVersion: 1
+  m_PanelSettings: {fileID: 11400000, guid: 6033fbe055cdf7a47980066a90eb81c4, type: 2}
+  sourceAsset: {fileID: 9197481963319205126, guid: 519bdb0297010a442bc1b8ff4e83d6cf, type: 3}
+  m_ParentUI: {fileID: 0}
+  m_WorldSpaceSizeMode: 1
+  m_WorldSpaceWidth: 1920
+  m_WorldSpaceHeight: 1080
+  m_PivotReferenceSize: 0
+  m_Pivot: 0
+  m_Position: 0
 --- !u!1 &1008360397
 GameObject:
   m_ObjectHideFlags: 0
@@ -2339,7 +2415,7 @@ MonoBehaviour:
   scoreDisplay: {fileID: 37847668}
   cameraDirector: {fileID: 519420033}
   evolutionSystem: {fileID: 444689350}
-  arcadeFlow: {fileID: 0}
+  arcadeFlow: {fileID: 479790473}
 --- !u!1 &1130838848
 GameObject:
   m_ObjectHideFlags: 0
@@ -2365,7 +2441,7 @@ Transform:
   m_GameObject: {fileID: 1130838848}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.49083063, y: 0.19141982, z: 0}
+  m_LocalPosition: {x: 1.23, y: 0.19141982, z: 0}
   m_LocalScale: {x: 0.8989572, y: 0.51875293, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2862,6 +2938,7 @@ Transform:
   - {fileID: 1430183088}
   - {fileID: 625848574}
   - {fileID: 1008360398}
+  - {fileID: 964036136}
   - {fileID: 479790471}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -2946,7 +3023,7 @@ SpriteRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_Sprite: {fileID: -6270953770400647376, guid: 86a72cca525fdb3419c58ac24a7de722, type: 3}
+  m_Sprite: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
   m_FlipY: 0
@@ -2954,7 +3031,7 @@ SpriteRenderer:
   m_Size: {x: 1.25, y: 1.25}
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
-  m_WasSpriteAssigned: 1
+  m_WasSpriteAssigned: 0
   m_SpriteSortPoint: 0
   m_BlendShapeWeights: []
 --- !u!1 &1742201615

@@ -1,0 +1,6 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
+    <ui:VisualElement name="page-transition-background-screen" class="page-transition-background-screen">
+        <ui:VisualElement name="page-transition-background" class="page-transition-background" picking-mode="Ignore" />
+    </ui:VisualElement>
+</ui:UXML>

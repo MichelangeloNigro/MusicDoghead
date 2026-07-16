@@ -1,0 +1,98 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8e67f90ddc94d4f9d6f46f66548a5f7, type: 3}
+  m_Name: RhythmArcadePageTransitionProfile
+  m_EditorClassIdentifier: 
+  defaultRoute:
+    fromPage: ANY
+    toPage: ANY
+    exitPreset: 0
+    enterPreset: 0
+    exitSeconds: 0
+    enterSeconds: 0
+    waitForExit: 1
+    waitForEnter: 0
+    useTransitionBackground: 1
+    transitionBackgroundElementName: page-transition-background
+    transitionBackgroundColor: {r: 0, g: 0, b: 0, a: 1}
+    transitionBackgroundSprite: {fileID: 0}
+    transitionBackgroundScaleMode: 0
+    keepTransitionBackgroundBetweenExitAndEnter: 1
+    transitionBackgroundHoldAfterEnter: 0.02
+    transitionBackgroundMaxWaitForEnter: 5
+    excludeCharacterFromPageMotion: 1
+    pageContentElementName: page-transition-content
+    customExitClass: 
+    customEnterClass: 
+    exitFrames: []
+    enterFrames: []
+    framesPerSecond: 12
+    overlayElementName: page-transition-overlay
+    frameScaleMode: 2
+    useCharacterTransition: 0
+    exitCharacterElementName: AUTO
+    enterCharacterElementName: AUTO
+    characterOverlayElementName: page-transition-character-layer
+    characterExitFrames: []
+    characterTransitionFrames: []
+    characterEnterFrames: []
+    characterFramesPerSecond: 12
+    characterScaleMode: 2
+    waitForCharacterExit: 1
+    waitForCharacterEnter: 0
+    exitClip: {fileID: 0}
+    enterClip: {fileID: 0}
+    characterExitClip: {fileID: 0}
+    characterTransitionClip: {fileID: 0}
+    characterEnterClip: {fileID: 0}
+  routes:
+  - fromPage: main-menu-screen
+    toPage: single-selection-screen
+    exitPreset: 1
+    enterPreset: 2
+    exitSeconds: 0
+    enterSeconds: 0
+    waitForExit: 1
+    waitForEnter: 0
+    useTransitionBackground: 1
+    transitionBackgroundElementName: page-transition-background
+    transitionBackgroundColor: {r: 0, g: 0, b: 0, a: 1}
+    transitionBackgroundSprite: {fileID: 0}
+    transitionBackgroundScaleMode: 0
+    keepTransitionBackgroundBetweenExitAndEnter: 1
+    transitionBackgroundHoldAfterEnter: 0.02
+    transitionBackgroundMaxWaitForEnter: 5
+    excludeCharacterFromPageMotion: 1
+    pageContentElementName: page-transition-content
+    customExitClass: 
+    customEnterClass: 
+    exitFrames: []
+    enterFrames: []
+    framesPerSecond: 12
+    overlayElementName: page-transition-overlay
+    frameScaleMode: 2
+    useCharacterTransition: 0
+    exitCharacterElementName: AUTO
+    enterCharacterElementName: AUTO
+    characterOverlayElementName: page-transition-character-layer
+    characterExitFrames: []
+    characterTransitionFrames: []
+    characterEnterFrames: []
+    characterFramesPerSecond: 12
+    characterScaleMode: 2
+    waitForCharacterExit: 1
+    waitForCharacterEnter: 0
+    exitClip: {fileID: 0}
+    enterClip: {fileID: 0}
+    characterExitClip: {fileID: 0}
+    characterTransitionClip: {fileID: 0}
+    characterEnterClip: {fileID: 0}

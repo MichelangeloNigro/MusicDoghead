@@ -1,43 +1,46 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss?fileID=7433441132597879392&amp;guid=bcb55322034b4b0aa42cce97ab1e7179&amp;type=3#RhythmArcadeStyles"/>
+    <Style src="project://database/Assets/Resources/UI/Screens/OptionsScreen.uss?fileID=7433441132597879392&amp;guid=63aacda76b974076af5a5132c04da401&amp;type=3#OptionsScreen"/>
     <ui:VisualElement name="options-screen" class="screen vribon-screen page-root wheel-screen options-screen">
-            <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
-            <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
-            <ui:Label text="OPTIONS" class="wheel-screen-title" />
-            <ui:VisualElement name="options-connector-prev" class="sketch-connector connector-prev sprite-backed png-target connector-target" picking-mode="Ignore" />
-            <ui:VisualElement name="options-connector-next" class="sketch-connector connector-next sprite-backed png-target connector-target" picking-mode="Ignore" />
-            <ui:VisualElement name="options-connector-detail" class="sketch-connector connector-detail sprite-backed png-target connector-target" picking-mode="Ignore" />
+        <ui:VisualElement name="page-transition-content" class="page-transition-content" style="flex-grow: 1;">
+            <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
+            <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
+            <ui:Label text="OPTIONS" class="wheel-screen-title"/>
+            <ui:VisualElement name="options-connector-prev" picking-mode="Ignore" class="sketch-connector connector-prev sprite-backed png-target connector-target"/>
+            <ui:VisualElement name="options-connector-next" picking-mode="Ignore" class="sketch-connector connector-next sprite-backed png-target connector-target"/>
+            <ui:VisualElement name="options-connector-detail" picking-mode="Ignore" class="sketch-connector connector-detail sprite-backed png-target connector-target"/>
             <ui:VisualElement name="options-wheel-cluster" class="wheel-cluster sketch-wheel">
                 <ui:VisualElement name="options-wheel-back" class="wheel-back sketch-balloon idle-target sprite-backed png-target ui-button skin-target">
-                    <ui:VisualElement name="options-wheel-back-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
-                    <ui:Label name="options-wheel-back-text" text="BACK" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                    <ui:VisualElement name="options-wheel-back-bg" picking-mode="Ignore" class="ui-bg button-bg wheel-bg"/>
+                    <ui:Label name="options-wheel-back-text" text="BACK" picking-mode="Ignore" class="ui-text wheel-button-text"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="options-wheel-previous" class="wheel-balloon wheel-balloon-previous menu-entry idle-target sprite-backed png-target ui-button skin-target">
-                    <ui:VisualElement name="options-wheel-previous-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
-                    <ui:Label name="options-wheel-previous-text" text="VOLUME" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                    <ui:VisualElement name="options-wheel-previous-bg" picking-mode="Ignore" class="ui-bg button-bg wheel-bg"/>
+                    <ui:Label name="options-wheel-previous-text" text="VOLUME" picking-mode="Ignore" class="ui-text wheel-button-text"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="options-wheel-active" class="wheel-balloon wheel-balloon-active menu-entry active-entry idle-target sprite-backed png-target ui-button skin-target">
-                    <ui:VisualElement name="options-wheel-active-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
-                    <ui:Label name="options-wheel-active-text" text="RESTORE LEADERBOARDS" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                    <ui:VisualElement name="options-wheel-active-bg" picking-mode="Ignore" class="ui-bg button-bg wheel-bg"/>
+                    <ui:Label name="options-wheel-active-text" text="RESTORE LEADERBOARDS" picking-mode="Ignore" class="ui-text wheel-button-text"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="options-wheel-next" class="wheel-balloon wheel-balloon-next menu-entry idle-target sprite-backed png-target ui-button skin-target">
-                    <ui:VisualElement name="options-wheel-next-bg" class="ui-bg button-bg wheel-bg" picking-mode="Ignore" />
-                    <ui:Label name="options-wheel-next-text" text="VOLUME" class="ui-text wheel-button-text" picking-mode="Ignore" />
+                    <ui:VisualElement name="options-wheel-next-bg" picking-mode="Ignore" class="ui-bg button-bg wheel-bg"/>
+                    <ui:Label name="options-wheel-next-text" text="VOLUME" picking-mode="Ignore" class="ui-text wheel-button-text"/>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="options-detail-panel" class="wheel-detail-balloon sketch-panel idle-target sprite-backed png-target skin-target">
-                <ui:VisualElement name="options-detail-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
-                <ui:Label text="LEFT / RIGHT changes volume when VOLUME is selected." class="detail-copy" />
+                <ui:VisualElement name="options-detail-bg" picking-mode="Ignore" class="ui-bg panel-bg"/>
+                <ui:Label text="LEFT / RIGHT changes volume when VOLUME is selected." class="detail-copy"/>
             </ui:VisualElement>
             <ui:VisualElement name="options-volume-dial" class="circular-slider idle-target sprite-backed png-target skin-target">
-                <ui:VisualElement name="options-volume-bg" class="ui-bg button-bg dial-bg" picking-mode="Ignore" />
-                <ui:VisualElement name="options-volume-fill" class="circular-slider-fill" />
-                <ui:Label name="options-volume-percent" text="100%" class="circular-slider-percent" />
+                <ui:VisualElement name="options-volume-bg" picking-mode="Ignore" class="ui-bg button-bg dial-bg"/>
+                <ui:VisualElement name="options-volume-fill" class="circular-slider-fill"/>
+                <ui:Label name="options-volume-percent" text="100%" class="circular-slider-percent"/>
             </ui:VisualElement>
-            <ui:Label name="options-status" text="" class="options-status" />
-            <ui:VisualElement name="options-character-slot" class="menu-character-slot character-stage options-character-slot idle-target sprite-backed png-target" picking-mode="Ignore">
-                <ui:VisualElement name="options-character-sprite" class="menu-character-image menu-character-sprite" picking-mode="Ignore" />
-            </ui:VisualElement>
-            <ui:Label name="options-prompt" text="UP / DOWN: CHOOSE    LEFT / RIGHT: VOLUME    A: APPLY    B: BACK" class="wheel-prompt" />
+            <ui:Label name="options-status" text="" class="options-status"/>
+            <ui:Label name="options-prompt" text="UP / DOWN: CHOOSE    LEFT / RIGHT: VOLUME    A: APPLY    B: BACK" class="wheel-prompt"/>
         </ui:VisualElement>
+        <ui:VisualElement name="options-menu-character-slot" picking-mode="Ignore" class="menu-character-slot character-stage page-menu-character-slot options-character-slot sprite-backed png-target">
+            <ui:VisualElement name="options-menu-character-sprite" picking-mode="Ignore" class="menu-character-image menu-character-sprite page-menu-character-sprite"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
 </ui:UXML>

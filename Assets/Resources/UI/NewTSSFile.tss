@@ -1,0 +1,16 @@
+
+@import url("RhythmArcadeStyles.uss");
+@import url("Screens/AboutScreen.uss");
+@import url("Screens/HowToPlayScreen.uss");
+@import url("Screens/MainMenuScreen.uss");
+@import url("Screens/LeaderboardScreen.uss");
+@import url("Screens/NameEntryScreen.uss");
+@import url("Screens/OptionsScreen.uss");
+@import url("Screens/PauseScreen.uss");
+@import url("Screens/PlaylistSelectionScreen.uss");
+@import url("Screens/ResultScreen.uss");
+@import url("Screens/TitleScreen.uss");
+@import url("Screens/SingleTrackSelectionScreen.uss");
+
+
+VisualElement {}

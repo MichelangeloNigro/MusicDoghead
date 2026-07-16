@@ -17,7 +17,6 @@ public class RhythmArcadeFlow : MonoBehaviour
     [Serializable] private class ScoreEntry { public string name; public int score; }
     [Serializable] private class ScoreTable { public List<ScoreEntry> entries = new List<ScoreEntry>(); }
     private class PlaylistTrackScore { public string songName; public int score; }
-    [Serializable] public class StringEvent : UnityEvent<string> { }
     public enum HighScoreCelebrationMode { None, Video, InEngineEvent }
 
     private const string DefaultNameCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-";
@@ -29,14 +28,29 @@ public class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private SpriteRenderer characterRenderer;
     [SerializeField] private RhythmChartLibrary chartLibrary;
 
-    [Header("UI Toolkit Assets")]
+    [Header("UI Toolkit Panel Renderer")]
+    [Tooltip("Runtime UI host. Uses Unity 6 PanelRenderer. Each independent screen UXML is assigned as the PanelRenderer Source Asset.")]
     [SerializeField] private PanelRenderer document;
     [SerializeField] private PanelSettings panelSettings;
-    [SerializeField] private VisualTreeAsset visualTree;
-    [SerializeField] private bool loadUiFromResources = true;
-    [SerializeField] private string resourcePath = "UI/RhythmArcadeUI";
-    [SerializeField] private string themeResourcePath = "UI/RhythmArcadeTheme";
     [SerializeField] private int sortingOrder = 5000;
+
+    [Header("Independent Screen UXML Assets")]
+    [Tooltip("When enabled, missing screen assets are loaded from Resources/UI/Screens. No RhythmArcadeUI.uxml root is required.")]
+    [SerializeField] private bool loadScreenAssetsFromResources = true;
+    [SerializeField] private string screenResourceFolder = "UI/Screens";
+    [SerializeField] private string themeResourcePath = "UI/RhythmArcadeTheme";
+    [SerializeField] private VisualTreeAsset titleScreenTree;
+    [SerializeField] private VisualTreeAsset mainMenuScreenTree;
+    [SerializeField] private VisualTreeAsset singleTrackSelectionScreenTree;
+    [SerializeField] private VisualTreeAsset playlistSelectionScreenTree;
+    [SerializeField] private VisualTreeAsset optionsScreenTree;
+    [SerializeField] private VisualTreeAsset aboutScreenTree;
+    [SerializeField] private VisualTreeAsset howToPlayScreenTree;
+    [SerializeField] private VisualTreeAsset pauseScreenTree;
+    [SerializeField] private VisualTreeAsset clearScreenTree;
+    [SerializeField] private VisualTreeAsset gameOverScreenTree;
+    [SerializeField] private VisualTreeAsset nameEntryScreenTree;
+    [SerializeField] private VisualTreeAsset leaderboardScreenTree;
 
     [Header("Arcade Flow")]
     [SerializeField] private bool showSongSelectionOnAwake = false;
@@ -63,13 +77,17 @@ public class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private string gameOverPrompt = "A: MUSIC SELECT";
 
     [Header("UI Feedback + PNG Animator")]
-    [Tooltip("Owns the menu idle drift, class pulses, SFX hooks, and PNG/Harmony frame animation. Kept out of the flow script so this file stays readable.")]
+    [Tooltip("Owns menu idle drift, button pulses, SFX hooks, element PNG frame animation, and per-page character idle animations.")]
     [SerializeField] private UiToolkitSpriteAnimator uiAnimator;
+
+    [Header("Page Transition Animator")]
+    [Tooltip("Owns page enter/exit transitions only. This is separate from element animations so pages do not fade unless a page route asks for it.")]
+    [SerializeField] private UiToolkitPageTransitionAnimator pageTransitionAnimator;
 
     [Header("Optional Gameplay UI To Hide")]
     [SerializeField] private GameObject[] gameplayUiToHideWhileArcadeScreenVisible;
 
-    private VisualElement root, resultScreen, nameScreen, leaderboardScreen, singleSelectionScreen, playlistSelectionScreen, titleScreen, pauseScreen, mainMenuScreen, optionsScreen, aboutScreen, howToPlayScreen;
+    private VisualElement root, resultScreen;
     private VisualElement pauseList, characterImage, nameSlots, leaderboardRows, howToObstacleList, optionsVolumeFill;
     private Slider volumeSlider;
 
@@ -90,7 +108,15 @@ public class RhythmArcadeFlow : MonoBehaviour
     private readonly string[] pauseItems = { "CONTINUE", "BACK TO SONG SELECTION", "VOLUME", "EXIT" };
     private readonly string[] mainMenuItems = { "PLAY SINGLE", "PLAY PLAYLIST", "OPTIONS", "ABOUT", "HOW TO PLAY", "EXIT" };
     private readonly string[] optionsItems = { "VOLUME", "RESTORE LEADERBOARDS" };
+    private VisualTreeAsset currentScreenTree;
     private bool panelReloadCallbackRegistered;
+    private bool waitingForPanelReload;
+    private bool uiNavigationBusy;
+    private bool pendingPageEnter;
+    private bool pendingPageEnterPlaySound;
+    private ScreenState pendingPageEnterState;
+    private ScreenState pendingPageEnterFromState;
+    private Coroutine uiNavigationRoutine;
 
     public static bool IsGameplayPaused { get; private set; }
     public bool IsShowingArcadeScreen { get { return state != ScreenState.Hidden; } }
@@ -107,7 +133,7 @@ public class RhythmArcadeFlow : MonoBehaviour
         else ShowOnly(ScreenState.Hidden);
     }
 
-    private void OnEnable() { AutoFindReferences(); SubscribeEvents(); }
+    private void OnEnable() { AutoFindReferences(); RegisterPanelReloadCallback(); SubscribeEvents(); }
     private void OnDisable() { UnsubscribeEvents(); ResumePausedGameplay(false); SetGameplayUiHidden(false); }
     private void OnDestroy()
     {
@@ -120,6 +146,7 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (state == ScreenState.Hidden && Input.GetKey(KeyCode.LeftArrow) && Input.GetKeyDown(GetConfirmKey())) { ShowPauseMenu(); return; }
         if (state == ScreenState.Hidden) return;
         AnimateResultCharacter();
+        if (uiNavigationBusy) return;
         if (Time.unscaledTime < inputEnabledAt) return;
         if (state == ScreenState.Clear && Time.unscaledTime - stateEnteredAt >= clearScreenSeconds) { ShowNameEntry(); return; }
 
@@ -132,16 +159,16 @@ public class RhythmArcadeFlow : MonoBehaviour
 
         switch (state)
         {
-            case ScreenState.Title: if (Input.anyKeyDown) { Submit("title-prompt"); ShowMainMenu(); } break;
+            case ScreenState.Title: if (Input.anyKeyDown) NavigateWithSubmit("title-prompt", ScreenState.MainMenu, ShowMainMenu); break;
             case ScreenState.Pause: HandlePauseInput(up, down, left, right, confirm, back); break;
             case ScreenState.MainMenu: HandleMainMenu(up, down, confirm); break;
             case ScreenState.Options: HandleOptionsMenu(up, down, left, right, confirm, back); break;
-            case ScreenState.About: case ScreenState.HowToPlay: if (confirm || back) { Back(state == ScreenState.About ? "about-prompt" : "howto-prompt"); ShowMainMenu(); } break;
+            case ScreenState.About: case ScreenState.HowToPlay: if (confirm || back) NavigateWithBack(state == ScreenState.About ? "about-prompt" : "howto-prompt", ScreenState.MainMenu, ShowMainMenu); break;
             case ScreenState.HighScoreCinematic: UpdateHighScoreCelebration(confirm); break;
-            case ScreenState.Clear: if (confirm) { Submit("result-prompt"); ShowNameEntry(); } break;
-            case ScreenState.GameOver: if (confirm) { Submit("result-prompt"); ShowSingleTrackSelection(); } break;
+            case ScreenState.Clear: if (confirm) NavigateWithSubmit("result-prompt", ScreenState.NameEntry, ShowNameEntry); break;
+            case ScreenState.GameOver: if (confirm) NavigateWithSubmit("result-prompt", ScreenState.SingleSelection, ShowSingleTrackSelection); break;
             case ScreenState.NameEntry: HandleNameInput(up, down, confirm, back); break;
-            case ScreenState.Leaderboard: if (confirm) { Submit("leaderboard-prompt"); ShowSingleTrackSelection(); } break;
+            case ScreenState.Leaderboard: if (confirm) NavigateWithSubmit("leaderboard-prompt", ScreenState.SingleSelection, ShowSingleTrackSelection); break;
             case ScreenState.SingleSelection: case ScreenState.PlaylistSelection: HandleSongSelection(up, down, left, right, confirm, back); break;
         }
     }
@@ -186,8 +213,8 @@ public class RhythmArcadeFlow : MonoBehaviour
         }
         playlistQueue.Clear();
         playlistTrackIndex = -1;
-        ConfigureResult(false, baseScore, formBonus, finalScore);
         ShowOnly(ScreenState.Clear);
+        ConfigureResult(false, baseScore, formBonus, finalScore);
     }
 
     private void HandleGameOver()
@@ -197,8 +224,8 @@ public class RhythmArcadeFlow : MonoBehaviour
         formBonus = 0;
         resultSongName = GetCurrentSongName();
         StopGameplayForGameOver();
-        ConfigureResult(true, baseScore, formBonus, finalScore);
         ShowOnly(ScreenState.GameOver);
+        ConfigureResult(true, baseScore, formBonus, finalScore);
     }
 
     private void ConfigureResult(bool gameOver, int basePoints, int bonus, int total)
@@ -237,11 +264,11 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (nameCharacterIndices == null || nameCharacterIndices.Length != count) nameCharacterIndices = new int[count];
         selectedNameSlot = 0;
         Array.Clear(nameCharacterIndices, 0, nameCharacterIndices.Length);
+        ShowOnly(ScreenState.NameEntry);
         DrawNameSlots();
         string confirm = GetKeyDisplayName(GetConfirmKey());
         string back = GetKeyDisplayName(GetBackKey());
         SetText("name-prompt", allowBackButtonInNameEntry ? string.Format("UP / DOWN: LETTER    {0}: CONFIRM    {1}: BACK", confirm, back) : string.Format("UP / DOWN: LETTER    {0}: CONFIRM", confirm));
-        ShowOnly(ScreenState.NameEntry);
     }
 
     private void HandleNameInput(bool up, bool down, bool confirm, bool back)
@@ -263,11 +290,23 @@ public class RhythmArcadeFlow : MonoBehaviour
             return;
         }
         if (!confirm) return;
-        Submit("name-slot-" + (selectedNameSlot + 1));
-        if (++selectedNameSlot < nameCharacterIndices.Length) { DrawNameSlots(); Debounce(); return; }
-        string playerName = new string(nameCharacterIndices.Select(i => alphabet[i]).ToArray());
-        foreach (PlaylistTrackScore track in playlistTrackScores) SaveScore(track.songName, playerName, track.score);
-        if (SaveScore(resultLeaderboardName, playerName, finalScore)) StartHighScoreCelebration(); else ShowLeaderboard();
+        string slotElement = "name-slot-" + (selectedNameSlot + 1);
+        if (selectedNameSlot + 1 < nameCharacterIndices.Length)
+        {
+            Submit(slotElement);
+            selectedNameSlot++;
+            DrawNameSlots();
+            Debounce();
+            return;
+        }
+
+        NavigateWithSubmit(slotElement, ScreenState.Leaderboard, () =>
+        {
+            selectedNameSlot++;
+            string playerName = new string(nameCharacterIndices.Select(i => alphabet[i]).ToArray());
+            foreach (PlaylistTrackScore track in playlistTrackScores) SaveScore(track.songName, playerName, track.score);
+            if (SaveScore(resultLeaderboardName, playerName, finalScore)) StartHighScoreCelebration(); else ShowLeaderboard();
+        });
     }
 
     private void DrawNameSlots()
@@ -304,19 +343,30 @@ public class RhythmArcadeFlow : MonoBehaviour
 
     private void ShowLeaderboard()
     {
+        ShowOnly(ScreenState.Leaderboard);
+        DrawLeaderboardContents();
+    }
+
+    private void DrawLeaderboardContents()
+    {
         SetText("leaderboard-song", resultSongName);
         SetText("leaderboard-prompt", GetKeyDisplayName(GetConfirmKey()) + ": MUSIC SELECT");
+        if (leaderboardRows == null) return;
+
         List<ScoreEntry> scores = LoadScores(resultLeaderboardName);
         for (int i = 0; i < 5; i++)
         {
             ScoreEntry entry = i < scores.Count ? scores[i] : new ScoreEntry { name = "-----", score = 0 };
-            SetText("leaderboard-rank-" + (i + 1), (i + 1).ToString());
-            SetText("leaderboard-name-" + (i + 1), entry.name);
-            SetText("leaderboard-score-" + (i + 1), entry.score.ToString("N0"));
+            Label rank = root != null ? root.Q<Label>("leaderboard-rank-" + (i + 1)) : null;
+            Label name = root != null ? root.Q<Label>("leaderboard-name-" + (i + 1)) : null;
+            Label score = root != null ? root.Q<Label>("leaderboard-score-" + (i + 1)) : null;
+            if (rank != null) rank.text = (i + 1).ToString();
+            if (name != null) name.text = entry.name;
+            if (score != null) score.text = entry.score.ToString("N0");
             VisualElement row = root != null ? root.Q<VisualElement>("leaderboard-row-" + (i + 1)) : null;
-            if (row != null) row.EnableInClassList("new-score-row", string.Equals(entry.name, GetSubmittedName(), StringComparison.OrdinalIgnoreCase) && entry.score == finalScore);
+            if (row != null)
+                row.EnableInClassList("new-score-row", string.Equals(entry.name, GetSubmittedName(), StringComparison.OrdinalIgnoreCase) && entry.score == finalScore);
         }
-        ShowOnly(ScreenState.Leaderboard);
     }
 
     private void StartHighScoreCelebration()
@@ -351,7 +401,7 @@ public class RhythmArcadeFlow : MonoBehaviour
     public void ShowSingleTrackSelection() { ShowSelection(false); }
     public void ShowPlaylistSelection() { ShowSelection(true); }
     private void ShowTitleScreen() { ShowOnly(ScreenState.Title); }
-    public void ShowMainMenu() { selectedMainItem = Mathf.Clamp(selectedMainItem, 0, mainMenuItems.Length - 1); DrawMainMenu(); ShowOnly(ScreenState.MainMenu); }
+    public void ShowMainMenu() { selectedMainItem = Mathf.Clamp(selectedMainItem, 0, mainMenuItems.Length - 1); ShowOnly(ScreenState.MainMenu); DrawMainMenu(); }
 
     private void ShowSelection(bool playlistMode)
     {
@@ -360,24 +410,38 @@ public class RhythmArcadeFlow : MonoBehaviour
         selectedSong = Mathf.Clamp(selectedSong, 0, Mathf.Max(0, songNames.Count - 1));
         selectedPlaylist = Mathf.Clamp(selectedPlaylist, 0, Mathf.Max(0, GetPlaylists().Count - 1));
         RefreshDifficultyEntriesForCurrentSelection(GetSelectedDifficultyName());
-        DrawSongSelection();
         ShowOnly(playlistMode ? ScreenState.PlaylistSelection : ScreenState.SingleSelection);
+        DrawSongSelection();
     }
 
     private void HandleMainMenu(bool up, bool down, bool confirm)
     {
         if (up || down) { selectedMainItem = Mod(selectedMainItem + (down ? 1 : -1), mainMenuItems.Length); DrawMainMenu(); Cycle("main-wheel-active"); }
         if (!confirm) return;
-        Submit("main-wheel-active");
+
+        ScreenState targetState = ScreenState.Hidden;
         switch (selectedMainItem)
         {
-            case 0: ShowSingleTrackSelection(); break;
-            case 1: ShowPlaylistSelection(); break;
-            case 2: ShowOptionsMenu(); break;
-            case 3: ShowAbout(); break;
-            case 4: ShowHowToPlay(); break;
-            case 5: ExitGame(); break;
+            case 0: targetState = ScreenState.SingleSelection; break;
+            case 1: targetState = ScreenState.PlaylistSelection; break;
+            case 2: targetState = ScreenState.Options; break;
+            case 3: targetState = ScreenState.About; break;
+            case 4: targetState = ScreenState.HowToPlay; break;
+            case 5: targetState = ScreenState.Hidden; break;
         }
+
+        NavigateWithSubmit("main-wheel-active", targetState, () =>
+        {
+            switch (selectedMainItem)
+            {
+                case 0: ShowSingleTrackSelection(); break;
+                case 1: ShowPlaylistSelection(); break;
+                case 2: ShowOptionsMenu(); break;
+                case 3: ShowAbout(); break;
+                case 4: ShowHowToPlay(); break;
+                case 5: ExitGame(); break;
+            }
+        });
     }
 
     private void DrawMainMenu()
@@ -388,11 +452,11 @@ public class RhythmArcadeFlow : MonoBehaviour
         SetText("main-menu-prompt", "UP / DOWN: CHOOSE    " + GetKeyDisplayName(GetConfirmKey()) + ": ENTER");
     }
 
-    private void ShowOptionsMenu() { selectedOptionsItem = Mathf.Clamp(selectedOptionsItem, 0, optionsItems.Length - 1); SetText("options-status", string.Empty); DrawOptionsMenu(); ShowOnly(ScreenState.Options); }
+    private void ShowOptionsMenu() { selectedOptionsItem = Mathf.Clamp(selectedOptionsItem, 0, optionsItems.Length - 1); ShowOnly(ScreenState.Options); SetText("options-status", string.Empty); DrawOptionsMenu(); }
 
     private void HandleOptionsMenu(bool up, bool down, bool left, bool right, bool confirm, bool back)
     {
-        if (back) { Back("options-wheel-back"); ShowMainMenu(); return; }
+        if (back) { NavigateWithBack("options-wheel-back", ScreenState.MainMenu, ShowMainMenu); return; }
         if (up || down) { selectedOptionsItem = Mod(selectedOptionsItem + (down ? 1 : -1), optionsItems.Length); SetText("options-status", string.Empty); DrawOptionsMenu(); Cycle("options-wheel-active"); }
         if (selectedOptionsItem == 0 && (left || right)) { SetMasterVolume(AudioListener.volume + (right ? 0.05f : -0.05f)); DrawOptionsMenu(); Cycle("options-volume-dial"); }
         if (!confirm) return;
@@ -409,8 +473,8 @@ public class RhythmArcadeFlow : MonoBehaviour
         SetText("options-prompt", "UP / DOWN: CHOOSE    LEFT / RIGHT: VOLUME    " + GetKeyDisplayName(GetConfirmKey()) + ": APPLY    " + GetKeyDisplayName(GetBackKey()) + ": BACK");
     }
 
-    private void ShowAbout() { SetText("about-prompt", GetKeyDisplayName(GetConfirmKey()) + " / " + GetKeyDisplayName(GetBackKey()) + ": BACK"); ShowOnly(ScreenState.About); }
-    private void ShowHowToPlay() { DrawHowToPlay(); ShowOnly(ScreenState.HowToPlay); }
+    private void ShowAbout() { ShowOnly(ScreenState.About); SetText("about-prompt", GetKeyDisplayName(GetConfirmKey()) + " / " + GetKeyDisplayName(GetBackKey()) + ": BACK"); }
+    private void ShowHowToPlay() { ShowOnly(ScreenState.HowToPlay); DrawHowToPlay(); }
 
     private void DrawHowToPlay()
     {
@@ -458,7 +522,7 @@ public class RhythmArcadeFlow : MonoBehaviour
     {
         List<RhythmPlaylist> playlists = GetPlaylists();
         int itemCount = playlistTab ? playlists.Count : songNames.Count;
-        if (back) { Back(SelectionElement("wheel-back")); ShowMainMenu(); return; }
+        if (back) { NavigateWithBack(SelectionElement("wheel-back"), ScreenState.MainMenu, ShowMainMenu); return; }
         if (itemCount == 0) { if (confirm || left || right) Invalid(SelectionElement("wheel-active")); return; }
 
         if (up || down)
@@ -480,8 +544,13 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (!confirm) return;
         RefreshDifficultyEntriesForCurrentSelection(GetSelectedDifficultyName());
         if (difficultyEntries == null || difficultyEntries.Count == 0) { Invalid(SelectionElement("wheel-active")); return; }
-        Submit(SelectionElement("wheel-active"));
-        if (playlistTab) StartSelectedPlaylist(difficultyEntries[selectedDifficulty].difficulty); else StartSelectedChart(difficultyEntries[selectedDifficulty]);
+        string selectedDifficultyName = difficultyEntries[selectedDifficulty].difficulty;
+        RhythmChartLibraryEntry selectedEntry = difficultyEntries[selectedDifficulty];
+        NavigateWithSubmit(SelectionElement("wheel-active"), ScreenState.Hidden, () =>
+        {
+            if (playlistTab) StartSelectedPlaylist(selectedDifficultyName);
+            else StartSelectedChart(selectedEntry);
+        });
     }
 
     private void DrawSongSelection()
@@ -660,13 +729,13 @@ public class RhythmArcadeFlow : MonoBehaviour
 
     private IEnumerator PlayPlaylistTransition(RhythmChartLibraryEntry nextEntry)
     {
+        ShowOnly(ScreenState.TrackStarting);
         SetText("playlist-title", "PLAYLIST");
         SetText("playlist-song", GetEntrySongName(nextEntry) + " IS NOW STARTING");
         SetText("playlist-difficulty", nextEntry.difficulty.ToUpperInvariant());
         SetText("playlist-prompt", string.Empty);
         VisualElement playlistSongs = root != null ? root.Q<VisualElement>("playlist-songs") : null;
         SetStaticRows(playlistSongs, "playlist-song-row", new List<string>());
-        ShowOnly(ScreenState.TrackStarting);
         RhythmCameraDirector cameraDirector = FindAnyObjectByType<RhythmCameraDirector>();
         float duration = 1f;
         if (cameraDirector != null) { cameraDirector.ResetForNewSong(); cameraDirector.DebugPlayOrbit(); duration = cameraDirector.PlaylistTransitionDuration; }
@@ -719,89 +788,212 @@ public class RhythmArcadeFlow : MonoBehaviour
 
     private void BuildDocument()
     {
-        if (document == null) document = GetComponent<PanelRenderer>() ?? gameObject.AddComponent<PanelRenderer>();
-        if (!panelReloadCallbackRegistered)
-        {
-            document.RegisterUIReloadCallback(HandlePanelReload);
-            panelReloadCallbackRegistered = true;
-        }
-        if (panelSettings == null) panelSettings = document.panelSettings;
-        if (panelSettings == null) panelSettings = CreateRuntimePanelSettings();
+        if (document == null)
+            document = GetComponent<PanelRenderer>() ?? gameObject.AddComponent<PanelRenderer>();
+
+        RegisterPanelReloadCallback();
+
+        if (panelSettings == null)
+            panelSettings = document.panelSettings;
+        if (panelSettings == null)
+            panelSettings = Resources.Load<PanelSettings>("UI/RhythmArcadePanelSettings");
+        if (panelSettings == null)
+            panelSettings = CreateRuntimePanelSettings();
+
+        ConfigurePanelSettingsForScreenOverlay(panelSettings);
         document.panelSettings = panelSettings;
-
-        if (loadUiFromResources)
-            visualTree = Resources.Load<VisualTreeAsset>(resourcePath) ?? visualTree;
-
-        if (visualTree == null)
-        {
-            Debug.LogError("RhythmArcadeFlow has no VisualTreeAsset. Assign Assets/Resources/UI/RhythmArcadeUI.uxml or enable Resources loading.", this);
-            return;
-        }
-
-        // Re-enable after assigning the tree so an already-configured renderer also
-        // rebuilds and invokes the callback that supplies its otherwise internal root.
-        document.enabled = false;
-        document.visualTreeAsset = visualTree;
         document.sortingOrder = sortingOrder;
         document.enabled = true;
+        LoadScreenAssetsFromResources();
     }
 
-    private PanelSettings CreateRuntimePanelSettings()
+    private void RegisterPanelReloadCallback()
     {
-        PanelSettings settings = ScriptableObject.CreateInstance<PanelSettings>();
-        settings.name = "Runtime Rhythm Arcade Panel Settings";
-        settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-        settings.referenceResolution = new Vector2Int(1280, 1024);
-        if (loadUiFromResources) settings.themeStyleSheet = Resources.Load<ThemeStyleSheet>(themeResourcePath);
-        return settings;
+        if (panelReloadCallbackRegistered)
+            return;
+        if (document == null)
+            document = GetComponent<PanelRenderer>();
+        if (document == null)
+            return;
+        document.RegisterUIReloadCallback(HandlePanelReload);
+        panelReloadCallbackRegistered = true;
     }
 
     private void HandlePanelReload(PanelRenderer renderer, VisualElement rendererRoot)
     {
         if (renderer != document || rendererRoot == null)
             return;
+
+        waitingForPanelReload = false;
+        PrepareDocumentRoot(rendererRoot);
         CacheUiElements(rendererRoot);
-        RedrawCurrentScreenAfterPanelReload();
+        RedrawCurrentScreenAfterLoad();
+        PlayPendingPageEnter();
     }
 
-    private void CacheUiElements(VisualElement rendererRoot)
+    private void PrepareDocumentRoot(VisualElement documentRoot)
     {
-        root = rendererRoot.Q<VisualElement>("arcade-root") ?? rendererRoot;
-        resultScreen = root.Q<VisualElement>("result-screen");
-        nameScreen = root.Q<VisualElement>("name-screen");
-        leaderboardScreen = root.Q<VisualElement>("leaderboard-screen");
-        singleSelectionScreen = root.Q<VisualElement>("single-selection-screen");
-        playlistSelectionScreen = root.Q<VisualElement>("playlist-selection-screen");
-        titleScreen = root.Q<VisualElement>("title-screen");
-        pauseScreen = root.Q<VisualElement>("pause-screen");
-        mainMenuScreen = root.Q<VisualElement>("main-menu-screen");
-        optionsScreen = root.Q<VisualElement>("options-screen");
-        aboutScreen = root.Q<VisualElement>("about-screen");
-        howToPlayScreen = root.Q<VisualElement>("howto-screen");
-        pauseList = root.Q<VisualElement>("pause-list");
-        volumeSlider = root.Q<Slider>("pause-volume");
-        if (volumeSlider != null) volumeSlider.RegisterValueChangedCallback(e => SetMasterVolume(e.newValue));
-        characterImage = root.Q<VisualElement>("result-character");
-        nameSlots = root.Q<VisualElement>("name-slots");
-        leaderboardRows = root.Q<VisualElement>("leaderboard-rows");
-        howToObstacleList = root.Q<VisualElement>("howto-obstacle-list");
-        optionsVolumeFill = root.Q<VisualElement>("options-volume-fill");
-        if (uiAnimator != null) uiAnimator.Bind(root);
+        if (documentRoot == null)
+            return;
+
+        documentRoot.style.position = Position.Absolute;
+        documentRoot.style.left = 0f;
+        documentRoot.style.right = 0f;
+        documentRoot.style.top = 0f;
+        documentRoot.style.bottom = 0f;
+        documentRoot.style.flexGrow = 1f;
+        documentRoot.style.backgroundColor = Color.clear;
     }
 
-    private void RedrawCurrentScreenAfterPanelReload()
+    private static void ConfigurePanelSettingsForScreenOverlay(PanelSettings settings)
+    {
+        if (settings == null)
+            return;
+
+        // Unity 6.5+ exposes PanelSettings.renderMode. Reflection keeps this script safer
+        // across minor Unity 6 versions while still forcing screen overlay when available.
+        PropertyInfo renderModeProperty = typeof(PanelSettings).GetProperty("renderMode", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        if (renderModeProperty != null && renderModeProperty.CanWrite && renderModeProperty.PropertyType.IsEnum)
+        {
+            try
+            {
+                object overlay = Enum.Parse(renderModeProperty.PropertyType, "ScreenSpaceOverlay");
+                renderModeProperty.SetValue(settings, overlay);
+            }
+            catch (Exception) { }
+        }
+
+        settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+        settings.referenceResolution = new Vector2Int(1280, 1024);
+        settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+        settings.match = 0.5f;
+    }
+
+    private void LoadScreenAssetsFromResources()
+    {
+        if (!loadScreenAssetsFromResources)
+            return;
+
+        titleScreenTree ??= LoadScreenTree("TitleScreen");
+        mainMenuScreenTree ??= LoadScreenTree("MainMenuScreen");
+        singleTrackSelectionScreenTree ??= LoadScreenTree("SingleTrackSelectionScreen");
+        playlistSelectionScreenTree ??= LoadScreenTree("PlaylistSelectionScreen");
+        optionsScreenTree ??= LoadScreenTree("OptionsScreen");
+        aboutScreenTree ??= LoadScreenTree("AboutScreen");
+        howToPlayScreenTree ??= LoadScreenTree("HowToPlayScreen");
+        pauseScreenTree ??= LoadScreenTree("PauseScreen");
+        clearScreenTree ??= LoadScreenTree("ClearScreen");
+        gameOverScreenTree ??= LoadScreenTree("GameOverScreen");
+        nameEntryScreenTree ??= LoadScreenTree("NameEntryScreen");
+        leaderboardScreenTree ??= LoadScreenTree("LeaderboardScreen");
+    }
+
+    private VisualTreeAsset LoadScreenTree(string assetName)
+    {
+        string folder = string.IsNullOrWhiteSpace(screenResourceFolder) ? "UI/Screens" : screenResourceFolder.Trim('/');
+        return Resources.Load<VisualTreeAsset>(folder + "/" + assetName);
+    }
+
+    private VisualTreeAsset GetScreenTree(ScreenState screenState)
+    {
+        switch (screenState)
+        {
+            case ScreenState.Clear:
+                return clearScreenTree;
+            case ScreenState.GameOver:
+                return gameOverScreenTree;
+            case ScreenState.NameEntry:
+                return nameEntryScreenTree;
+            case ScreenState.Leaderboard:
+                return leaderboardScreenTree;
+            case ScreenState.SingleSelection:
+                return singleTrackSelectionScreenTree;
+            case ScreenState.PlaylistSelection:
+                return playlistSelectionScreenTree;
+            case ScreenState.TrackStarting:
+                return playlistTab ? playlistSelectionScreenTree : singleTrackSelectionScreenTree;
+            case ScreenState.Title:
+                return titleScreenTree;
+            case ScreenState.Pause:
+                return pauseScreenTree;
+            case ScreenState.MainMenu:
+                return mainMenuScreenTree;
+            case ScreenState.Options:
+                return optionsScreenTree;
+            case ScreenState.About:
+                return aboutScreenTree;
+            case ScreenState.HowToPlay:
+                return howToPlayScreenTree;
+            default:
+                return null;
+        }
+    }
+
+    private PanelSettings CreateRuntimePanelSettings()
+    {
+        PanelSettings settings = ScriptableObject.CreateInstance<PanelSettings>();
+        settings.name = "Runtime Rhythm Arcade Panel Settings";
+        settings.themeStyleSheet = Resources.Load<ThemeStyleSheet>(themeResourcePath);
+        ConfigurePanelSettingsForScreenOverlay(settings);
+        return settings;
+    }
+
+    private void CacheUiElements(VisualElement documentRoot)
+    {
+        root = documentRoot;
+        resultScreen = root == null ? null : (root.Q<VisualElement>("clear-screen") ?? root.Q<VisualElement>("gameover-screen") ?? root.Q<VisualElement>("result-screen"));
+        pauseList = root == null ? null : root.Q<VisualElement>("pause-list");
+        volumeSlider = root == null ? null : root.Q<Slider>("pause-volume");
+        if (volumeSlider != null)
+            volumeSlider.RegisterValueChangedCallback(e => SetMasterVolume(e.newValue));
+        characterImage = root == null ? null : root.Q<VisualElement>("result-character");
+        nameSlots = root == null ? null : root.Q<VisualElement>("name-slots");
+        leaderboardRows = root == null ? null : root.Q<VisualElement>("leaderboard-rows");
+        howToObstacleList = root == null ? null : root.Q<VisualElement>("howto-obstacle-list");
+        optionsVolumeFill = root == null ? null : root.Q<VisualElement>("options-volume-fill");
+        if (uiAnimator != null)
+            uiAnimator.Bind(root);
+        if (pageTransitionAnimator != null)
+            pageTransitionAnimator.Bind(root);
+    }
+
+    private void RedrawCurrentScreenAfterLoad()
     {
         switch (state)
         {
-            case ScreenState.MainMenu: DrawMainMenu(); break;
-            case ScreenState.Options: DrawOptionsMenu(); break;
-            case ScreenState.HowToPlay: DrawHowToPlay(); break;
+            case ScreenState.Clear:
+                ConfigureResult(false, baseScore, formBonus, finalScore);
+                break;
+            case ScreenState.GameOver:
+                ConfigureResult(true, baseScore, formBonus, finalScore);
+                break;
+            case ScreenState.MainMenu:
+                DrawMainMenu();
+                break;
+            case ScreenState.Options:
+                DrawOptionsMenu();
+                break;
+            case ScreenState.About:
+                SetText("about-prompt", GetKeyDisplayName(GetConfirmKey()) + " / " + GetKeyDisplayName(GetBackKey()) + ": BACK");
+                break;
+            case ScreenState.HowToPlay:
+                DrawHowToPlay();
+                break;
             case ScreenState.SingleSelection:
-            case ScreenState.PlaylistSelection: DrawSongSelection(); break;
-            case ScreenState.Pause: DrawPauseMenu(); break;
-            case ScreenState.NameEntry: DrawNameSlots(); break;
+            case ScreenState.PlaylistSelection:
+            case ScreenState.TrackStarting:
+                DrawSongSelection();
+                break;
+            case ScreenState.Pause:
+                DrawPauseMenu();
+                break;
+            case ScreenState.NameEntry:
+                DrawNameSlots();
+                break;
+            case ScreenState.Leaderboard:
+                DrawLeaderboardContents();
+                break;
         }
-        ShowOnly(state);
     }
 
     private void ShowOnly(ScreenState newState)
@@ -810,22 +1002,141 @@ public class RhythmArcadeFlow : MonoBehaviour
         state = newState;
         stateEnteredAt = Time.unscaledTime;
         inputEnabledAt = stateEnteredAt + inputDebounceSeconds;
+
         bool visible = newState != ScreenState.Hidden && newState != ScreenState.HighScoreCinematic;
-        if (document != null) { document.enabled = true; document.sortingOrder = sortingOrder; }
-        SetVisible(root, visible);
-        SetVisible(resultScreen, newState == ScreenState.Clear || newState == ScreenState.GameOver);
-        SetVisible(nameScreen, newState == ScreenState.NameEntry);
-        SetVisible(leaderboardScreen, newState == ScreenState.Leaderboard);
-        SetVisible(singleSelectionScreen, newState == ScreenState.SingleSelection || (newState == ScreenState.TrackStarting && !playlistTab));
-        SetVisible(playlistSelectionScreen, newState == ScreenState.PlaylistSelection || (newState == ScreenState.TrackStarting && playlistTab));
-        SetVisible(titleScreen, newState == ScreenState.Title);
-        SetVisible(pauseScreen, newState == ScreenState.Pause);
-        SetVisible(mainMenuScreen, newState == ScreenState.MainMenu);
-        SetVisible(optionsScreen, newState == ScreenState.Options);
-        SetVisible(aboutScreen, newState == ScreenState.About);
-        SetVisible(howToPlayScreen, newState == ScreenState.HowToPlay);
-        if (oldState != newState && visible) uiAnimator?.TriggerPage(GetScreenName(newState), newState.ToString(), oldState != ScreenState.Hidden);
-        SetGameplayUiHidden(newState != ScreenState.Hidden);
+        if (document == null)
+            BuildDocument();
+
+        if (!visible)
+        {
+            pendingPageEnter = false;
+            if (document != null)
+                document.enabled = false;
+            currentScreenTree = null;
+            root = null;
+            SetGameplayUiHidden(newState != ScreenState.Hidden);
+            return;
+        }
+
+        LoadScreenAssetsFromResources();
+        VisualTreeAsset nextTree = GetScreenTree(newState);
+        if (nextTree == null)
+        {
+            Debug.LogError("Missing independent screen UXML for state " + newState + ". Assign it on RhythmArcadeFlow or place it under Resources/" + screenResourceFolder + ".", this);
+            if (document != null)
+                document.enabled = false;
+            SetGameplayUiHidden(newState != ScreenState.Hidden);
+            return;
+        }
+
+        ConfigurePanelSettingsForScreenOverlay(panelSettings);
+        document.panelSettings = panelSettings;
+        document.sortingOrder = sortingOrder;
+        document.enabled = true;
+
+        if (currentScreenTree != nextTree || document.visualTreeAsset != nextTree)
+        {
+            currentScreenTree = nextTree;
+            waitingForPanelReload = true;
+            document.visualTreeAsset = nextTree;
+        }
+
+        // On current Unity versions, changing visualTreeAsset should call HandlePanelReload.
+        // Some editor/play-mode transitions can delay it by one frame; this fallback keeps
+        // input/state text refreshed when the same screen is reused.
+        if (oldState != newState)
+        {
+            pendingPageEnter = true;
+            pendingPageEnterFromState = oldState;
+            pendingPageEnterState = newState;
+            pendingPageEnterPlaySound = oldState != ScreenState.Hidden;
+        }
+
+        if (!waitingForPanelReload && root != null)
+        {
+            RedrawCurrentScreenAfterLoad();
+            PlayPendingPageEnter();
+        }
+
+        SetGameplayUiHidden(true);
+    }
+
+    private void PlayPendingPageEnter()
+    {
+        if (!pendingPageEnter || root == null)
+            return;
+
+        string fromScreenName = GetScreenName(pendingPageEnterFromState);
+        string screenName = GetScreenName(pendingPageEnterState);
+        if (!string.IsNullOrEmpty(screenName))
+        {
+            uiAnimator?.NotifyPageChanged(fromScreenName, screenName, pendingPageEnterPlaySound);
+            pageTransitionAnimator?.PlayPageEnter(root, fromScreenName, screenName);
+        }
+
+        pendingPageEnter = false;
+    }
+
+    private void NavigateWithSubmit(string elementName, Action action)
+    {
+        StartUiNavigation(elementName, true, ScreenState.Hidden, action);
+    }
+
+    private void NavigateWithSubmit(string elementName, ScreenState targetState, Action action)
+    {
+        StartUiNavigation(elementName, true, targetState, action);
+    }
+
+    private void NavigateWithBack(string elementName, Action action)
+    {
+        StartUiNavigation(elementName, false, ScreenState.Hidden, action);
+    }
+
+    private void NavigateWithBack(string elementName, ScreenState targetState, Action action)
+    {
+        StartUiNavigation(elementName, false, targetState, action);
+    }
+
+    private void StartUiNavigation(string elementName, bool submit, ScreenState targetState, Action action)
+    {
+        if (uiNavigationBusy)
+            return;
+        if (uiNavigationRoutine != null)
+            StopCoroutine(uiNavigationRoutine);
+        uiNavigationRoutine = StartCoroutine(UiNavigationRoutine(elementName, submit, targetState, action));
+    }
+
+    private IEnumerator UiNavigationRoutine(string elementName, bool submit, ScreenState targetState, Action action)
+    {
+        uiNavigationBusy = true;
+        if (submit) Submit(elementName); else Back(elementName);
+
+        float elementWait = 0f;
+        if (uiAnimator != null)
+            elementWait = submit ? uiAnimator.GetSubmitDuration(elementName) : uiAnimator.GetBackDuration(elementName);
+        if (elementWait > 0f)
+            yield return new WaitForSecondsRealtime(elementWait);
+
+        float pageWait = TriggerCurrentPageExit(targetState);
+        if (pageWait > 0f)
+            yield return new WaitForSecondsRealtime(pageWait);
+
+        uiNavigationBusy = false;
+        uiNavigationRoutine = null;
+        action?.Invoke();
+    }
+
+    private float TriggerCurrentPageExit(ScreenState targetState)
+    {
+        if (root == null)
+            return 0f;
+
+        string fromScreenName = GetScreenName(state);
+        if (string.IsNullOrEmpty(fromScreenName))
+            return 0f;
+
+        string toScreenName = GetScreenName(targetState);
+        return pageTransitionAnimator != null ? pageTransitionAnimator.PlayPageExit(root, fromScreenName, toScreenName) : 0f;
     }
 
     private static void SetVisible(VisualElement element, bool visible) { if (element != null) element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None; }
@@ -833,7 +1144,8 @@ public class RhythmArcadeFlow : MonoBehaviour
     {
         switch (s)
         {
-            case ScreenState.Clear: case ScreenState.GameOver: return "result-screen";
+            case ScreenState.Clear: return "clear-screen";
+            case ScreenState.GameOver: return "gameover-screen";
             case ScreenState.NameEntry: return "name-screen";
             case ScreenState.Leaderboard: return "leaderboard-screen";
             case ScreenState.SingleSelection: return "single-selection-screen";
@@ -864,8 +1176,8 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (gameController != null && gameController.audioSource != null) gameController.audioSource.Pause();
         selectedPauseItem = 0;
         if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(AudioListener.volume);
-        DrawPauseMenu();
         ShowOnly(ScreenState.Pause);
+        DrawPauseMenu();
     }
 
     private void HandlePauseInput(bool up, bool down, bool left, bool right, bool confirm, bool back)
@@ -962,6 +1274,8 @@ public class RhythmArcadeFlow : MonoBehaviour
         if (document == null) document = GetComponent<PanelRenderer>();
         if (uiAnimator == null) uiAnimator = GetComponent<UiToolkitSpriteAnimator>();
         if (uiAnimator == null) uiAnimator = gameObject.AddComponent<UiToolkitSpriteAnimator>();
+        if (pageTransitionAnimator == null) pageTransitionAnimator = GetComponent<UiToolkitPageTransitionAnimator>();
+        if (pageTransitionAnimator == null) pageTransitionAnimator = gameObject.AddComponent<UiToolkitPageTransitionAnimator>();
         if (evolutionSystem == null) evolutionSystem = GetComponent<RhythmEvolutionSystem>() ?? FindAnyObjectByType<RhythmEvolutionSystem>();
         if (gameController == null) gameController = FindAnyObjectByType<RhythmGameController>();
         if (scoreSystem == null) scoreSystem = FindAnyObjectByType<RhythmScoreSystem>();

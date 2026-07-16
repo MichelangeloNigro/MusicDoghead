@@ -1,9 +1,12 @@
 #if UNITY_EDITOR
+using System;
 using System.IO;
+using System.Reflection;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Object = UnityEngine.Object;
 
 public static class RhythmArcadeSceneSetup
 {
@@ -11,52 +14,75 @@ public static class RhythmArcadeSceneSetup
     public static void RepairCurrentScene()
     {
         RhythmArcadeFlow flow = Object.FindObjectOfType<RhythmArcadeFlow>();
-        GameObject host;
-        if (flow != null)
-        {
-            host = flow.gameObject;
-        }
-        else
-        {
-            host = GameObject.Find("FlowManager") ?? new GameObject("FlowManager");
+        GameObject host = flow != null ? flow.gameObject : (GameObject.Find("FlowManager") ?? new GameObject("FlowManager"));
+        if (flow == null)
             flow = host.GetComponent<RhythmArcadeFlow>() ?? host.AddComponent<RhythmArcadeFlow>();
-        }
 
-        PanelRenderer document = host.GetComponent<PanelRenderer>() ?? host.AddComponent<PanelRenderer>();
+        PanelRenderer panelRenderer = host.GetComponent<PanelRenderer>() ?? host.AddComponent<PanelRenderer>();
         UiToolkitSpriteAnimator animator = host.GetComponent<UiToolkitSpriteAnimator>() ?? host.AddComponent<UiToolkitSpriteAnimator>();
+        UiToolkitPageTransitionAnimator pageAnimator = host.GetComponent<UiToolkitPageTransitionAnimator>() ?? host.AddComponent<UiToolkitPageTransitionAnimator>();
 
-        VisualTreeAsset tree = Resources.Load<VisualTreeAsset>("UI/RhythmArcadeUI");
-        if (tree == null)
-            Debug.LogError("Missing Resources/UI/RhythmArcadeUI.uxml. Import the v11 package before repairing the scene.");
-        else
-            document.visualTreeAsset = tree;
+        UIDocument oldDocument = host.GetComponent<UIDocument>();
+        if (oldDocument != null)
+            oldDocument.enabled = false;
 
-        PanelSettings panelSettings = document.panelSettings;
-        if (panelSettings == null)
-            panelSettings = CreateOrLoadPanelSettings();
-        document.panelSettings = panelSettings;
-        document.sortingOrder = 5000;
+        PanelSettings settings = panelRenderer.panelSettings != null ? panelRenderer.panelSettings : CreateOrLoadPanelSettings();
+        ConfigurePanelSettingsForScreenOverlay(settings);
+        panelRenderer.panelSettings = settings;
+        panelRenderer.sortingOrder = 5000;
+        panelRenderer.visualTreeAsset = LoadScreen("TitleScreen");
+        panelRenderer.enabled = true;
 
         SerializedObject flowObject = new SerializedObject(flow);
-        SetObject(flowObject, "document", document);
-        SetObject(flowObject, "panelSettings", panelSettings);
-        SetObject(flowObject, "visualTree", tree);
+        SetObject(flowObject, "document", panelRenderer);
+        SetObject(flowObject, "panelSettings", settings);
         SetObject(flowObject, "uiAnimator", animator);
-        SetBool(flowObject, "loadUiFromResources", true);
+        SetObject(flowObject, "pageTransitionAnimator", pageAnimator);
+        SetBool(flowObject, "loadScreenAssetsFromResources", true);
+        SetString(flowObject, "screenResourceFolder", "UI/Screens");
+        SetObject(flowObject, "titleScreenTree", LoadScreen("TitleScreen"));
+        SetObject(flowObject, "mainMenuScreenTree", LoadScreen("MainMenuScreen"));
+        SetObject(flowObject, "singleTrackSelectionScreenTree", LoadScreen("SingleTrackSelectionScreen"));
+        SetObject(flowObject, "playlistSelectionScreenTree", LoadScreen("PlaylistSelectionScreen"));
+        SetObject(flowObject, "optionsScreenTree", LoadScreen("OptionsScreen"));
+        SetObject(flowObject, "aboutScreenTree", LoadScreen("AboutScreen"));
+        SetObject(flowObject, "howToPlayScreenTree", LoadScreen("HowToPlayScreen"));
+        SetObject(flowObject, "pauseScreenTree", LoadScreen("PauseScreen"));
+        SetObject(flowObject, "clearScreenTree", LoadScreen("ClearScreen"));
+        SetObject(flowObject, "gameOverScreenTree", LoadScreen("GameOverScreen"));
+        SetObject(flowObject, "nameEntryScreenTree", LoadScreen("NameEntryScreen"));
+        SetObject(flowObject, "leaderboardScreenTree", LoadScreen("LeaderboardScreen"));
         flowObject.ApplyModifiedPropertiesWithoutUndo();
 
         SerializedObject animatorObject = new SerializedObject(animator);
-        SetObject(animatorObject, "document", document);
+        SetObject(animatorObject, "document", panelRenderer);
         SetObject(animatorObject, "profile", Resources.Load<ArcadeUiAnimationProfile>("UI/RhythmArcadeUiAnimationProfile"));
         SetBool(animatorObject, "autoBindDocumentRoot", true);
+        SetBool(animatorObject, "triggerSharedCharacterOnPageTransitions", false);
         animatorObject.ApplyModifiedPropertiesWithoutUndo();
+
+        SerializedObject pageAnimatorObject = new SerializedObject(pageAnimator);
+        SetObject(pageAnimatorObject, "document", panelRenderer);
+        SetObject(pageAnimatorObject, "profile", Resources.Load<ArcadeUiPageTransitionProfile>("UI/RhythmArcadePageTransitionProfile"));
+        SetObject(pageAnimatorObject, "transitionBackgroundTree", LoadScreen("PageTransitionBackgroundScreen"));
+        SetBool(pageAnimatorObject, "autoBindDocumentRoot", true);
+        pageAnimatorObject.ApplyModifiedPropertiesWithoutUndo();
 
         EditorUtility.SetDirty(host);
         EditorUtility.SetDirty(flow);
-        EditorUtility.SetDirty(document);
+        EditorUtility.SetDirty(panelRenderer);
         EditorUtility.SetDirty(animator);
+        EditorUtility.SetDirty(pageAnimator);
         EditorSceneManager.MarkSceneDirty(host.scene);
-        Debug.Log("Rhythm Arcade UI repaired: UIDocument, PanelSettings, UXML and animator references are now assigned on " + host.name + ".");
+        Debug.Log("Rhythm Arcade UI repaired: independent screen UXML assets are assigned to a PanelRenderer. UI Designer handles element/per-page character animation; Page Transitions handles screen and route-specific character transitions. UIDocument is disabled if it exists.");
+    }
+
+    private static VisualTreeAsset LoadScreen(string name)
+    {
+        VisualTreeAsset asset = Resources.Load<VisualTreeAsset>("UI/Screens/" + name);
+        if (asset == null)
+            Debug.LogWarning("Missing Resources/UI/Screens/" + name + ".uxml");
+        return asset;
     }
 
     private static PanelSettings CreateOrLoadPanelSettings()
@@ -65,24 +91,47 @@ public static class RhythmArcadeSceneSetup
         const string path = folder + "/RhythmArcadePanelSettings.asset";
         PanelSettings existing = AssetDatabase.LoadAssetAtPath<PanelSettings>(path);
         if (existing != null)
+        {
+            ConfigurePanelSettingsForScreenOverlay(existing);
+            EditorUtility.SetDirty(existing);
             return existing;
+        }
 
         if (!Directory.Exists(folder))
             Directory.CreateDirectory(folder);
 
         PanelSettings settings = ScriptableObject.CreateInstance<PanelSettings>();
         settings.name = "RhythmArcadePanelSettings";
-        settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
-        settings.referenceResolution = new Vector2Int(1280, 1024);
-        settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
-        settings.match = 0.5f;
+        ConfigurePanelSettingsForScreenOverlay(settings);
         AssetDatabase.CreateAsset(settings, path);
         AssetDatabase.SaveAssets();
         AssetDatabase.Refresh();
         return settings;
     }
 
-    private static void SetObject(SerializedObject obj, string propertyName, Object value)
+    private static void ConfigurePanelSettingsForScreenOverlay(PanelSettings settings)
+    {
+        if (settings == null)
+            return;
+
+        PropertyInfo renderModeProperty = typeof(PanelSettings).GetProperty("renderMode", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+        if (renderModeProperty != null && renderModeProperty.CanWrite && renderModeProperty.PropertyType.IsEnum)
+        {
+            try
+            {
+                object overlay = Enum.Parse(renderModeProperty.PropertyType, "ScreenSpaceOverlay");
+                renderModeProperty.SetValue(settings, overlay);
+            }
+            catch (Exception) { }
+        }
+
+        settings.scaleMode = PanelScaleMode.ScaleWithScreenSize;
+        settings.referenceResolution = new Vector2Int(1280, 1024);
+        settings.screenMatchMode = PanelScreenMatchMode.MatchWidthOrHeight;
+        settings.match = 0.5f;
+    }
+
+    private static void SetObject(SerializedObject obj, string propertyName, UnityEngine.Object value)
     {
         SerializedProperty property = obj.FindProperty(propertyName);
         if (property != null)
@@ -94,6 +143,13 @@ public static class RhythmArcadeSceneSetup
         SerializedProperty property = obj.FindProperty(propertyName);
         if (property != null)
             property.boolValue = value;
+    }
+
+    private static void SetString(SerializedObject obj, string propertyName, string value)
+    {
+        SerializedProperty property = obj.FindProperty(propertyName);
+        if (property != null)
+            property.stringValue = value;
     }
 }
 #endif

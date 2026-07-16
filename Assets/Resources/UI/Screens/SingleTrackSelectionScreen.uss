@@ -1,0 +1,6 @@
+/* Single track screen overrides.
+   Keep this file linked so UI Builder can preview and edit this screen independently.
+   Put single-track-only layout/background tweaks here; shared styles stay in RhythmArcadeStyles.uss. */
+
+.single-selection-screen {
+}

@@ -1,0 +1,19 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
+    <Style src="project://database/Assets/Resources/UI/Screens/GameOverScreen.uss" />
+    <ui:VisualElement name="gameover-screen" class="screen vribon-screen page-root result-screen game-over-layout gameover-screen">
+        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
+        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
+        <ui:Label name="result-title" text="GAME OVER!" class="mega-title" />
+        <ui:VisualElement name="result-character" class="character character-right idle-target sprite-backed png-target" />
+        <ui:VisualElement name="result-score-panel" class="score-block sketch-panel idle-target sprite-backed png-target skin-target">
+            <ui:VisualElement name="result-score-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
+            <ui:Label name="base-score" text="POINTS 0" class="score-line" />
+            <ui:Label name="bonus-score" text="" class="score-line bonus" />
+            <ui:VisualElement class="score-rule" />
+            <ui:Label name="final-score" text="" class="score-total" />
+        </ui:VisualElement>
+        <ui:Label name="result-dialogue" text="Only joking! Choose another song." class="dialogue-box sketch-panel sprite-backed png-target" />
+        <ui:Label name="result-prompt" text="A: MUSIC SELECT" class="prompt result-prompt" />
+    </ui:VisualElement>
+</ui:UXML>

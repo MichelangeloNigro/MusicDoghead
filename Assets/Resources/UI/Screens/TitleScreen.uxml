@@ -1,13 +1,16 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
     <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss?fileID=7433441132597879392&amp;guid=bcb55322034b4b0aa42cce97ab1e7179&amp;type=3#RhythmArcadeStyles"/>
+    <Style src="project://database/Assets/Resources/UI/Screens/TitleScreen.uss?fileID=7433441132597879392&amp;guid=db3d5d1b47ccf84469032e12d1453390&amp;type=3#TitleScreen"/>
     <ui:VisualElement name="title-screen" class="screen vribon-screen page-root title-screen">
-        <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
-        <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
-        <ui:VisualElement name="title-animation" class="title-animation sketch-panel idle-target sprite-backed png-target skin-target">
-            <ui:VisualElement name="title-animation-bg" picking-mode="Ignore" class="ui-bg panel-bg"/>
-            <ui:Label text="DOGBEAT" class="title-mark"/>
+        <ui:VisualElement name="page-transition-content" class="page-transition-content" style="flex-grow: 1;">
+            <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
+            <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
+            <ui:VisualElement name="title-animation" class="title-animation sketch-panel idle-target sprite-backed png-target skin-target">
+                <ui:VisualElement name="title-animation-bg" picking-mode="Ignore" class="ui-bg panel-bg"/>
+                <ui:Label text="DOGBEAT" class="title-mark"/>
+            </ui:VisualElement>
+            <ui:Label name="title-prompt" text="PRESS A BUTTON TO PLAY" class="title-prompt idle-target"/>
+            <ui:Label name="title-credits" text="DOGBEAT&#10;A GAME BY MICHELANGELO" class="title-credits"/>
         </ui:VisualElement>
-        <ui:Label name="title-prompt" text="PRESS A BUTTON TO PLAY" class="title-prompt idle-target"/>
-        <ui:Label name="title-credits" text="DOGBEAT&#10;A GAME BY MICHELANGELO" class="title-credits"/>
     </ui:VisualElement>
 </ui:UXML>

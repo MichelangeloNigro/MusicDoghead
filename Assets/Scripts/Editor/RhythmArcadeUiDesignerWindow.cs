@@ -2,7 +2,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using System.Xml.Linq;
 using UnityEditor;
 using UnityEngine;
@@ -14,22 +13,15 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
     private ArcadeUiAnimationProfile profile;
     private readonly List<string> elementNames = new List<string>();
     private int selectedElementIndex;
-    private ArcadeUiAnimationProfile.MotionPreset motion;
     private Sprite stillSprite;
     private bool hideSketchFallback = true;
     private bool hideText;
     private Vector2 scroll;
+    private int selectedScreenIndex;
 
-    private static readonly Dictionary<ArcadeUiAnimationProfile.MotionPreset, string> MotionClassNames = new Dictionary<ArcadeUiAnimationProfile.MotionPreset, string>
+    private readonly string[] screenResourceNames =
     {
-        { ArcadeUiAnimationProfile.MotionPreset.None, string.Empty },
-        { ArcadeUiAnimationProfile.MotionPreset.Breathing, "motion-breathing" },
-        { ArcadeUiAnimationProfile.MotionPreset.Bouncing, "motion-bouncing" },
-        { ArcadeUiAnimationProfile.MotionPreset.Scaling, "motion-scaling" },
-        { ArcadeUiAnimationProfile.MotionPreset.Jiggle, "motion-jiggle" },
-        { ArcadeUiAnimationProfile.MotionPreset.Rotate, "motion-rotate" },
-        { ArcadeUiAnimationProfile.MotionPreset.Floating, "motion-floating" },
-        { ArcadeUiAnimationProfile.MotionPreset.Wobble, "motion-wobble" }
+        "TitleScreen", "MainMenuScreen", "SingleTrackSelectionScreen", "PlaylistSelectionScreen", "OptionsScreen", "AboutScreen", "HowToPlayScreen", "PauseScreen", "ClearScreen", "GameOverScreen", "NameEntryScreen", "LeaderboardScreen"
     };
 
     [MenuItem("Rhythm Arcade/UI Designer")]
@@ -43,24 +35,52 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
         if (profile == null)
             profile = Resources.Load<ArcadeUiAnimationProfile>("UI/RhythmArcadeUiAnimationProfile");
         if (uxmlAsset == null)
-            uxmlAsset = Resources.Load<VisualTreeAsset>("UI/RhythmArcadeUI");
+            uxmlAsset = Selection.activeObject as VisualTreeAsset ?? Resources.Load<VisualTreeAsset>("UI/Screens/TitleScreen");
+        SyncScreenIndexFromAsset();
         RefreshElementList();
     }
 
     private void OnGUI()
     {
-        EditorGUILayout.HelpBox("Choose a named UXML element, assign a motion preset or PNG/PNG sequence profile, then apply. Motion classes are written into the UXML so UI Builder previews the effect class. PNG frame sequences are saved into a profile because UXML cannot store sprite arrays by itself.", MessageType.Info);
+        EditorGUILayout.HelpBox("This tool edits the profile that drives per-element runtime animation and PNG/frame playback. Each page now has its own character element, for example main-menu-character-sprite or single-menu-character-sprite. Page-to-page character transitions live in Rhythm Arcade > Page Transitions.", MessageType.Info);
+
+        EditorGUILayout.BeginHorizontal();
+        selectedScreenIndex = Mathf.Clamp(selectedScreenIndex, 0, screenResourceNames.Length - 1);
+        selectedScreenIndex = EditorGUILayout.Popup("Screen", selectedScreenIndex, screenResourceNames);
+        if (GUILayout.Button("Load Screen", GUILayout.Width(100)))
+        {
+            uxmlAsset = Resources.Load<VisualTreeAsset>("UI/Screens/" + screenResourceNames[selectedScreenIndex]);
+            RefreshElementList();
+        }
+        EditorGUILayout.EndHorizontal();
+
+        EditorGUILayout.BeginHorizontal();
+        if (GUILayout.Button("Use Selected UXML") && Selection.activeObject is VisualTreeAsset selectedTree)
+        {
+            uxmlAsset = selectedTree;
+            SyncScreenIndexFromAsset();
+            RefreshElementList();
+        }
+        if (GUILayout.Button("Open In UI Builder") && uxmlAsset != null)
+            AssetDatabase.OpenAsset(uxmlAsset);
+        EditorGUILayout.EndHorizontal();
 
         EditorGUI.BeginChangeCheck();
         uxmlAsset = (VisualTreeAsset)EditorGUILayout.ObjectField("UXML", uxmlAsset, typeof(VisualTreeAsset), false);
         if (EditorGUI.EndChangeCheck())
+        {
+            SyncScreenIndexFromAsset();
             RefreshElementList();
+        }
 
         EditorGUILayout.BeginHorizontal();
         profile = (ArcadeUiAnimationProfile)EditorGUILayout.ObjectField("Animation Profile", profile, typeof(ArcadeUiAnimationProfile), false);
         if (GUILayout.Button("Create/Find", GUILayout.Width(100)))
             profile = CreateOrFindProfile();
         EditorGUILayout.EndHorizontal();
+
+        if (profile != null && GUILayout.Button("Migrate Legacy Shared Character To Page Characters"))
+            MigrateSharedCharacterEntry();
 
         if (elementNames.Count == 0)
         {
@@ -75,16 +95,6 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
 
         using (new EditorGUILayout.VerticalScope("box"))
         {
-            EditorGUILayout.LabelField("Quick Motion", EditorStyles.boldLabel);
-            motion = (ArcadeUiAnimationProfile.MotionPreset)EditorGUILayout.EnumPopup("Preset", motion);
-            if (GUILayout.Button("Apply Motion Class To UXML"))
-                ApplyMotionClassToUxml(elementName, motion);
-            if (GUILayout.Button("Remove Motion Classes From Element"))
-                ClearMotionClassesFromUxml(elementName);
-        }
-
-        using (new EditorGUILayout.VerticalScope("box"))
-        {
             EditorGUILayout.LabelField("PNG / Frame Profile", EditorStyles.boldLabel);
             stillSprite = (Sprite)EditorGUILayout.ObjectField("Still Sprite", stillSprite, typeof(Sprite), false);
             hideSketchFallback = EditorGUILayout.Toggle("Hide Sketch Fallback", hideSketchFallback);
@@ -92,6 +102,11 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
 
             if (GUILayout.Button("Create/Update Profile Entry"))
                 CreateOrUpdateProfileEntry(elementName);
+
+            if (GUILayout.Button("Select This Page Character"))
+                SelectElementByName(GetDefaultCharacterNameForSelectedScreen());
+
+            EditorGUILayout.HelpBox("For Unity sprite AnimationClips, assign clips inside the selected profile entry below, then click Extract Sprite Frames From Assigned Clips. Runtime uses the extracted Sprite[] arrays, which is safer for UI Toolkit/PanelRenderer.", MessageType.None);
         }
 
         if (profile != null)
@@ -106,6 +121,8 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
             else
             {
                 DrawProfileEntry(profile, entry);
+                if (GUILayout.Button("Extract Sprite Frames From Assigned AnimationClips"))
+                    ExtractClipFrames(profile, entry);
             }
         }
 
@@ -127,7 +144,7 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
             return;
 
         SerializedProperty item = elementsProperty.GetArrayElementAtIndex(index);
-        scroll = EditorGUILayout.BeginScrollView(scroll, GUILayout.MaxHeight(360));
+        scroll = EditorGUILayout.BeginScrollView(scroll, GUILayout.MaxHeight(500));
         EditorGUILayout.PropertyField(item, includeChildren: true);
         EditorGUILayout.EndScrollView();
         so.ApplyModifiedProperties();
@@ -159,12 +176,47 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
 
         Undo.RecordObject(profile, "Update arcade UI animation profile");
         ArcadeUiAnimationProfile.ElementAnimation entry = profile.GetOrCreate(elementName);
-        entry.motion = motion;
         entry.stillSprite = stillSprite;
         entry.hideSketchFallbackWhenSpriteAssigned = hideSketchFallback;
         entry.hideTextWhenSpriteAssigned = hideText;
         EditorUtility.SetDirty(profile);
         AssetDatabase.SaveAssets();
+    }
+
+    private void ExtractClipFrames(ArcadeUiAnimationProfile profileAsset, ArcadeUiAnimationProfile.ElementAnimation entry)
+    {
+        if (profileAsset == null || entry == null)
+            return;
+
+        Undo.RecordObject(profileAsset, "Extract arcade UI sprite frames");
+        entry.idleFrames = ExtractOrKeep(entry.idleClip, entry.idleFrames);
+        entry.cycleFrames = ExtractOrKeep(entry.cycleClip, entry.cycleFrames);
+        entry.submitFrames = ExtractOrKeep(entry.submitClip, entry.submitFrames);
+        entry.backFrames = ExtractOrKeep(entry.backClip, entry.backFrames);
+        entry.invalidFrames = ExtractOrKeep(entry.invalidClip, entry.invalidFrames);
+        entry.detailFrames = ExtractOrKeep(entry.detailClip, entry.detailFrames);
+        entry.pageEnterFrames = ExtractOrKeep(entry.pageEnterClip, entry.pageEnterFrames);
+        entry.pageExitFrames = ExtractOrKeep(entry.pageExitClip, entry.pageExitFrames);
+        entry.sharedTransitionFrames = ExtractOrKeep(entry.sharedTransitionClip, entry.sharedTransitionFrames);
+        if (entry.pageRoutes != null)
+        {
+            foreach (ArcadeUiAnimationProfile.PageRouteAnimation route in entry.pageRoutes)
+            {
+                if (route == null)
+                    continue;
+                route.pageExitFrames = ExtractOrKeep(route.pageExitClip, route.pageExitFrames);
+                route.transitionFrames = ExtractOrKeep(route.transitionClip, route.transitionFrames);
+                route.pageEnterFrames = ExtractOrKeep(route.pageEnterClip, route.pageEnterFrames);
+            }
+        }
+        EditorUtility.SetDirty(profileAsset);
+        AssetDatabase.SaveAssets();
+    }
+
+    private static Sprite[] ExtractOrKeep(AnimationClip clip, Sprite[] existing)
+    {
+        Sprite[] extracted = UiToolkitSpriteAnimator.ExtractSpritesFromClip(clip);
+        return extracted != null && extracted.Length > 0 ? extracted : existing;
     }
 
     private void RefreshElementList()
@@ -196,66 +248,124 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
         }
     }
 
-    private void ApplyMotionClassToUxml(string elementName, ArcadeUiAnimationProfile.MotionPreset preset)
+    private void SelectElementByName(string elementName)
     {
-        string className = MotionClassNames[preset];
-        ModifyUxmlElementClasses(elementName, classes =>
+        if (string.IsNullOrWhiteSpace(elementName))
         {
-            RemoveMotionClasses(classes);
-            if (!string.IsNullOrEmpty(className))
-            {
-                classes.Add("ui-tool-animated");
-                classes.Add(className);
-            }
-        });
+            EditorUtility.DisplayDialog("No character element", "This screen does not have a default page character element.", "OK");
+            return;
+        }
+
+        int index = elementNames.IndexOf(elementName);
+        if (index >= 0)
+        {
+            selectedElementIndex = index;
+            return;
+        }
+
+        EditorUtility.DisplayDialog("Element not found", "The active UXML does not contain an element named " + elementName + ".", "OK");
     }
 
-    private void ClearMotionClassesFromUxml(string elementName)
+
+    private void MigrateSharedCharacterEntry()
     {
-        ModifyUxmlElementClasses(elementName, RemoveMotionClasses);
+        if (profile == null)
+            return;
+
+        ArcadeUiAnimationProfile.ElementAnimation source = profile.elements.Find(x => x != null && x.elementName == "shared-menu-character-sprite");
+        if (source == null)
+        {
+            EditorUtility.DisplayDialog("No legacy entry", "No profile entry named shared-menu-character-sprite was found.", "OK");
+            return;
+        }
+
+        string[] targets =
+        {
+            "main-menu-character-sprite",
+            "single-menu-character-sprite",
+            "playlist-menu-character-sprite",
+            "options-menu-character-sprite",
+            "about-menu-character-sprite",
+            "howto-menu-character-sprite"
+        };
+
+        Undo.RecordObject(profile, "Migrate shared character profile entry");
+        foreach (string targetName in targets)
+        {
+            ArcadeUiAnimationProfile.ElementAnimation target = profile.GetOrCreate(targetName);
+            CopyEntryValues(source, target);
+            target.elementName = targetName;
+        }
+        EditorUtility.SetDirty(profile);
+        AssetDatabase.SaveAssets();
+        EditorUtility.DisplayDialog("Migration complete", "Copied the old shared-menu-character-sprite profile entry to the page-specific character entries.", "OK");
     }
 
-    private static void RemoveMotionClasses(HashSet<string> classes)
+    private static void CopyEntryValues(ArcadeUiAnimationProfile.ElementAnimation source, ArcadeUiAnimationProfile.ElementAnimation target)
     {
-        foreach (string className in MotionClassNames.Values.Where(x => !string.IsNullOrEmpty(x)).ToList())
-            classes.Remove(className);
-        classes.Remove("ui-tool-animated");
+        target.motion = source.motion;
+        target.amplitude = source.amplitude;
+        target.scaleAmount = source.scaleAmount;
+        target.rotationDegrees = source.rotationDegrees;
+        target.speed = source.speed;
+        target.playMotion = source.playMotion;
+        target.stillSprite = source.stillSprite;
+        target.idleFrames = source.idleFrames;
+        target.cycleFrames = source.cycleFrames;
+        target.submitFrames = source.submitFrames;
+        target.backFrames = source.backFrames;
+        target.invalidFrames = source.invalidFrames;
+        target.detailFrames = source.detailFrames;
+        target.pageEnterFrames = source.pageEnterFrames;
+        target.pageExitFrames = source.pageExitFrames;
+        target.sharedTransitionFrames = source.sharedTransitionFrames;
+        target.pageFrames = source.pageFrames;
+        target.framesPerSecond = source.framesPerSecond;
+        target.eventFramesPerSecond = source.eventFramesPerSecond;
+        target.loopIdleFrames = source.loopIdleFrames;
+        target.scaleMode = source.scaleMode;
+        target.idleClip = source.idleClip;
+        target.cycleClip = source.cycleClip;
+        target.submitClip = source.submitClip;
+        target.backClip = source.backClip;
+        target.invalidClip = source.invalidClip;
+        target.detailClip = source.detailClip;
+        target.pageEnterClip = source.pageEnterClip;
+        target.pageExitClip = source.pageExitClip;
+        target.sharedTransitionClip = source.sharedTransitionClip;
+        target.hideSketchFallbackWhenSpriteAssigned = source.hideSketchFallbackWhenSpriteAssigned;
+        target.hideTextWhenSpriteAssigned = source.hideTextWhenSpriteAssigned;
     }
 
-    private void ModifyUxmlElementClasses(string elementName, Action<HashSet<string>> edit)
+    private string GetDefaultCharacterNameForSelectedScreen()
+    {
+        string screenName = screenResourceNames[Mathf.Clamp(selectedScreenIndex, 0, screenResourceNames.Length - 1)];
+        switch (screenName)
+        {
+            case "MainMenuScreen": return "main-menu-character-sprite";
+            case "SingleTrackSelectionScreen": return "single-menu-character-sprite";
+            case "PlaylistSelectionScreen": return "playlist-menu-character-sprite";
+            case "OptionsScreen": return "options-menu-character-sprite";
+            case "AboutScreen": return "about-menu-character-sprite";
+            case "HowToPlayScreen": return "howto-menu-character-sprite";
+            case "LeaderboardScreen": return "leaderboard-character-sprite";
+            default: return string.Empty;
+        }
+    }
+
+    private void SyncScreenIndexFromAsset()
     {
         if (uxmlAsset == null)
             return;
-        string path = AssetDatabase.GetAssetPath(uxmlAsset);
-        if (string.IsNullOrEmpty(path) || !File.Exists(path))
-            return;
-
-        XDocument doc = XDocument.Load(path, LoadOptions.PreserveWhitespace);
-        XElement target = doc.Descendants().FirstOrDefault(x => (string)x.Attribute("name") == elementName);
-        if (target == null)
+        string name = uxmlAsset.name;
+        for (int i = 0; i < screenResourceNames.Length; i++)
         {
-            Debug.LogWarning("Element not found in UXML: " + elementName);
-            return;
+            if (screenResourceNames[i] == name)
+            {
+                selectedScreenIndex = i;
+                return;
+            }
         }
-
-        HashSet<string> classes = new HashSet<string>(StringComparer.Ordinal);
-        XAttribute classAttribute = target.Attribute("class");
-        if (classAttribute != null)
-        {
-            foreach (string className in classAttribute.Value.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries))
-                classes.Add(className);
-        }
-
-        edit(classes);
-        if (classes.Count == 0)
-            target.Attribute("class")?.Remove();
-        else
-            target.SetAttributeValue("class", string.Join(" ", classes));
-
-        File.WriteAllText(path, doc.ToString(SaveOptions.DisableFormatting));
-        AssetDatabase.ImportAsset(path);
-        AssetDatabase.Refresh();
-        RefreshElementList();
     }
 }
 #endif

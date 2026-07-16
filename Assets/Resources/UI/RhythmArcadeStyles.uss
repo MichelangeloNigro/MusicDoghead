@@ -1037,3 +1037,119 @@
 .motion-wobble {
     transform-origin: center;
 }
+
+/* v15 transition system ----------------------------------------------------
+   Page roots and the shared menu character can now receive the same profile
+   events as buttons: page-enter, page-exit, shared-character-transition.
+   Replace these defaults with PNG frame sequences in the UI Animation Profile
+   whenever you want a hand-drawn Harmony transition. */
+.page-root.page-enter {
+    opacity: 1;
+    translate: 14px 0;
+    scale: 1.012 1.012;
+}
+
+.page-root.page-exit {
+    opacity: 0.18;
+    translate: -44px 0;
+    scale: 0.985 0.985;
+}
+
+.shared-menu-character-slot {
+    overflow: visible;
+}
+
+.shared-menu-character-sprite {
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.shared-menu-character-sprite.shared-character-transition,
+.shared-menu-character-slot.shared-character-transition {
+    translate: 20px -6px;
+    rotate: 3deg;
+    scale: 1.04 1.04;
+}
+
+.shared-menu-character-sprite.shared-character-page-enter,
+.shared-menu-character-slot.shared-character-page-enter {
+    translate: -10px 3px;
+    rotate: -2deg;
+    scale: 1.02 1.02;
+}
+
+/* v17: page transitions are no longer hard-coded in the shared USS.
+   Use Rhythm Arcade > Page Transitions to choose fade, swipe, zoom, etc.
+   These overrides make old page-enter/page-exit classes no-op so pages stop fading
+   unless the separate page transition profile says so. */
+.page-root.page-enter,
+.page-root.page-exit {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1 1;
+}
+
+.page-transition-frame-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* v19: page-local menu characters ----------------------------------------
+   Menu pages now use unique sprite element names so each page can have its
+   own idle/still/PNG animation in Rhythm Arcade > UI Designer. Use the
+   generic page-menu-character-sprite class only for styling; use names such
+   as main-menu-character-sprite, single-menu-character-sprite, etc. in the
+   animation profile. Page-to-page character animations are handled by
+   Rhythm Arcade > Page Transitions. */
+.page-menu-character-slot {
+    overflow: visible;
+}
+
+.page-menu-character-sprite {
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.page-transition-character-layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+/* Page transition opaque backing layer.
+   Created/reused by UiToolkitPageTransitionAnimator so fades/swipes never reveal gameplay behind the UI. */
+.page-transition-background {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgb(0, 0, 0);
+}
+
+/* v21: persistent transition cover lives in a separate PanelRenderer so it stays
+   visible while the main PanelRenderer swaps independent screen UXML assets. */
+.page-transition-background-screen {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgb(0, 0, 0);
+    overflow: hidden;
+}

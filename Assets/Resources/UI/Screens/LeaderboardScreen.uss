@@ -1,1 +1,215 @@
-/* Layout is centralized in Assets/Resources/UI/RhythmArcadeStyles.uss. */
+/* Standalone editable leaderboard screen, inspired by Vib-Ribbon.
+   This file intentionally owns the layout so UI Builder preview matches runtime. */
+
+.leaderboard-screen {
+    background-color: rgb(0, 0, 0);
+}
+
+.leaderboard-screen .edge-top {
+    left: 38px;
+    right: 48px;
+    top: 32px;
+    opacity: 0.18;
+    rotate: -1deg;
+}
+
+.leaderboard-screen .edge-bottom {
+    left: 48px;
+    right: 56px;
+    bottom: 48px;
+    opacity: 0.22;
+    rotate: 1deg;
+}
+
+.leaderboard-song-panel {
+    position: absolute;
+    left: 112px;
+    bottom: 250px;
+    width: 245px;
+    height: 150px;
+    min-height: 0;
+    padding-left: 26px;
+    padding-right: 26px;
+    padding-top: 22px;
+    padding-bottom: 18px;
+    rotate: -2deg;
+    border-top-left-radius: 54px;
+    border-top-right-radius: 42px;
+    border-bottom-right-radius: 58px;
+    border-bottom-left-radius: 46px;
+}
+
+.leaderboard-song-caption {
+    position: relative;
+    height: 24px;
+    font-size: 15px;
+    color: rgba(230, 230, 230, 0.50);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.leaderboard-song-name {
+    position: relative;
+    flex-grow: 1;
+    font-size: 38px;
+    color: rgba(235, 235, 235, 0.92);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.leaderboard-character-slot {
+    right: 118px;
+    bottom: 78px;
+    width: 455px;
+    height: 310px;
+    opacity: 1;
+}
+
+.leaderboard-character-placeholder {
+    color: rgba(230, 230, 230, 0.20);
+    font-size: 18px;
+}
+
+.leaderboard-panel {
+    position: absolute;
+    left: 486px;
+    top: 80px;
+    width: 604px;
+    height: 610px;
+    padding-left: 58px;
+    padding-right: 58px;
+    padding-top: 42px;
+    padding-bottom: 58px;
+    rotate: 1deg;
+    border-top-left-radius: 102px;
+    border-top-right-radius: 86px;
+    border-bottom-right-radius: 126px;
+    border-bottom-left-radius: 64px;
+    background-color: rgba(0, 0, 0, 0.68);
+}
+
+.leaderboard-title {
+    position: relative;
+    left: auto;
+    right: auto;
+    top: auto;
+    height: 88px;
+    font-size: 58px;
+    color: rgba(235, 235, 235, 0.92);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.leaderboard-rows {
+    position: relative;
+    flex-grow: 1;
+    margin-top: 8px;
+}
+
+.leaderboard-row {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    height: 82px;
+    min-height: 82px;
+    margin-top: 6px;
+    margin-bottom: 6px;
+    background-color: rgba(0, 0, 0, 0);
+    border-bottom-width: 0;
+}
+
+.leaderboard-rank-badge {
+    width: 72px;
+    height: 72px;
+    margin-right: 34px;
+    border-left-width: 3px;
+    border-right-width: 3px;
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-color: rgba(225, 225, 225, 0.84);
+    border-top-left-radius: 30px;
+    border-top-right-radius: 22px;
+    border-bottom-right-radius: 30px;
+    border-bottom-left-radius: 22px;
+    rotate: -3deg;
+}
+
+.leaderboard-rank {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: auto;
+    height: auto;
+    font-size: 42px;
+    color: rgba(230, 230, 230, 0.92);
+    -unity-text-align: middle-center;
+}
+
+.leaderboard-name {
+    width: 160px;
+    min-width: 160px;
+    flex-grow: 1;
+    font-size: 40px;
+    color: rgba(230, 230, 230, 0.88);
+    -unity-text-align: middle-left;
+    white-space: nowrap;
+}
+
+.leaderboard-score {
+    width: 190px;
+    min-width: 190px;
+    font-size: 46px;
+    color: rgba(230, 230, 230, 0.92);
+    -unity-text-align: middle-right;
+    white-space: nowrap;
+}
+
+.new-score-row .leaderboard-name,
+.new-score-row .leaderboard-score,
+.new-score-row .leaderboard-rank {
+    color: rgb(255, 255, 255);
+}
+
+.new-score-row .leaderboard-rank-badge {
+    border-color: rgb(255, 255, 255);
+    scale: 1.08 1.08;
+}
+
+.leaderboard-tail {
+    position: absolute;
+    height: 3px;
+    background-color: rgba(230, 230, 230, 0.84);
+    opacity: 0.92;
+    transform-origin: center;
+}
+
+.leaderboard-tail-a {
+    left: 842px;
+    top: 612px;
+    width: 154px;
+    rotate: 64deg;
+}
+
+.leaderboard-tail-b {
+    left: 884px;
+    top: 678px;
+    width: 204px;
+    rotate: 24deg;
+}
+
+.leaderboard-tail-c {
+    left: 990px;
+    top: 690px;
+    width: 124px;
+    rotate: 105deg;
+    opacity: 0.70;
+}
+
+.leaderboard-prompt {
+    left: 110px;
+    right: 110px;
+    bottom: 26px;
+    font-size: 18px;
+}
