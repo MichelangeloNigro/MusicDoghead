@@ -1,6 +1,8 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Text;
 using UnityEditor;
@@ -8,8 +10,16 @@ using UnityEngine;
 
 public partial class RhythmChartTool
 {
+    private const string ProgressPrefix = "MDH_PROGRESS:";
+
     private void GenerateChart()
     {
+        if (isGenerating)
+        {
+            UnityEngine.Debug.LogWarning("A rhythm chart is already being generated.");
+            return;
+        }
+
         FindGameController();
 
         if (mp3File == null)
@@ -41,7 +51,8 @@ public partial class RhythmChartTool
         }
 
         StringBuilder arguments = BuildArguments(scriptPath, fullInputPath, outputPath, difficulty);
-        UnityEngine.Debug.Log("Rhythm chart command line:\n" + pythonPath + " " + arguments);
+        generationCommandLine = pythonPath + " " + arguments;
+        UnityEngine.Debug.Log("Rhythm chart command line:\n" + generationCommandLine);
 
         ProcessStartInfo startInfo = new ProcessStartInfo
         {
@@ -52,67 +63,267 @@ public partial class RhythmChartTool
             RedirectStandardError = true,
             CreateNoWindow = true
         };
+        startInfo.EnvironmentVariables["PYTHONUNBUFFERED"] = "1";
 
-        using (Process process = new Process())
+        StartGenerationProcess(startInfo, outputPath);
+    }
+
+    private void StartGenerationProcess(ProcessStartInfo startInfo, string outputPath)
+    {
+        generationOutputPath = outputPath;
+        generationProgress = 0f;
+        generationStatus = "Starting Python";
+        generationWasCancelled = false;
+        generationStartTime = EditorApplication.timeSinceStartup;
+
+        lock (generationLock)
         {
-            process.StartInfo = startInfo;
-            List<string> stderrLines = new List<string>();
+            pendingGenerationOutput.Clear();
+            pendingGenerationErrors.Clear();
+        }
 
-            process.OutputDataReceived += (_, e) =>
+        generationLogLines.Clear();
+        AddGenerationLog("Starting chart generation...");
+        AddGenerationLog("Output: " + outputPath);
+
+        generationProcess = new Process
+        {
+            StartInfo = startInfo,
+            EnableRaisingEvents = false
+        };
+
+        generationProcess.OutputDataReceived += (_, e) => QueueGenerationLine(e.Data, false);
+        generationProcess.ErrorDataReceived += (_, e) => QueueGenerationLine(e.Data, true);
+
+        try
+        {
+            isGenerating = true;
+            generationProcess.Start();
+            generationProcess.BeginOutputReadLine();
+            generationProcess.BeginErrorReadLine();
+
+            EditorApplication.update -= UpdateGenerationProcess;
+            EditorApplication.update += UpdateGenerationProcess;
+            Repaint();
+        }
+        catch (Exception error)
+        {
+            isGenerating = false;
+            generationStatus = "Failed to start Python";
+            generationProgress = 0f;
+            UnityEngine.Debug.LogError("Could not start Python chart generation: " + error.Message);
+            AddGenerationLog("ERROR: " + error.Message);
+
+            if (generationProcess != null)
             {
-                if (!string.IsNullOrEmpty(e.Data))
-                    UnityEngine.Debug.Log(e.Data);
-            };
-
-            process.ErrorDataReceived += (_, e) =>
-            {
-                if (!string.IsNullOrEmpty(e.Data))
-                {
-                    lock (stderrLines)
-                        stderrLines.Add(e.Data);
-                }
-            };
-
-            process.Start();
-            process.BeginOutputReadLine();
-            process.BeginErrorReadLine();
-            process.WaitForExit();
-            process.WaitForExit();
-
-            AssetDatabase.Refresh();
-
-            if (process.ExitCode == 0)
-            {
-                lock (stderrLines)
-                {
-                    foreach (string line in stderrLines)
-                        UnityEngine.Debug.LogWarning(line);
-                }
-
-                UnityEngine.Debug.Log("Chart generated: " + outputPath);
-                AssignGeneratedAssets(outputPath);
-            }
-            else
-            {
-                lock (stderrLines)
-                {
-                    foreach (string line in stderrLines)
-                        UnityEngine.Debug.LogError(line);
-                }
-
-                UnityEngine.Debug.LogError("Python chart generation failed.");
+                generationProcess.Dispose();
+                generationProcess = null;
             }
         }
+    }
+
+    private void QueueGenerationLine(string line, bool isError)
+    {
+        if (string.IsNullOrEmpty(line))
+            return;
+
+        lock (generationLock)
+        {
+            if (isError)
+                pendingGenerationErrors.Add(line);
+            else
+                pendingGenerationOutput.Add(line);
+        }
+    }
+
+    private void UpdateGenerationProcess()
+    {
+        DrainGenerationQueues();
+
+        if (!isGenerating || generationProcess == null)
+        {
+            EditorApplication.update -= UpdateGenerationProcess;
+            return;
+        }
+
+        if (generationProcess.HasExited)
+        {
+            FinishGenerationProcess();
+            return;
+        }
+
+        if (generationProgress < 0.02f && EditorApplication.timeSinceStartup - generationStartTime > 0.25f)
+            generationProgress = 0.02f;
+
+        Repaint();
+    }
+
+    private void DrainGenerationQueues()
+    {
+        List<string> outputLines = null;
+        List<string> errorLines = null;
+
+        lock (generationLock)
+        {
+            if (pendingGenerationOutput.Count > 0)
+            {
+                outputLines = new List<string>(pendingGenerationOutput);
+                pendingGenerationOutput.Clear();
+            }
+
+            if (pendingGenerationErrors.Count > 0)
+            {
+                errorLines = new List<string>(pendingGenerationErrors);
+                pendingGenerationErrors.Clear();
+            }
+        }
+
+        if (outputLines != null)
+        {
+            foreach (string line in outputLines)
+                HandleGenerationOutputLine(line);
+        }
+
+        if (errorLines != null)
+        {
+            foreach (string line in errorLines)
+                HandleGenerationErrorLine(line);
+        }
+    }
+
+    private void HandleGenerationOutputLine(string line)
+    {
+        if (TryConsumeProgressLine(line))
+            return;
+
+        AddGenerationLog(line);
+        UnityEngine.Debug.Log(line);
+    }
+
+    private void HandleGenerationErrorLine(string line)
+    {
+        AddGenerationLog("ERROR: " + line);
+        UnityEngine.Debug.LogWarning(line);
+    }
+
+    private bool TryConsumeProgressLine(string line)
+    {
+        if (!line.StartsWith(ProgressPrefix, StringComparison.Ordinal))
+            return false;
+
+        string payload = line.Substring(ProgressPrefix.Length);
+        int separator = payload.IndexOf(':');
+        if (separator <= 0)
+            return true;
+
+        string valueText = payload.Substring(0, separator);
+        string message = payload.Substring(separator + 1);
+
+        if (float.TryParse(valueText, NumberStyles.Float, CultureInfo.InvariantCulture, out float value))
+            generationProgress = Mathf.Clamp01(value);
+
+        if (!string.IsNullOrWhiteSpace(message))
+            generationStatus = message;
+
+        AddGenerationLog(Mathf.RoundToInt(generationProgress * 100f) + "% - " + generationStatus);
+        return true;
+    }
+
+    private void FinishGenerationProcess()
+    {
+        EditorApplication.update -= UpdateGenerationProcess;
+
+        int exitCode = -1;
+        try
+        {
+            generationProcess.WaitForExit();
+            DrainGenerationQueues();
+            exitCode = generationProcess.ExitCode;
+        }
+        catch (Exception error)
+        {
+            AddGenerationLog("ERROR while finishing process: " + error.Message);
+            UnityEngine.Debug.LogError("ERROR while finishing process: " + error.Message);
+        }
+
+        bool cancelled = generationWasCancelled;
+
+        generationProcess.Dispose();
+        generationProcess = null;
+        isGenerating = false;
+
+        if (cancelled)
+        {
+            generationStatus = "Cancelled";
+            generationProgress = 0f;
+            AddGenerationLog("Generation cancelled.");
+            UnityEngine.Debug.LogWarning("Rhythm chart generation cancelled.");
+            Repaint();
+            return;
+        }
+
+        AssetDatabase.Refresh();
+
+        if (exitCode == 0)
+        {
+            generationProgress = 1f;
+            generationStatus = "Done";
+            AddGenerationLog("Chart generated: " + generationOutputPath);
+            UnityEngine.Debug.Log("Chart generated: " + generationOutputPath);
+            AssignGeneratedAssets(generationOutputPath);
+        }
+        else
+        {
+            generationStatus = "Failed";
+            AddGenerationLog("Python chart generation failed. Exit code: " + exitCode);
+            UnityEngine.Debug.LogError("Python chart generation failed. Exit code: " + exitCode);
+        }
+
+        Repaint();
+    }
+
+    private void CancelGeneration()
+    {
+        if (!isGenerating || generationProcess == null)
+            return;
+
+        generationWasCancelled = true;
+        generationStatus = "Cancelling";
+        AddGenerationLog("Cancelling chart generation...");
+
+        try
+        {
+            if (!generationProcess.HasExited)
+                generationProcess.Kill();
+        }
+        catch (Exception error)
+        {
+            UnityEngine.Debug.LogWarning("Could not kill Python process: " + error.Message);
+        }
+
+        Repaint();
+    }
+
+    private void AddGenerationLog(string line)
+    {
+        if (string.IsNullOrEmpty(line))
+            return;
+
+        generationLogLines.Add(line);
+        while (generationLogLines.Count > MaxGenerationLogLines)
+            generationLogLines.RemoveAt(0);
     }
 
     private StringBuilder BuildArguments(string scriptPath, string fullInputPath, string outputPath, string difficulty)
     {
         StringBuilder arguments = new StringBuilder();
+        arguments.Append("-u ");
         arguments.Append("\"").Append(scriptPath).Append("\"");
         arguments.Append(" --input \"").Append(fullInputPath).Append("\"");
         arguments.Append(" --output \"").Append(outputPath).Append("\"");
         arguments.Append(" --difficulty ").Append(difficulty);
         arguments.Append(" --seed ").Append(seed);
+        arguments.Append(" --beat-analysis-mode ").Append(useHighQualityBeatAnalysis ? "full" : "fast");
 
         float controllerTravelTime = targetController != null ? targetController.travelTime : 2.8f;
         arguments.Append(" --default-travel-time ").Append(F(controllerTravelTime));

@@ -10,6 +10,16 @@ Run ``python Tools/analyze_song.py --help`` to see every designer control.
 
 import argparse
 import json
+import sys
+
+
+def progress(value, message):
+    """Emit a machine-readable progress line for the Unity editor."""
+    print(f"MDH_PROGRESS:{float(value):.3f}:{message}", flush=True)
+
+
+if "--help" not in sys.argv and "-h" not in sys.argv:
+    progress(0.010, "Starting Python and importing audio libraries")
 
 import librosa
 import numpy as np
@@ -202,14 +212,23 @@ def beat_grid_score(distance, tolerance):
     return float(np.clip(1.0 - (distance / tolerance), 0.0, 1.0))
 
 
-def extract_percussive_signal(y):
-    """Favor drums/transients for beat tracking, but fall back safely."""
+def extract_beat_signal(y, mode):
+    """Return the signal used for beat tracking.
+
+    Fast mode skips HPSS because that step can take a long time on full songs.
+    Full mode separates the percussive layer and can improve beat detection on
+    dense mixes, but it is intentionally opt-in from the Unity tool.
+    """
+    if mode == "fast":
+        return y
+
     try:
         _, percussive = librosa.effects.hpss(y)
         if np.max(np.abs(percussive)) > 0.00001:
             return percussive
-    except Exception:
-        pass
+    except Exception as error:
+        print(f"Beat analysis fallback: percussive extraction failed: {error}", flush=True)
+
     return y
 
 
@@ -666,18 +685,31 @@ def apply_overrides(settings, args):
 
 
 def analyze(args):
+    progress(0.030, "Preparing chart settings")
     settings = difficulty_settings(args.difficulty)
     apply_overrides(settings, args)
 
     rng = np.random.default_rng(args.seed)
+
+    progress(0.060, "Loading audio file")
     y, sr = librosa.load(args.input, sr=None, mono=True)
     duration = float(librosa.get_duration(y=y, sr=sr))
+    progress(0.150, f"Loaded audio: {duration:.1f}s at {sr} Hz")
 
-    # Beat tracking works better when the signal emphasizes drums/transients.
-    beat_signal = extract_percussive_signal(y)
+    if args.beat_analysis_mode == "full":
+        progress(0.200, "Extracting percussive layer for high-quality beat tracking")
+    else:
+        progress(0.200, "Using fast beat analysis")
+    beat_signal = extract_beat_signal(y, args.beat_analysis_mode)
+
+    progress(0.360, "Measuring onset strength and song energy")
     onset_env = librosa.onset.onset_strength(y=beat_signal, sr=sr, hop_length=HOP_LENGTH)
     rms = librosa.feature.rms(y=y, hop_length=HOP_LENGTH)[0]
+
+    progress(0.480, "Tracking tempo and beats")
     tempo, beat_frames = run_beat_tracker(onset_env, sr, args)
+
+    progress(0.580, "Detecting musical attacks and building beat grid")
     onset_frames = librosa.onset.onset_detect(
         onset_envelope=onset_env,
         sr=sr,
@@ -693,8 +725,13 @@ def analyze(args):
         settings["grid_subdivision"],
     )
 
+    progress(0.680, "Scoring beat-aligned note candidates")
     candidates = build_candidates(onset_env, rms, beat_frames, onset_frames, beat_grid_times, sr, settings)
+
+    progress(0.760, "Selecting readable notes for difficulty")
     events = create_events(candidates, settings, duration, args, rng)
+
+    progress(0.840, "Detecting song energy sections")
     sections = detect_sections(onset_env, rms, sr, duration, args)
     data = {
         "source": args.input,
@@ -705,9 +742,11 @@ def analyze(args):
         "sections": sections,
     }
 
+    progress(0.930, "Writing chart JSON")
     with open(args.output, "w", encoding="utf-8") as output_file:
         json.dump(data, output_file, indent=2)
 
+    progress(0.970, "Building generation summary")
     section_summary = ", ".join(
         f"{section['type']} {section['start']:.1f}-{section['end']:.1f}s"
         for section in sections
@@ -767,6 +806,7 @@ def analyze(args):
     print(f"Generated {len(sections)} sections: {section_summary}")
     print(f"Tempo: {data['tempo']:.2f}")
     print(f"Output: {args.output}")
+    progress(1.000, "Done")
 
 
 def build_parser():
@@ -818,6 +858,12 @@ def build_parser():
     )
     timing.add_argument("--beat-tightness", type=float, default=100.0, help="How strictly beat tracking follows a steady tempo.")
     timing.add_argument("--force-tempo", type=float, default=None, help="Optional BPM override if automatic tempo picks the wrong pulse.")
+    timing.add_argument(
+        "--beat-analysis-mode",
+        choices=["fast", "full"],
+        default="fast",
+        help="fast skips slow percussive separation; full can improve beat tracking on dense mixes but takes longer.",
+    )
 
     presentation = parser.add_argument_group("visual/timing diversity")
     presentation.add_argument("--default-travel-time", type=float, default=2.8, help="Unity default travel time used when events keep travelTime at 0.")

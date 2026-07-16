@@ -54,7 +54,48 @@ MonoBehaviour:
     characterExitClip: {fileID: 0}
     characterTransitionClip: {fileID: 0}
     characterEnterClip: {fileID: 0}
-  routes: []
+  routes:
+  - fromPage: title-screen
+    toPage: ANY
+    exitPreset: 0
+    enterPreset: 0
+    exitSeconds: 0
+    enterSeconds: 0
+    waitForExit: 1
+    waitForEnter: 0
+    useTransitionBackground: 1
+    transitionBackgroundElementName: page-transition-background
+    transitionBackgroundColor: {r: 0, g: 0, b: 0, a: 1}
+    transitionBackgroundSprite: {fileID: 0}
+    transitionBackgroundScaleMode: 0
+    keepTransitionBackgroundBetweenExitAndEnter: 1
+    transitionBackgroundHoldAfterEnter: 0.02
+    transitionBackgroundMaxWaitForEnter: 5
+    excludeCharacterFromPageMotion: 1
+    pageContentElementName: page-transition-content
+    customExitClass: 
+    customEnterClass: 
+    exitFrames: []
+    enterFrames: []
+    framesPerSecond: 12
+    overlayElementName: page-transition-overlay
+    frameScaleMode: 2
+    useCharacterTransition: 0
+    exitCharacterElementName: AUTO
+    enterCharacterElementName: AUTO
+    characterOverlayElementName: page-transition-character-layer
+    characterExitFrames: []
+    characterTransitionFrames: []
+    characterEnterFrames: []
+    characterFramesPerSecond: 12
+    characterScaleMode: 2
+    waitForCharacterExit: 1
+    waitForCharacterEnter: 0
+    exitClip: {fileID: 0}
+    enterClip: {fileID: 0}
+    characterExitClip: {fileID: 0}
+    characterTransitionClip: {fileID: 0}
+    characterEnterClip: {fileID: 0}
   pageCharacters:
   - page: main-menu-screen
     left: 65

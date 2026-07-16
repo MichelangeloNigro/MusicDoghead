@@ -73,6 +73,10 @@ public partial class RhythmChartTool
 
         GUILayout.Space(6f);
         EditorGUILayout.LabelField("Beat sync", EditorStyles.boldLabel);
+        useHighQualityBeatAnalysis = EditorGUILayout.Toggle(
+            Tip("High Quality Beat Analysis", "Uses percussive separation before beat tracking. Better for dense mixes, but can take much longer. Leave off for fast generation."),
+            useHighQualityBeatAnalysis
+        );
         overrideBeatAlignment = EditorGUILayout.Toggle(Tip("Override Beat Alignment", "Expose beat-grid snapping controls. Leave off for difficulty defaults."), overrideBeatAlignment);
         using (new EditorGUI.DisabledScope(!overrideBeatAlignment))
         {
@@ -128,16 +132,57 @@ public partial class RhythmChartTool
     {
         using (new EditorGUILayout.VerticalScope(RhythmChartToolUi.CardStyle))
         {
-            bool canGenerate = mp3File != null && (!useCustomObstaclePool || !string.IsNullOrEmpty(BuildAllowedTypes()));
+            if (isGenerating || generationLogLines.Count > 0)
+                DrawGenerationProgress();
+
+            bool canGenerate = !isGenerating && mp3File != null && (!useCustomObstaclePool || !string.IsNullOrEmpty(BuildAllowedTypes()));
             using (new EditorGUI.DisabledScope(!canGenerate))
             {
-                if (GUILayout.Button("GENERATE CHART", RhythmChartToolUi.PrimaryButtonStyle, GUILayout.Height(42f)))
+                string buttonLabel = isGenerating ? "GENERATING CHART..." : "GENERATE CHART";
+                if (GUILayout.Button(buttonLabel, RhythmChartToolUi.PrimaryButtonStyle, GUILayout.Height(42f)))
                     GenerateChart();
             }
 
-            if (!canGenerate)
+            if (!isGenerating && !canGenerate)
                 EditorGUILayout.HelpBox(mp3File == null ? "Select a song AudioClip first." : "Enable at least one obstacle type.", MessageType.Warning);
         }
+    }
+
+    private void DrawGenerationProgress()
+    {
+        Rect progressRect = GUILayoutUtility.GetRect(18f, 22f, GUILayout.ExpandWidth(true));
+        string progressLabel = Mathf.RoundToInt(generationProgress * 100f) + "% - " + generationStatus;
+        EditorGUI.ProgressBar(progressRect, generationProgress, progressLabel);
+
+        using (new EditorGUILayout.HorizontalScope())
+        {
+            double elapsed = Mathf.Max(0f, (float)(EditorApplication.timeSinceStartup - generationStartTime));
+            EditorGUILayout.LabelField("Elapsed: " + elapsed.ToString("0.0") + "s", EditorStyles.miniLabel);
+            GUILayout.FlexibleSpace();
+
+            if (isGenerating)
+            {
+                if (GUILayout.Button("Cancel", GUILayout.Width(90f)))
+                    CancelGeneration();
+            }
+            else if (GUILayout.Button("Clear Log", GUILayout.Width(90f)))
+            {
+                generationLogLines.Clear();
+                generationStatus = "Idle";
+                generationProgress = 0f;
+            }
+        }
+
+        showGenerationLog = EditorGUILayout.Foldout(showGenerationLog, "Generation log", true);
+        if (showGenerationLog)
+        {
+            generationLogScroll = EditorGUILayout.BeginScrollView(generationLogScroll, GUILayout.Height(130f));
+            foreach (string line in generationLogLines)
+                EditorGUILayout.LabelField(line, EditorStyles.wordWrappedMiniLabel);
+            EditorGUILayout.EndScrollView();
+        }
+
+        GUILayout.Space(6f);
     }
 
     private void DrawObstacleRow(string label, ref bool leftValue, string leftLabel, ref bool rightValue, string rightLabel)

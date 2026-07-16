@@ -192,55 +192,55 @@ MonoBehaviour:
   m_GameObject: {fileID: 37847667}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d5ed98b8e210f614a956ea75cee7ece9, type: 3}
+  m_Script: {fileID: 11500000, guid: 0acf0707503fe9f4283a593e33785081, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmScoreDisplay
-  scoreSystem: {fileID: 1430183087}
-  showDebugNumber: 1
-  debugScoreText: {fileID: 117080435}
+  scoreSystem: {fileID: 0}
+  showDebugNumber: 0
+  debugScoreText: {fileID: 0}
   showDebugPanel: 1
-  debugDetailsText: {fileID: 1835175623}
-  debugCouponsText: {fileID: 221326955}
+  debugDetailsText: {fileID: 0}
+  debugCouponsText: {fileID: 0}
   couponImages:
-  - {fileID: 908129082}
-  - {fileID: 1419733859}
-  - {fileID: 779979250}
-  - {fileID: 1203320403}
-  - {fileID: 1231382296}
-  - {fileID: 1965160244}
-  - {fileID: 914090703}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
   shapeSprites:
-  - {fileID: 5088316998373936774, guid: 28339066a5031814abf405c3719d7d6a, type: 3}
-  - {fileID: -855298285791758126, guid: ed7873bf7e8cb7f47a98b93966fe4215, type: 3}
-  - {fileID: 6937817954938267909, guid: 4b20b53aa7931f5469a11138eb3aa5cb, type: 3}
-  - {fileID: -6470460504253458178, guid: 22509afa8f7bd1144bca40e7a9ca2533, type: 3}
-  - {fileID: -4178046375966092550, guid: 1f633a19e1432a34796a88fde683defe, type: 3}
-  - {fileID: 4130640169021434097, guid: 86a13bbf8877fcf41ae6a49937c64752, type: 3}
-  - {fileID: 3465286685962602723, guid: 4af58b562c3f126468efe80ae53d0f7d, type: 3}
-  - {fileID: 7028616704906629411, guid: 00417618eb6c1084fb436b274f3c7737, type: 3}
-  - {fileID: 8288426215254106694, guid: 2e662308c7d1f404fb780d153418d4fa, type: 3}
-  - {fileID: 4113829005332862926, guid: c50370e1e139dd14f987bf4f2a93f3d6, type: 3}
-  - {fileID: -5099292496197868168, guid: 102982a26c3d8cd409126cfb4e487f5b, type: 3}
-  - {fileID: -2966200626249415253, guid: ca91e0d1b81d06a4d9ec40191969a5cd, type: 3}
-  - {fileID: -1540426309290004842, guid: 526edc8836a5ddb47befad85f647730f, type: 3}
-  - {fileID: 8389134475083476877, guid: 7a707d60235f5a840b26fcc88ecca9d6, type: 3}
-  - {fileID: -6270953770400647376, guid: 86a72cca525fdb3419c58ac24a7de722, type: 3}
-  orbitWidth: 250
-  orbitHeight: 80
-  orbitSpeed: 0.5
-  pulseScale: 0.2
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  orbitWidth: 260
+  orbitHeight: 32
+  orbitSpeed: 1
+  pulseScale: 1.15
   reactionPulseScale: 1.35
   reactionJumpDistance: 18
   reactionReturnSpeed: 8
   comboOrbitSpeedBoost: 2.5
   comboOrbitBoostDuration: 0.35
-  useChaoticCouponPositions: 0
+  useChaoticCouponPositions: 1
   chaosXAmount: 28
   chaosYAmount: 22
   chaosRotationAmount: 12
-  orbitSpeedVariation: 0
-  orbitRadiusVariation: 0
-  couponScaleVariation: 0.096
+  orbitSpeedVariation: 0.18
+  orbitRadiusVariation: 0.22
+  couponScaleVariation: 0.16
 --- !u!114 &37847669
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1374,66 +1374,66 @@ MonoBehaviour:
   m_GameObject: {fileID: 519420028}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f85635473d31ff542a81f6e29eed87c6, type: 3}
+  m_Script: {fileID: 11500000, guid: db40c12d73148ce418185744400f179e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmCameraDirector
-  gameController: {fileID: 625848573}
-  character: {fileID: 2036311166}
+  gameController: {fileID: 0}
+  character: {fileID: 0}
   playOpeningOrbit: 1
   minimumSecondsBetweenShots: 45
   minimumSongTimeBeforeSectionCuts: 30
   changeOnSectionChange: 1
-  allowLongPauseOrbit: 1
-  longPauseDelay: 1.75
-  minimumPauseTimeRemaining: 0.45
+  allowLongPauseOrbit: 0
+  longPauseDelay: 6
+  minimumPauseTimeRemaining: 2.5
   avoidAngleCutsNearObstacles: 1
   minimumSecondsUntilNextObstacleForAngleCut: 1.75
   minimumSecondsAfterResolvedObstacleForAngleCut: 0.75
   useSectionZoomCue: 1
-  calmSectionZoom: 1.256
+  calmSectionZoom: 1.08
   normalSectionZoom: 1
-  chorusSectionZoom: 0.84
-  chaoticSectionZoom: 0.779
+  chorusSectionZoom: 0.94
+  chaoticSectionZoom: 0.88
   sectionZoomSmoothSeconds: 20
   stopCameraMovesAfterSongEnd: 1
   minimumSongTimeRemainingForCameraMove: 4
   preventPauseOrbitAfterFinalObstacle: 1
   shots:
   - name: Low Left
-    yaw: 23
-    pitch: -21.6
-    roll: -19.1
-    distance: 12
-    zoom: 0.583
-    framingOffset: {x: 5.27, y: -0.4}
+    yaw: -18
+    pitch: -18
+    roll: -5
+    distance: 9
+    zoom: 0.8
+    framingOffset: {x: 2.2, y: -0.4}
   - name: High Wide
     yaw: 15
     pitch: 24
     roll: 4
     distance: 13
-    zoom: 0.75
-    framingOffset: {x: 3.68, y: 0.5}
+    zoom: 1.3
+    framingOffset: {x: 2.5, y: 0.5}
   - name: Front Close
-    yaw: 7
-    pitch: 14
-    roll: -8.4
-    distance: 7.65
-    zoom: 0.956
-    framingOffset: {x: 6.07, y: 0.3}
+    yaw: 0
+    pitch: 2
+    roll: 0
+    distance: 7
+    zoom: 0.65
+    framingOffset: {x: 2, y: 0}
   - name: Back Right
     yaw: 165
     pitch: 10
-    roll: 7.8
-    distance: 7.07
-    zoom: 0.95
-    framingOffset: {x: -4.88, y: 1.3}
+    roll: 8
+    distance: 11
+    zoom: 1.05
+    framingOffset: {x: -2, y: 0.2}
   - name: Tilted Wide
-    yaw: -17
-    pitch: 15.7
-    roll: 11.4
+    yaw: -35
+    pitch: 15
+    roll: -12
     distance: 14
-    zoom: 0.788
-    framingOffset: {x: 8.8, y: 0.4}
+    zoom: 1.4
+    framingOffset: {x: 2.8, y: 0.4}
   shotTransitionDuration: 7
   openingOrbitStartsFromCurrentCameraPose: 0
   defaultOrbitShot:
@@ -1442,8 +1442,8 @@ MonoBehaviour:
     pitch: 0
     roll: 0
     distance: 10
-    zoom: 0.974
-    framingOffset: {x: 9.12, y: 0}
+    zoom: 1
+    framingOffset: {x: 2, y: 0}
   returnToDefaultDuration: 2.5
   orbitDuration: 7
   orbitDegrees: 270
@@ -3056,37 +3056,6 @@ Transform:
   m_Children: []
   m_Father: {fileID: 1525613332}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &1481022609
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1481022610}
-  m_Layer: 0
-  m_Name: GameObject
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &1481022610
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1481022609}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 540.7114, y: -0.00004, z: 3527.521}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1525613331
 GameObject:
   m_ObjectHideFlags: 0
@@ -3746,4 +3715,3 @@ SceneRoots:
   - {fileID: 2060811503}
   - {fileID: 37847672}
   - {fileID: 1179604713}
-  - {fileID: 1481022610}

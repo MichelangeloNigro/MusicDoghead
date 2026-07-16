@@ -43,6 +43,7 @@ public partial class RhythmChartTool : EditorWindow
     private int gridSubdivision = 2;
     private bool overrideTimingOffset;
     private float timingOffset;
+    private bool useHighQualityBeatAnalysis;
 
     private bool overrideTravelTimeVariation;
     private float travelTimeChance;
@@ -58,6 +59,22 @@ public partial class RhythmChartTool : EditorWindow
     private bool autoAssignSongOnController = true;
     private Vector2 scroll;
 
+    private bool isGenerating;
+    private Process generationProcess;
+    private readonly object generationLock = new object();
+    private readonly List<string> pendingGenerationOutput = new List<string>();
+    private readonly List<string> pendingGenerationErrors = new List<string>();
+    private readonly List<string> generationLogLines = new List<string>();
+    private Vector2 generationLogScroll;
+    private bool showGenerationLog = true;
+    private float generationProgress;
+    private double generationStartTime;
+    private string generationStatus = "Idle";
+    private string generationOutputPath;
+    private string generationCommandLine;
+    private bool generationWasCancelled;
+    private const int MaxGenerationLogLines = 120;
+
     [MenuItem("Tools/Rhythm Game/Chart Generator")]
     public static void Open()
     {
@@ -71,6 +88,28 @@ public partial class RhythmChartTool : EditorWindow
 
         FindGameController();
         ApplyDifficultyDefaults(false);
+    }
+
+    private void OnDisable()
+    {
+        EditorApplication.update -= UpdateGenerationProcess;
+
+        if (isGenerating && generationProcess != null)
+        {
+            try
+            {
+                if (!generationProcess.HasExited)
+                    generationProcess.Kill();
+            }
+            catch
+            {
+                // Ignore cleanup errors while Unity is closing or recompiling scripts.
+            }
+
+            generationProcess.Dispose();
+            generationProcess = null;
+            isGenerating = false;
+        }
     }
 
     private void OnGUI()
