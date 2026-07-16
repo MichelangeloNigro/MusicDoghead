@@ -19,6 +19,7 @@ public class RhythmEvolutionSystem : MonoBehaviour
     [SerializeField, Min(1)] private int clearsToEvolve = 20;
     [SerializeField, Min(1)] private int queenMistakesToDevolve = 1;
     [SerializeField, Min(1)] private int mistakesToDevolve = 9;
+    
     [Header("Queen Life Score Multiplier")]
     [SerializeField, Min(1)] private int queenLifeMultiplierChargesPerFullRing = 1;
     [SerializeField] private bool resetQueenLifeMultiplierWhenLeavingQueen = true;
@@ -167,13 +168,6 @@ public class RhythmEvolutionSystem : MonoBehaviour
     {
         if (characterRenderer != null)
             characterRenderer.color = GetFormColor(CurrentForm);
-
-        if (scoreSystem != null)
-        {
-            // Queen no longer changes coupon growth. Extra Queen rings now feed
-            // a separate score-only multiplier inside RhythmScoreSystem.
-            scoreSystem.SetFormCouponGrowthMultiplier(1f);
-        }
 
         FormChanged?.Invoke(CurrentForm);
     }

@@ -1,19 +1,16 @@
 using UnityEngine;
 
+// Manages all debug settings and features for rhythm gameplay
 [DefaultExecutionOrder(-10000)]
 public class RhythmDebugManager : MonoBehaviour
 {
     [Header("Master Switch")]
-    [Tooltip("Turn this off to hide gizmos, game-view obstacle labels, score debug UI, and debug console spam without editing every component.")]
+    [Tooltip("Enable/disable all debug features. Press toggle key during play mode to quickly switch.")]
     public bool debugEnabled = true;
-
-    [Tooltip("Press this during Play Mode to quickly disable/re-enable all managed debug features.")]
     public KeyCode toggleDebugKey = KeyCode.F10;
-
-    [Tooltip("When true, settings are pushed to scene components every frame. Usually leave this off and use Apply Debug Settings Now.")]
     public bool applyEveryFrame = false;
 
-    [Header("Scene / Gizmo Debug")]
+    [Header("Scene Debug")]
     public bool showSceneGizmos = true;
     public bool showHitWindowGizmo = true;
     public bool showSelectedObstacleLabels = true;
@@ -27,7 +24,7 @@ public class RhythmDebugManager : MonoBehaviour
 
     [Header("Camera Debug")]
     public bool showCameraChangeCountdown = true;
-    public Vector2 cameraCountdownPosition = new Vector2(16f, 16f);
+    public Vector2 cameraCountdownPosition = Vector2.zero;
     [Min(8)] public int cameraCountdownFontSize = 18;
     public Color cameraCountdownColor = Color.white;
 
@@ -43,7 +40,7 @@ public class RhythmDebugManager : MonoBehaviour
     public bool logFreestyle = false;
     public bool logInputLock = false;
 
-    [Header("Optional Direct References")]
+    // Direct references to game components
     public RhythmGameController gameController;
     public RhythmScoreSystem scoreSystem;
     public RhythmScoreDisplay scoreDisplay;
@@ -51,8 +48,10 @@ public class RhythmDebugManager : MonoBehaviour
     public RhythmEvolutionSystem evolutionSystem;
     public RhythmArcadeFlow arcadeFlow;
 
+    // Singleton instance
     public static RhythmDebugManager Instance { get; private set; }
 
+    // Static properties for easy access to debug settings
     public static Camera LabelCamera => Instance != null ? Instance.labelCamera : null;
     public static int ObstacleInputLabelFontSize => Instance != null ? Mathf.Max(8, Instance.obstacleInputLabelFontSize) : 18;
     public static Color ObstacleInputLabelColor => Instance != null ? Instance.obstacleInputLabelColor : Color.white;
@@ -61,14 +60,14 @@ public class RhythmDebugManager : MonoBehaviour
     public static bool ShowSceneGizmos => Instance == null || (Instance.debugEnabled && Instance.showSceneGizmos);
     public static bool ShowRuntimeObstacleButtonLabels => Instance == null || (Instance.debugEnabled && Instance.showObstacleInputLabels);
 
-    private void OnEnable()
+    private void Awake()
     {
         Instance = this;
         AutoFindMissingReferences();
         ApplyDebugSettingsNow();
     }
 
-    private void OnDisable()
+    private void OnDestroy()
     {
         if (Instance == this)
             Instance = null;
@@ -76,15 +75,18 @@ public class RhythmDebugManager : MonoBehaviour
 
     private void Update()
     {
+        // Toggle debug mode with key press
         if (toggleDebugKey != KeyCode.None && Input.GetKeyDown(toggleDebugKey))
             SetDebugEnabled(!debugEnabled);
 
+        // Apply settings every frame if enabled
         if (applyEveryFrame)
             ApplyDebugSettingsNow();
     }
 
     private void OnGUI()
     {
+        // Show camera countdown if enabled
         if (!debugEnabled || !showCameraChangeCountdown || cameraDirector == null)
             return;
 
@@ -94,6 +96,7 @@ public class RhythmDebugManager : MonoBehaviour
             fontStyle = FontStyle.Bold
         };
         style.normal.textColor = cameraCountdownColor;
+        
         GUI.Label(
             new Rect(cameraCountdownPosition.x, cameraCountdownPosition.y, 420f, 30f),
             cameraDirector.CameraChangeCountdownText,
@@ -103,67 +106,94 @@ public class RhythmDebugManager : MonoBehaviour
 
     private void OnValidate()
     {
-        Instance = this;
-
         if (Application.isPlaying)
             ApplyDebugSettingsNow();
     }
 
+    // Enable/disable all debug features
     public void SetDebugEnabled(bool enabled)
     {
         debugEnabled = enabled;
         ApplyDebugSettingsNow();
     }
 
+    // Apply current debug settings to all components
     public void ApplyDebugState()
     {
         ApplyDebugSettingsNow();
     }
 
-    public void DebugEndSongNow() => gameController?.DebugEndSongImmediately();
-    public void DebugPerfectClearRemaining() => gameController?.DebugPerfectClearRemainingSong();
-    public void DebugTriggerGameOver() => evolutionSystem?.DebugTriggerGameOver();
-    public void DebugCycleForm() => evolutionSystem?.DebugCycleForm();
-    public void DebugMaxCoupons() => scoreSystem?.DebugSetCouponsToMaximum();
-    public void DebugResetCoupons() => scoreSystem?.DebugResetCoupons();
-
-    [ContextMenu("Enable All Debug")]
-    public void EnableAllDebug()
-    {
-        SetDebugEnabled(true);
+    // Debug actions
+    public void DebugEndSongNow() 
+    { 
+        if (gameController != null) 
+            gameController.DebugEndSongImmediately(); 
     }
+    
+    public void DebugPerfectClearRemaining() 
+    { 
+        if (gameController != null) 
+            gameController.DebugPerfectClearRemainingSong(); 
+    }
+    
+    public void DebugTriggerGameOver() 
+    { 
+        if (evolutionSystem != null) 
+            evolutionSystem.DebugTriggerGameOver(); 
+    }
+    
+    public void DebugCycleForm() 
+    { 
+        if (evolutionSystem != null) 
+            evolutionSystem.DebugCycleForm(); 
+    }
+    
+    public void DebugMaxCoupons() 
+    { 
+        if (scoreSystem != null) 
+            scoreSystem.DebugSetCouponsToMaximum(); 
+    }
+    
+    public void DebugResetCoupons() 
+    { 
+        if (scoreSystem != null) 
+            scoreSystem.DebugResetCoupons(); 
+    }
+
+    // Preset configurations
+    [ContextMenu("Enable All Debug")]
+    public void EnableAllDebug() => SetDebugEnabled(true);
 
     [ContextMenu("Disable All Debug")]
-    public void DisableAllDebug()
-    {
-        SetDebugEnabled(false);
-    }
+    public void DisableAllDebug() => SetDebugEnabled(false);
 
     [ContextMenu("Apply Debug Settings Now")]
     public void ApplyDebugSettingsNow()
     {
-        Instance = this;
         AutoFindMissingReferences();
 
         bool active = debugEnabled;
 
-        foreach (RhythmGameController controller in FindObjectsOfType<RhythmGameController>(true))
+        // Apply settings to game controllers
+        foreach (RhythmGameController controller in Object.FindObjectsByType<RhythmGameController>())
             ApplyToController(controller, active);
 
-        foreach (RhythmScoreSystem system in FindObjectsOfType<RhythmScoreSystem>(true))
+        // Apply settings to score systems
+        foreach (RhythmScoreSystem system in Object.FindObjectsByType<RhythmScoreSystem>())
             ApplyToScoreSystem(system, active);
 
-        foreach (RhythmScoreDisplay display in FindObjectsOfType<RhythmScoreDisplay>(true))
+        // Apply settings to score displays
+        foreach (RhythmScoreDisplay display in Object.FindObjectsByType<RhythmScoreDisplay>())
             ApplyToScoreDisplay(display, active);
 
-        foreach (RhythmObstacle obstacle in FindObjectsOfType<RhythmObstacle>(true))
+        // Apply settings to obstacles
+        foreach (RhythmObstacle obstacle in Object.FindObjectsByType<RhythmObstacle>())
             obstacle.SetRuntimeDebugLabelVisible(active && showObstacleInputLabels);
     }
 
     private void ApplyToController(RhythmGameController controller, bool active)
     {
-        if (controller == null)
-            return;
+        if (controller == null) return;
 
         controller.showDebugGizmos = active && showSceneGizmos;
         controller.showHitWindowGizmo = active && showHitWindowGizmo;
@@ -175,8 +205,7 @@ public class RhythmDebugManager : MonoBehaviour
 
     private void ApplyToScoreSystem(RhythmScoreSystem system, bool active)
     {
-        if (system == null)
-            return;
+        if (system == null) return;
 
         system.enableScoreDebug = active && recordScoreDebugEntries;
         system.logScoreDebugToConsole = active && consoleLogs && logScoreDebug;
@@ -184,13 +213,13 @@ public class RhythmDebugManager : MonoBehaviour
 
     private void ApplyToScoreDisplay(RhythmScoreDisplay display, bool active)
     {
-        if (display == null)
-            return;
+        if (display == null) return;
 
         display.showDebugNumber = active && showScoreNumber;
         display.showDebugPanel = active && showScoreDebugPanel;
     }
 
+    // Preset configurations
     [ContextMenu("Preset: Clean Gameplay")]
     public void UseCleanGameplayPreset()
     {
@@ -236,6 +265,7 @@ public class RhythmDebugManager : MonoBehaviour
         ApplyDebugSettingsNow();
     }
 
+    // Automatically find missing references
     private void AutoFindMissingReferences()
     {
         if (gameController == null)
@@ -254,63 +284,17 @@ public class RhythmDebugManager : MonoBehaviour
             labelCamera = Camera.main;
     }
 
-    public static bool SceneGizmosEnabled(bool localEnabled)
-    {
-        return localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showSceneGizmos));
-    }
-
-    public static bool HitWindowGizmoEnabled(bool localEnabled)
-    {
-        return localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showSceneGizmos && Instance.showHitWindowGizmo));
-    }
-
-    public static bool ObstacleGizmosEnabled(bool localEnabled)
-    {
-        return localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showSceneGizmos));
-    }
-
-    public static bool ObstacleGizmoLabelsEnabled(bool localEnabled)
-    {
-        return localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showSelectedObstacleLabels));
-    }
-
-    public static bool ObstacleInputLabelsEnabled(bool localEnabled)
-    {
-        return localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showObstacleInputLabels));
-    }
-
-    public static bool RuntimeObstacleLabelsEnabled(bool localEnabled)
-    {
-        return ObstacleInputLabelsEnabled(localEnabled);
-    }
-
-    public static bool ScoreDebugPanelEnabled(bool localEnabled)
-    {
-        return localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showScoreDebugPanel));
-    }
-
-    public static bool ShouldRecordScoreDebug(bool localEnabled)
-    {
-        return localEnabled && (Instance == null || (Instance.debugEnabled && Instance.recordScoreDebugEntries));
-    }
-
-    public static bool ShouldLogScoreDebug(bool localEnabled)
-    {
-        return localEnabled && (Instance == null || (Instance.debugEnabled && Instance.consoleLogs && Instance.logScoreDebug));
-    }
-
-    public static bool ShouldLogGameplayEvents(bool localEnabled = true)
-    {
-        return localEnabled && (Instance == null || (Instance.debugEnabled && Instance.consoleLogs && Instance.logGameplayEvents));
-    }
-
-    public static bool ShouldLogFreestyle(bool localEnabled)
-    {
-        return localEnabled && (Instance == null || (Instance.debugEnabled && Instance.consoleLogs && Instance.logFreestyle));
-    }
-
-    public static bool ShouldLogInputLock(bool localEnabled)
-    {
-        return localEnabled && (Instance == null || (Instance.debugEnabled && Instance.consoleLogs && Instance.logInputLock));
-    }
+    // Static helper methods for checking debug settings
+    public static bool SceneGizmosEnabled(bool localEnabled) => localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showSceneGizmos));
+    public static bool HitWindowGizmoEnabled(bool localEnabled) => localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showSceneGizmos && Instance.showHitWindowGizmo));
+    public static bool ObstacleGizmosEnabled(bool localEnabled) => localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showSceneGizmos));
+    public static bool ObstacleGizmoLabelsEnabled(bool localEnabled) => localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showSelectedObstacleLabels));
+    public static bool ObstacleInputLabelsEnabled(bool localEnabled) => localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showObstacleInputLabels));
+    public static bool RuntimeObstacleLabelsEnabled(bool localEnabled) => ObstacleInputLabelsEnabled(localEnabled);
+    public static bool ScoreDebugPanelEnabled(bool localEnabled) => localEnabled && (Instance == null || (Instance.debugEnabled && Instance.showScoreDebugPanel));
+    public static bool ShouldRecordScoreDebug(bool localEnabled) => localEnabled && (Instance == null || (Instance.debugEnabled && Instance.recordScoreDebugEntries));
+    public static bool ShouldLogScoreDebug(bool localEnabled) => localEnabled && (Instance == null || (Instance.debugEnabled && Instance.consoleLogs && Instance.logScoreDebug));
+    public static bool ShouldLogGameplayEvents(bool localEnabled = true) => localEnabled && (Instance == null || (Instance.debugEnabled && Instance.consoleLogs && Instance.logGameplayEvents));
+    public static bool ShouldLogFreestyle(bool localEnabled) => localEnabled && (Instance == null || (Instance.debugEnabled && Instance.consoleLogs && Instance.logFreestyle));
+    public static bool ShouldLogInputLock(bool localEnabled) => localEnabled && (Instance == null || (Instance.debugEnabled && Instance.consoleLogs && Instance.logInputLock));
 }

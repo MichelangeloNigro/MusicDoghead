@@ -1,0 +1,280 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+#if UNITY_EDITOR
+using UnityEditor;
+#endif
+
+public partial class RhythmGameController
+{
+    private void StartSong(bool resetScore = true)
+    {
+        if (audioSource == null)
+        {
+            Debug.LogError("No AudioSource assigned.");
+            return;
+        }
+
+        if (chart == null)
+        {
+            Debug.LogError("No chart loaded.");
+            return;
+        }
+
+        ResetRuntimeState(resetScore);
+
+        audioSource.Play();
+        started = true;
+        songEndRaised = false;
+        SongStarted?.Invoke();
+    }
+
+    public bool IsStarted => started;
+
+    public float SongTime
+    {
+        get
+        {
+            if (audioSource == null)
+                return 0f;
+
+            return audioSource.time;
+        }
+    }
+
+    public float SongDuration
+    {
+        get
+        {
+            if (audioSource == null || audioSource.clip == null)
+                return 0f;
+
+            return audioSource.clip.length;
+        }
+    }
+
+    public void PlayChart(TextAsset newChart, AudioClip songClip)
+    {
+        PlayChartInternal(newChart, songClip, true);
+    }
+
+    public void PlayChartContinuingScore(TextAsset newChart, AudioClip songClip)
+    {
+        // Playlist tracks are scored individually. Evolution/session state lives
+        // outside the controller and remains intact while scoring starts fresh.
+        PlayChartInternal(newChart, songClip, true);
+    }
+
+    private void PlayChartInternal(TextAsset newChart, AudioClip songClip, bool resetScore)
+    {
+        if (newChart == null || audioSource == null)
+            return;
+
+        audioSource.Stop();
+        chartJson = newChart;
+        if (songClip != null)
+            audioSource.clip = songClip;
+
+        LoadChart();
+        if (chart == null || audioSource.clip == null)
+        {
+            Debug.LogError("The selected chart or its AudioClip could not be loaded.", this);
+            return;
+        }
+
+        StartSong(resetScore);
+    }
+
+    public void StopForGameOver()
+    {
+        if (audioSource != null)
+            audioSource.Stop();
+
+        for (int i = activeObstacles.Count - 1; i >= 0; i--)
+            if (activeObstacles[i] != null)
+                Destroy(activeObstacles[i].gameObject);
+
+        activeObstacles.Clear();
+        started = false;
+        songEndRaised = true;
+        SongStopped?.Invoke();
+    }
+
+    public void EditorPlay()
+    {
+        if (audioSource == null)
+            return;
+
+        if (chart == null)
+            LoadChart();
+
+        if (chart == null)
+            return;
+
+        if (!started)
+        {
+            float resumeTime = Mathf.Clamp(audioSource.time, 0f, SongDuration);
+            ResetRuntimeState();
+            ApplyAudioTime(resumeTime);
+            RebuildStateAtTime(resumeTime);
+            UpdateCurrentSection(resumeTime);
+            started = true;
+            songEndRaised = false;
+        }
+
+        audioSource.Play();
+        songEndRaised = false;
+        SongStarted?.Invoke();
+    }
+
+    public void EditorPause()
+    {
+        if (audioSource == null)
+            return;
+
+        audioSource.Pause();
+    }
+
+    public void EditorStop()
+    {
+        if (audioSource == null)
+            return;
+
+        audioSource.Stop();
+        ApplyAudioTime(0f);
+
+        ResetRuntimeState();
+        CurrentSection = null;
+        UpdateCurrentSection(0f);
+        started = false;
+        SongStopped?.Invoke();
+    }
+
+    public void EditorSeek(float time)
+    {
+        if (audioSource == null)
+            return;
+
+        if (chart == null)
+            LoadChart();
+
+        bool wasPlaying = audioSource.isPlaying;
+        bool shouldRemainStarted = started || wasPlaying;
+
+        time = Mathf.Clamp(time, 0f, SongDuration);
+
+        // Stop before setting the time so play-mode scrubbing changes the audible
+        // runtime AudioSource instead of fighting the old playhead for a frame.
+        audioSource.Stop();
+        ApplyAudioTime(time);
+
+        ResetRuntimeState();
+        RebuildStateAtTime(time);
+        UpdateCurrentSection(time);
+
+        started = shouldRemainStarted;
+        songEndRaised = false;
+
+        if (wasPlaying)
+        {
+            audioSource.Play();
+            SongStarted?.Invoke();
+        }
+        else
+        {
+            audioSource.Pause();
+        }
+    }
+
+    private void ApplyAudioTime(float time)
+    {
+        if (audioSource == null)
+            return;
+
+        if (audioSource.clip != null)
+            time = Mathf.Clamp(time, 0f, Mathf.Max(0f, audioSource.clip.length - 0.001f));
+        else
+            time = Mathf.Max(0f, time);
+
+        try
+        {
+            audioSource.time = time;
+        }
+        catch (Exception)
+        {
+            if (audioSource.clip == null)
+                return;
+        }
+
+        if (audioSource.clip == null)
+            return;
+
+        try
+        {
+            int sample = Mathf.Clamp(
+                Mathf.RoundToInt(time * audioSource.clip.frequency),
+                0,
+                Mathf.Max(0, audioSource.clip.samples - 1)
+            );
+            audioSource.timeSamples = sample;
+        }
+        catch (Exception)
+        {
+            // Some compressed/streaming clips do not allow setting timeSamples.
+            // In that case AudioSource.time above is the authoritative seek.
+        }
+    }
+
+
+    private void ResetRuntimeState(bool resetScore = true)
+    {
+        nextEventIndex = 0;
+        songEndRaised = false;
+        LastResolvedSongTime = 0f;
+
+        for (int i = activeObstacles.Count - 1; i >= 0; i--)
+        {
+            if (activeObstacles[i] != null)
+                Destroy(activeObstacles[i].gameObject);
+        }
+
+        activeObstacles.Clear();
+
+        if (resetScore && scoreSystem != null)
+            scoreSystem.ResetScore();
+    }
+
+    private void RebuildStateAtTime(float songTime)
+    {
+        if (chart == null || chart.events == null)
+            return;
+
+        nextEventIndex = 0;
+
+        while (nextEventIndex < chart.events.Count)
+        {
+            RhythmEvent rhythmEvent = chart.events[nextEventIndex];
+
+            float eventTravelTime = GetTravelTimeForEvent(rhythmEvent);
+            float spawnTime = rhythmEvent.time - eventTravelTime;
+
+            if (rhythmEvent.time < songTime)
+            {
+                nextEventIndex++;
+                continue;
+            }
+
+            if (spawnTime <= songTime && songTime <= rhythmEvent.time + badWindow)
+            {
+                SpawnObstacle(rhythmEvent);
+            }
+
+            if (spawnTime > songTime)
+                break;
+
+            nextEventIndex++;
+        }
+
+        UpdateActiveObstacles(songTime);
+    }
+}

@@ -1,0 +1,101 @@
+#if UNITY_EDITOR
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+
+public partial class RhythmChartTool : EditorWindow
+{
+    private const string DefaultPythonPath = @"C:\Program Files\Python311\python.exe";
+
+    private AudioClip mp3File;
+    private RhythmGameController targetController;
+    private string pythonPath = DefaultPythonPath;
+    private int difficultyIndex;
+    private readonly string[] difficulties = { "easy", "medium", "hard" };
+    private int seed = 1234;
+
+    private bool showAdvanced;
+    private bool useCustomObstaclePool;
+    private bool allowA = true;
+    private bool allowB = true;
+    private bool allowAB = true;
+    private bool allowUp;
+    private bool allowDown;
+    private bool allowAUp;
+    private bool allowADown;
+    private bool allowBUp;
+    private bool allowBDown;
+
+    private bool overrideDensity;
+    private float density = 0.45f;
+    private bool overrideMinSpacing;
+    private float minSpacing = 0.65f;
+    private bool overrideMaxRepeats;
+    private int maxRepeats = 3;
+
+    private bool overrideBeatAlignment;
+    private float beatAlignment = 0.94f;
+    private float beatSnapTolerance = 0.125f;
+    private int gridSubdivision = 2;
+    private bool overrideTimingOffset;
+    private float timingOffset;
+
+    private bool overrideTravelTimeVariation;
+    private float travelTimeChance;
+    private float travelTimeMin = 1.5f;
+    private float travelTimeMax = 2.6f;
+
+    private bool overrideRotationVariation;
+    private float rotationChance;
+    private float rotationMinDegrees = 120f;
+    private float rotationMaxDegrees = 180f;
+
+    private bool autoAssignGeneratedChart = true;
+    private bool autoAssignSongOnController = true;
+    private Vector2 scroll;
+
+    [MenuItem("Tools/Rhythm Game/Chart Generator")]
+    public static void Open()
+    {
+        GetWindow<RhythmChartTool>("Chart Generator");
+    }
+
+    private void OnEnable()
+    {
+        if (string.IsNullOrWhiteSpace(pythonPath) || pythonPath == "python")
+            pythonPath = DefaultPythonPath;
+
+        FindGameController();
+        ApplyDifficultyDefaults(false);
+    }
+
+    private void OnGUI()
+    {
+        RhythmChartToolUi.EnsureStyles();
+        DrawGeneratorHeader();
+
+        scroll = EditorGUILayout.BeginScrollView(scroll);
+        DrawSongStep();
+        DrawDifficultyStep();
+        DrawDesignerControlsStep();
+        DrawAdvancedStep();
+        DrawOutputStep();
+        DrawGenerateFooter();
+        EditorGUILayout.EndScrollView();
+
+        ApplyDifficultyDefaults(false);
+    }
+
+    private void FindGameController()
+    {
+        if (targetController != null)
+            return;
+
+        targetController = Object.FindAnyObjectByType<RhythmGameController>(FindObjectsInactive.Include);
+    }
+}
+#endif

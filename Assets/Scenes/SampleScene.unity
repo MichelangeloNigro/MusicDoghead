@@ -195,17 +195,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5ed98b8e210f614a956ea75cee7ece9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmScoreDisplay
+  scoreSystem: {fileID: 1430183087}
   showDebugNumber: 1
   debugScoreText: {fileID: 117080435}
-  reactionPulseScale: 1.35
-  reactionJumpDistance: 18
-  reactionReturnSpeed: 8
-  comboOrbitSpeedBoost: 2.5
-  comboOrbitBoostDuration: 0.35
   showDebugPanel: 1
   debugDetailsText: {fileID: 1835175623}
   debugCouponsText: {fileID: 221326955}
-  scoreSystem: {fileID: 1430183087}
   couponImages:
   - {fileID: 908129082}
   - {fileID: 1419733859}
@@ -234,6 +229,11 @@ MonoBehaviour:
   orbitHeight: 80
   orbitSpeed: 0.5
   pulseScale: 0.2
+  reactionPulseScale: 1.35
+  reactionJumpDistance: 18
+  reactionReturnSpeed: 8
+  comboOrbitSpeedBoost: 2.5
+  comboOrbitBoostDuration: 0.35
   useChaoticCouponPositions: 0
   chaosXAmount: 28
   chaosYAmount: 22
@@ -680,12 +680,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 213469213}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8.93, y: -0, z: 0}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 0}
+  m_Father: {fileID: 1676862784}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &221326953
 GameObject:
@@ -1029,7 +1029,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 479790470}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 61301820c6634cae99134161380f991c, type: 3}
+  m_Script: {fileID: 11500000, guid: d79456ac88947ff4fabb7903839d4696, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmArcadeFlow
   gameController: {fileID: 625848573}
@@ -1043,23 +1043,23 @@ MonoBehaviour:
   loadScreenAssetsFromResources: 1
   screenResourceFolder: UI/Screens
   themeResourcePath: UI/RhythmArcadeTheme
-  titleScreenTree: {fileID: 9197481963319205126, guid: 79511f52857c4ef2a9311ab9c50ae974, type: 3}
-  mainMenuScreenTree: {fileID: 9197481963319205126, guid: ea9b6efbf5f244e3bd9adf83fcc55148, type: 3}
-  singleTrackSelectionScreenTree: {fileID: 9197481963319205126, guid: c68fa48b2c5b4b988ee5c1462b4a6b74, type: 3}
-  playlistSelectionScreenTree: {fileID: 9197481963319205126, guid: 78c03ef05e5c42d6a915eb6b232b8333, type: 3}
-  optionsScreenTree: {fileID: 9197481963319205126, guid: 48b8c4fe2b9f4a61a5fe3d8c8fe5711b, type: 3}
-  aboutScreenTree: {fileID: 9197481963319205126, guid: e9adff88f02c4866a6fe519e4e78189b, type: 3}
-  howToPlayScreenTree: {fileID: 9197481963319205126, guid: 87b46a55b4c1402aa82fe72fe63b5fb0, type: 3}
-  pauseScreenTree: {fileID: 9197481963319205126, guid: 1a5a39b3fb3340849ad718de8d4bc0d4, type: 3}
-  clearScreenTree: {fileID: 9197481963319205126, guid: 1cd1b73fcac5495b89135e79852efd92, type: 3}
-  gameOverScreenTree: {fileID: 9197481963319205126, guid: 4eebf406d8484ae58c4014befc39b101, type: 3}
-  nameEntryScreenTree: {fileID: 9197481963319205126, guid: aa45c00da90f4f1297da33c9c9a63103, type: 3}
-  leaderboardScreenTree: {fileID: 9197481963319205126, guid: ce188ed1a30845678b3f446b8c087165, type: 3}
+  titleScreenTree: {fileID: 0}
+  mainMenuScreenTree: {fileID: 0}
+  singleTrackSelectionScreenTree: {fileID: 0}
+  playlistSelectionScreenTree: {fileID: 0}
+  optionsScreenTree: {fileID: 0}
+  aboutScreenTree: {fileID: 0}
+  howToPlayScreenTree: {fileID: 0}
+  pauseScreenTree: {fileID: 0}
+  clearScreenTree: {fileID: 0}
+  gameOverScreenTree: {fileID: 0}
+  nameEntryScreenTree: {fileID: 0}
+  leaderboardScreenTree: {fileID: 0}
   showSongSelectionOnAwake: 0
   showTitleScreenOnAwake: 1
   clearScreenSeconds: 10
   inputDebounceSeconds: 0.2
-  nameCharacters: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.- '
+  nameCharacters: ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-
   nameSlotCount: 5
   allowBackButtonInNameEntry: 1
   highScoreCelebrationMode: 0
@@ -1096,8 +1096,6 @@ MonoBehaviour:
   autoBindDocumentRoot: 1
   profile: {fileID: 11400000, guid: 2bf06c8e65d7466f8a8fbac6e0c1a4f2, type: 2}
   resourcesProfilePath: UI/RhythmArcadeUiAnimationProfile
-  sharedMenuCharacterElementName: shared-menu-character-sprite
-  triggerSharedCharacterOnPageTransitions: 0
   uiAudioSource: {fileID: 479790472}
   createAudioSourceIfMissing: 0
   menuCycleClip: {fileID: 0}
@@ -1582,37 +1580,37 @@ MonoBehaviour:
   m_GameObject: {fileID: 625848572}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6abf93578de95274795e4b7199e63153, type: 3}
+  m_Script: {fileID: 11500000, guid: 0adb6fc2c37d096438bbeeac7c50a55d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmGameController
+  showDebugGizmos: 1
+  showHitWindowGizmo: 1
+  showObstacleDebugLabels: 1
+  showRuntimeObstacleInputLabels: 1
+  debugFreestyle: 1
+  debugInputLock: 0
+  debugHitRadius: 0.35
+  debugSpawnColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  debugHitColor: {r: 0, g: 1, b: 1, a: 1}
+  debugTravelLineColor: {r: 1, g: 1, b: 1, a: 1}
   freestyleSafeDistanceFromObstacle: 0.3
   freestyleCooldown: 0.25
   maxFreestyleInputsBeforeObstacle: 3
-  debugFreestyle: 1
   useInputLock: 1
   defaultActionLockTime: 0.18
   comboActionLockTime: 0.24
-  debugInputLock: 1
   obstacleSfxSet: {fileID: 11400000, guid: f2ecf1888d1c6ca449eaf818b1ce1e4f, type: 2}
   sfxAudioSource: {fileID: 2060811502}
   sfxVolume: 1
   autoStart: 0
   audioSource: {fileID: 808454727}
-  chartJson: {fileID: 4900000, guid: 21962063f5ada6e448db787d75c22c33, type: 3}
+  chartJson: {fileID: 0}
   autoAssignAudioClipFromChart: 1
-  showDebugGizmos: 1
-  showHitWindowGizmo: 1
-  showObstacleDebugLabels: 1
-  showRuntimeObstacleInputLabels: 1
-  debugHitRadius: 0.35
-  debugSpawnColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
-  debugHitColor: {r: 0, g: 1, b: 1, a: 1}
-  debugTravelLineColor: {r: 1, g: 1, b: 1, a: 1}
   prefabSet: {fileID: 11400000, guid: 43e8e79b73037cd488eeb1622288cb4b, type: 2}
   spawnPoint: {fileID: 1676862784}
   hitPoint: {fileID: 1130838849}
   obstacleParent: {fileID: 213469214}
-  travelTime: 5
+  travelTime: 2.8
   perfectWindow: 0.05
   goodWindow: 0.1
   badWindow: 0.16
@@ -2961,7 +2959,7 @@ MonoBehaviour:
   m_GameObject: {fileID: 1430183086}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8e15558e7a6eb5945ab2c912b6e99b4d, type: 3}
+  m_Script: {fileID: 11500000, guid: 87110003a43c62b4eb9beee8ba44d2ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmScoreSystem
   perfectCenterMultiplier: 1.25
@@ -3007,7 +3005,7 @@ MonoBehaviour:
   - 0
   - 0
   - 0
-  couponGrowthBaseThreshold: 0.65
+  couponGrowthBaseThreshold: 1.25
   couponThresholdGrowthPerLevel: 1.28
   couponInfluenceFalloff: 0.65
   minimumCouponInfluence: 0.18
@@ -3017,17 +3015,17 @@ MonoBehaviour:
   goodMultiplierGrowth: 0.25
   maxCouponUpgradesPerHit: 2
   preferredCouponA: 0
-  preferredCouponB: 6
-  preferredCouponUp: 1
+  preferredCouponB: 4
+  preferredCouponUp: 2
   preferredCouponDown: 5
   preferredCouponAB: 2
-  preferredCouponAUp: 4
+  preferredCouponAUp: 1
   preferredCouponADown: 3
-  preferredCouponBUp: 0
+  preferredCouponBUp: 5
   preferredCouponBDown: 6
-  badScorePenalty: 5
-  missScorePenalty: 50
-  badCouponDecay: 3
+  badScorePenalty: 75
+  missScorePenalty: 250
+  badCouponDecay: 5
   missCouponRemainingPercent: 0.15
   badCouponChargeLoss: 1.25
   musicEnergy: 0
@@ -3153,11 +3151,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1676862783}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 26.33, y: 0.01, z: 0.01}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 213469214}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &1676862785
@@ -3742,9 +3741,8 @@ SceneRoots:
   - {fileID: 866081155}
   - {fileID: 1525613332}
   - {fileID: 2036311166}
-  - {fileID: 1676862784}
   - {fileID: 808454728}
-  - {fileID: 213469214}
+  - {fileID: 1676862784}
   - {fileID: 2060811503}
   - {fileID: 37847672}
   - {fileID: 1179604713}
