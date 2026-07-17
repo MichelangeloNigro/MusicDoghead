@@ -30,6 +30,18 @@ public class RhythmTrackLineController : MonoBehaviour
     [SerializeField] private bool useWorldSpace;
     [SerializeField] private int sortingOrder = -2;
 
+    [Header("Dog-Centered Vibration")]
+    [Tooltip("Gameplay character root. The vibration is strongest behind this transform and settles after it.")]
+    [SerializeField] private Transform characterAnchor;
+    [Tooltip("Used when no character anchor is assigned, in this line's local X space.")]
+    [SerializeField] private float fallbackCharacterLocalX = -7f;
+    [Tooltip("Distance behind the dog where the line reaches full vibration.")]
+    [SerializeField, Min(0f)] private float fullVibrationBehindDistance = 0.8f;
+    [Tooltip("Distance after the dog over which vibration fades to a stable line.")]
+    [SerializeField, Min(0.01f)] private float settleDistanceAfterCharacter = 2.2f;
+    [Tooltip("Keeps the strongest vibration visually underneath/just behind the dog.")]
+    [SerializeField] private float vibrationCenterOffset = -0.2f;
+
     [Header("Depth Echoes")]
     [SerializeField] private Vector3 firstEchoOffset = new(0f, -0.035f, 0.22f);
     [SerializeField] private Vector3 secondEchoOffset = new(0f, -0.07f, 0.44f);
@@ -262,6 +274,7 @@ public class RhythmTrackLineController : MonoBehaviour
         float frequency = activeStyle != null ? activeStyle.vibrationFrequency : 1.5f;
         float speed = activeStyle != null ? activeStyle.vibrationSpeed : 8f;
         float time = Time.time * speed;
+        float characterX = GetCharacterLocalX() + vibrationCenterOffset;
 
         for (int rendererIndex = 0; rendererIndex < renderers.Count; rendererIndex++)
         {
@@ -273,10 +286,9 @@ public class RhythmTrackLineController : MonoBehaviour
             {
                 float t = positions.Length <= 1 ? 0f : i / (positions.Length - 1f);
                 float x = Mathf.Lerp(-length * 0.5f, length * 0.5f, t);
-                float wave = Mathf.Sin(x * frequency + time + phaseOffset) * 0.58f;
-                wave += Mathf.Sin(x * frequency * 1.83f - time * 1.27f + phaseOffset) * 0.29f;
-                wave += (Mathf.PerlinNoise(x * frequency * 0.12f + 100f, time * 0.035f + rendererIndex * 5f) - 0.5f) * 0.26f;
-                positions[i] = new Vector3(x, wave * amplitude, 0f);
+                float envelope = GetVibrationEnvelope(x, characterX);
+                float wave = GetJaggedNoise(x, frequency, time, rendererIndex, phaseOffset);
+                positions[i] = new Vector3(x, wave * amplitude * envelope, 0f);
             }
 
             lineRenderer.SetPositions(positions);
@@ -285,6 +297,58 @@ public class RhythmTrackLineController : MonoBehaviour
             Color rendererColor = GetRendererColor(rendererIndex);
             lineRenderer.startColor = rendererColor;
             lineRenderer.endColor = rendererColor;
+        }
+    }
+
+    private float GetCharacterLocalX()
+    {
+        if (characterAnchor == null)
+            return fallbackCharacterLocalX;
+
+        return transform.InverseTransformPoint(characterAnchor.position).x;
+    }
+
+    private float GetVibrationEnvelope(float x, float characterX)
+    {
+        float fullAt = characterX - fullVibrationBehindDistance;
+        float stableAt = characterX + settleDistanceAfterCharacter;
+        if (x <= fullAt)
+            return 1f;
+
+        float fade = Mathf.InverseLerp(stableAt, fullAt, x);
+        return fade * fade * (3f - 2f * fade);
+    }
+
+    private static float GetJaggedNoise(float x, float frequency, float time, int rendererIndex, float phaseOffset)
+    {
+        // Random values are sampled on a coarse space/time grid and linearly joined.
+        // This produces sharp polygonal kinks without the regular rhythm of sine waves.
+        float spatialSample = x * Mathf.Max(0.05f, frequency) + phaseOffset * 3.1f;
+        int left = Mathf.FloorToInt(spatialSample);
+        float spatialT = spatialSample - left;
+        int timeFrame = Mathf.FloorToInt(time);
+        float timeT = time - timeFrame;
+
+        float currentLeft = SignedHash(left, timeFrame, rendererIndex);
+        float currentRight = SignedHash(left + 1, timeFrame, rendererIndex);
+        float nextLeft = SignedHash(left, timeFrame + 1, rendererIndex);
+        float nextRight = SignedHash(left + 1, timeFrame + 1, rendererIndex);
+
+        float current = Mathf.Lerp(currentLeft, currentRight, spatialT);
+        float next = Mathf.Lerp(nextLeft, nextRight, spatialT);
+        return Mathf.Lerp(current, next, timeT);
+    }
+
+    private static float SignedHash(int x, int timeFrame, int layer)
+    {
+        unchecked
+        {
+            uint hash = (uint)x * 374761393u;
+            hash += (uint)timeFrame * 668265263u;
+            hash += (uint)layer * 2246822519u;
+            hash = (hash ^ (hash >> 13)) * 1274126177u;
+            hash ^= hash >> 16;
+            return (hash / (float)uint.MaxValue) * 2f - 1f;
         }
     }
 

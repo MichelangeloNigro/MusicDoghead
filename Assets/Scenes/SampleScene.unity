@@ -2086,6 +2086,11 @@ MonoBehaviour:
   pointCount: 192
   useWorldSpace: 0
   sortingOrder: -2
+  characterAnchor: {fileID: 2036311166}
+  fallbackCharacterLocalX: -7
+  fullVibrationBehindDistance: 0.8
+  settleDistanceAfterCharacter: 2.2
+  vibrationCenterOffset: -0.2
   firstEchoOffset: {x: 0, y: -0.035, z: 0.22}
   secondEchoOffset: {x: 0, y: -0.07, z: 0.44}
   firstEchoAlpha: 0.24
