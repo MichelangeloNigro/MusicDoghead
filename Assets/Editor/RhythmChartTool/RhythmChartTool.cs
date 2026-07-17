@@ -31,9 +31,9 @@ public partial class RhythmChartTool : EditorWindow
     private bool allowBDown;
 
     private bool overrideDensity;
-    private float density = 0.45f;
+    private float density = 0.62f;
     private bool overrideMinSpacing;
-    private float minSpacing = 0.65f;
+    private float minSpacing = 0.36f;
     private bool overrideMaxRepeats;
     private int maxRepeats = 3;
 
@@ -43,7 +43,13 @@ public partial class RhythmChartTool : EditorWindow
     private int gridSubdivision = 2;
     private bool overrideTimingOffset;
     private float timingOffset;
+    private bool overrideForceTempo;
+    private float forceTempo = 120f;
+    private bool overrideFirstBeat;
+    private float firstBeatTime;
     private bool useHighQualityBeatAnalysis;
+    private bool useAccurateTempoSearch;
+    private bool useStudioAccuracyMode;
 
     private bool overrideTravelTimeVariation;
     private float travelTimeChance;

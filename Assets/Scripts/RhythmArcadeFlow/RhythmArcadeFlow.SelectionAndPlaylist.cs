@@ -256,6 +256,7 @@ public partial class RhythmArcadeFlow
 
     private bool TryPlayChartThroughController(TextAsset chart, AudioClip song)
     {
+        //gameController.PlayChart(chart,song);
         MethodInfo method = gameController.GetType().GetMethod("PlayChart", BindingFlags.Instance | BindingFlags.Public, null, new[] { typeof(TextAsset), typeof(AudioClip) }, null);
         if (method == null) return false;
         method.Invoke(gameController, new object[] { chart, song });

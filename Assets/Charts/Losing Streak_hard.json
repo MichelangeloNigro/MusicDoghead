@@ -5,121 +5,129 @@
   "duration": 105.744,
   "events": [
     {
-      "time": 2.027,
-      "type": "B",
-      "intensity": 0.075,
-      "travelTime": 0.0,
+      "time": 2.023,
+      "type": "UP",
+      "intensity": 0.082,
+      "travelTime": 2.683,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
       "time": 2.635,
-      "type": "A",
-      "intensity": 0.059,
+      "type": "B",
+      "intensity": 0.058,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 2.891,
-      "type": "B",
-      "intensity": 0.08,
+      "time": 2.944,
+      "type": "UP",
+      "intensity": 0.099,
       "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
       "time": 3.275,
-      "type": "DOWN",
-      "intensity": 0.284,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 3.872,
-      "type": "A",
-      "intensity": 0.085,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 4.107,
       "type": "UP",
-      "intensity": 0.093,
+      "intensity": 0.305,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 180.0
+    },
+    {
+      "time": 3.861,
+      "type": "B_UP",
+      "intensity": 0.098,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 4.165,
+      "type": "DOWN",
+      "intensity": 0.111,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
       "time": 4.491,
-      "type": "B",
-      "intensity": 0.275,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 5.312,
       "type": "DOWN",
-      "intensity": 0.093,
-      "travelTime": 1.936,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 5.909,
-      "type": "UP",
-      "intensity": 0.178,
+      "intensity": 0.282,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 6.197,
-      "type": "A",
-      "intensity": 0.136,
+      "time": 4.709,
+      "type": "B_UP",
+      "intensity": 0.16,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 5.301,
+      "type": "UP",
+      "intensity": 0.111,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 180.0
+    },
+    {
+      "time": 5.899,
+      "type": "B",
+      "intensity": 0.174,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 6.192,
+      "type": "DOWN",
+      "intensity": 0.087,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
       "time": 6.496,
-      "type": "UP",
-      "intensity": 0.155,
+      "type": "DOWN",
+      "intensity": 0.168,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
       "time": 7.104,
-      "type": "A",
-      "intensity": 0.114,
-      "travelTime": 1.945,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 7.392,
-      "type": "A",
-      "intensity": 0.067,
+      "type": "B_DOWN",
+      "intensity": 0.131,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 7.755,
+      "time": 7.396,
       "type": "UP",
-      "intensity": 0.129,
+      "intensity": 0.081,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 7.979,
+      "time": 7.689,
+      "type": "UP",
+      "intensity": 0.079,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -180.0
+    },
+    {
+      "time": 7.947,
       "type": "A",
-      "intensity": 0.114,
+      "intensity": 0.13,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
@@ -127,133 +135,85 @@
     {
       "time": 8.192,
       "type": "B",
-      "intensity": 0.194,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
+      "intensity": 0.198,
+      "travelTime": 2.56,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 8.832,
-      "type": "A",
-      "intensity": 0.14,
+      "time": 8.821,
+      "type": "B",
+      "intensity": 0.129,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 9.173,
-      "type": "A",
-      "intensity": 0.149,
-      "travelTime": 0.0,
+      "time": 9.131,
+      "type": "A_DOWN",
+      "intensity": 0.147,
+      "travelTime": 2.604,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 9.493,
+      "time": 9.429,
       "type": "DOWN",
-      "intensity": 0.136,
-      "travelTime": 1.911,
+      "intensity": 0.137,
+      "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 9.696,
+      "time": 9.766,
       "type": "UP",
       "intensity": 0.106,
-      "travelTime": 2.074,
+      "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 10.091,
+      "time": 10.08,
+      "type": "B",
+      "intensity": 0.17,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 10.677,
       "type": "A",
-      "intensity": 0.165,
+      "intensity": 0.18,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 10.464,
-      "type": "A",
-      "intensity": 0.121,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 10.688,
-      "type": "B_UP",
-      "intensity": 0.158,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 10.933,
+      "time": 10.971,
       "type": "UP",
-      "intensity": 0.097,
+      "intensity": 0.131,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 11.285,
+      "time": 11.275,
       "type": "A",
-      "intensity": 0.128,
+      "intensity": 0.134,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 11.563,
-      "type": "UP",
-      "intensity": 0.078,
-      "travelTime": 0.0,
+      "time": 11.57,
+      "type": "A",
+      "intensity": 0.071,
+      "travelTime": 2.71,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 11.883,
-      "type": "B",
-      "intensity": 0.149,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 12.277,
-      "type": "B",
-      "intensity": 0.086,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
-    },
-    {
-      "time": 12.48,
-      "type": "B_DOWN",
-      "intensity": 0.135,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 12.843,
-      "type": "B",
-      "intensity": 0.099,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 13.077,
-      "type": "B",
-      "intensity": 0.165,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 13.408,
+      "time": 11.872,
       "type": "UP",
       "intensity": 0.156,
       "travelTime": 0.0,
@@ -261,63 +221,7 @@
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 13.675,
-      "type": "UP",
-      "intensity": 0.23,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 14.272,
-      "type": "B",
-      "intensity": 0.188,
-      "travelTime": 2.159,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 180.0
-    },
-    {
-      "time": 14.549,
-      "type": "A",
-      "intensity": 0.159,
-      "travelTime": 2.103,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 14.869,
-      "type": "A",
-      "intensity": 0.147,
-      "travelTime": 2.098,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 15.115,
-      "type": "B",
-      "intensity": 0.101,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 15.456,
-      "type": "UP",
-      "intensity": 0.157,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 16.011,
-      "type": "B",
-      "intensity": 0.115,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 180.0
-    },
-    {
-      "time": 16.523,
+      "time": 12.48,
       "type": "A",
       "intensity": 0.145,
       "travelTime": 0.0,
@@ -325,15 +229,191 @@
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 17.077,
+      "time": 12.784,
+      "type": "UP",
+      "intensity": 0.1,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 13.067,
+      "type": "UP",
+      "intensity": 0.172,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 13.365,
+      "type": "B_UP",
+      "intensity": 0.137,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 13.664,
+      "type": "A",
+      "intensity": 0.242,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 14.272,
+      "type": "UP",
+      "intensity": 0.208,
+      "travelTime": 2.645,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 14.561,
+      "type": "B",
+      "intensity": 0.177,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 14.859,
       "type": "DOWN",
-      "intensity": 0.144,
+      "intensity": 0.149,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 15.151,
+      "type": "A",
+      "intensity": 0.107,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 180.0
+    },
+    {
+      "time": 15.456,
+      "type": "A",
+      "intensity": 0.179,
+      "travelTime": 2.744,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 16.011,
+      "type": "B",
+      "intensity": 0.128,
+      "travelTime": 2.729,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -180.0
+    },
+    {
+      "time": 16.277,
+      "type": "B",
+      "intensity": 0.155,
+      "travelTime": 2.735,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 16.523,
+      "type": "A",
+      "intensity": 0.154,
+      "travelTime": 2.687,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 17.077,
+      "type": "A",
+      "intensity": 0.162,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -180.0
+    },
+    {
+      "time": 17.4,
+      "type": "B",
+      "intensity": 0.152,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
       "time": 17.707,
+      "type": "B",
+      "intensity": 0.211,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 18.045,
+      "type": "DOWN",
+      "intensity": 0.149,
+      "travelTime": 2.635,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 18.357,
+      "type": "B",
+      "intensity": 0.11,
+      "travelTime": 2.676,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 18.702,
+      "type": "DOWN",
+      "intensity": 0.085,
+      "travelTime": 2.721,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 19.04,
+      "type": "B",
+      "intensity": 0.196,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 19.552,
+      "type": "A",
+      "intensity": 0.216,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 167.035
+    },
+    {
+      "time": 19.897,
+      "type": "A",
+      "intensity": 0.18,
+      "travelTime": 2.749,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 20.235,
+      "type": "UP",
+      "intensity": 0.176,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 20.532,
+      "type": "UP",
+      "intensity": 0.131,
+      "travelTime": 2.603,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 20.832,
       "type": "DOWN",
       "intensity": 0.193,
       "travelTime": 0.0,
@@ -341,129 +421,57 @@
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 18.112,
-      "type": "A_UP",
-      "intensity": 0.119,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 18.357,
-      "type": "DOWN",
-      "intensity": 0.101,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 18.731,
-      "type": "B",
-      "intensity": 0.088,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
-    },
-    {
-      "time": 19.04,
-      "type": "UP",
-      "intensity": 0.188,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 19.552,
-      "type": "B",
-      "intensity": 0.175,
-      "travelTime": 1.928,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 19.915,
-      "type": "UP",
-      "intensity": 0.158,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 20.235,
-      "type": "UP",
-      "intensity": 0.165,
-      "travelTime": 1.911,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 20.523,
-      "type": "DOWN",
-      "intensity": 0.125,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 20.843,
-      "type": "A",
-      "intensity": 0.171,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
       "time": 21.429,
-      "type": "B",
-      "intensity": 0.142,
-      "travelTime": 0.0,
+      "type": "DOWN",
+      "intensity": 0.145,
+      "travelTime": 2.62,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 21.696,
+      "time": 21.729,
       "type": "A",
-      "intensity": 0.112,
+      "intensity": 0.185,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
       "time": 22.037,
-      "type": "B",
-      "intensity": 0.093,
+      "type": "A",
+      "intensity": 0.104,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 22.315,
-      "type": "UP",
-      "intensity": 0.132,
+      "time": 22.323,
+      "type": "DOWN",
+      "intensity": 0.097,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 22.656,
+      "time": 22.627,
       "type": "UP",
-      "intensity": 0.299,
-      "travelTime": 1.862,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
+      "intensity": 0.33,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 164.949
     },
     {
       "time": 23.157,
       "type": "DOWN",
-      "intensity": 0.207,
-      "travelTime": 2.147,
+      "intensity": 0.214,
+      "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 23.488,
+      "time": 23.471,
       "type": "B",
-      "intensity": 0.153,
+      "intensity": 0.098,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
@@ -471,1701 +479,101 @@
     {
       "time": 23.797,
       "type": "DOWN",
-      "intensity": 0.205,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 24.416,
-      "type": "DOWN",
-      "intensity": 0.262,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 24.907,
-      "type": "A_UP",
-      "intensity": 0.137,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 25.173,
-      "type": "DOWN",
-      "intensity": 0.181,
-      "travelTime": 2.114,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 25.92,
-      "type": "UP",
-      "intensity": 0.183,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 26.187,
-      "type": "DOWN",
-      "intensity": 0.22,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 26.485,
-      "type": "A",
-      "intensity": 0.222,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 27.104,
-      "type": "DOWN",
-      "intensity": 0.198,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 180.0
-    },
-    {
-      "time": 27.712,
-      "type": "UP",
-      "intensity": 0.177,
-      "travelTime": 2.087,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 27.979,
-      "type": "A",
-      "intensity": 0.202,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
-    },
-    {
-      "time": 28.309,
-      "type": "UP",
-      "intensity": 0.12,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 28.576,
-      "type": "UP",
-      "intensity": 0.118,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 28.864,
-      "type": "A",
-      "intensity": 0.189,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
-    },
-    {
-      "time": 29.173,
-      "type": "UP",
-      "intensity": 0.114,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 29.483,
-      "type": "B",
-      "intensity": 0.101,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 29.717,
-      "type": "A",
-      "intensity": 0.148,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 29.931,
-      "type": "A",
-      "intensity": 0.116,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 30.389,
-      "type": "B",
-      "intensity": 0.173,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 30.72,
-      "type": "A",
-      "intensity": 0.179,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 30.997,
-      "type": "A",
-      "intensity": 0.194,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 167.035
-    },
-    {
-      "time": 31.264,
-      "type": "DOWN",
-      "intensity": 0.145,
-      "travelTime": 2.075,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 31.573,
-      "type": "DOWN",
-      "intensity": 0.291,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 32.171,
-      "type": "A",
-      "intensity": 0.15,
-      "travelTime": 1.894,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 32.448,
-      "type": "DOWN",
-      "intensity": 0.2,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 32.811,
-      "type": "UP",
-      "intensity": 0.13,
-      "travelTime": 1.942,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 33.301,
-      "type": "UP",
-      "intensity": 0.183,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 33.963,
-      "type": "A",
-      "intensity": 0.223,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 34.24,
-      "type": "B",
-      "intensity": 0.168,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 34.571,
-      "type": "UP",
-      "intensity": 0.151,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 164.949
-    },
-    {
-      "time": 34.784,
-      "type": "A",
-      "intensity": 0.167,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 35.168,
-      "type": "DOWN",
-      "intensity": 0.234,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 35.712,
-      "type": "UP",
-      "intensity": 0.084,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 36.288,
-      "type": "B",
-      "intensity": 0.123,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 36.939,
-      "type": "A",
-      "intensity": 0.262,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 37.291,
-      "type": "UP",
-      "intensity": 0.182,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 37.493,
-      "type": "UP",
-      "intensity": 0.176,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -138.751
-    },
-    {
-      "time": 37.76,
-      "type": "B_UP",
-      "intensity": 0.158,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 38.112,
-      "type": "UP",
-      "intensity": 0.156,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 38.4,
-      "type": "B",
-      "intensity": 0.185,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 38.741,
-      "type": "DOWN",
-      "intensity": 0.322,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 180.0
-    },
-    {
-      "time": 39.147,
-      "type": "A",
-      "intensity": 0.142,
-      "travelTime": 1.895,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 39.349,
-      "type": "UP",
-      "intensity": 0.18,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 39.552,
-      "type": "UP",
-      "intensity": 0.189,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 39.925,
-      "type": "B",
       "intensity": 0.229,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 40.416,
-      "type": "B",
-      "intensity": 0.221,
-      "travelTime": 2.079,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 40.96,
-      "type": "DOWN",
-      "intensity": 0.209,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 41.429,
-      "type": "A",
-      "intensity": 0.184,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 41.899,
-      "type": "UP",
-      "intensity": 0.224,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 42.336,
-      "type": "B",
-      "intensity": 0.315,
-      "travelTime": 1.831,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 42.613,
-      "type": "B",
-      "intensity": 0.207,
-      "travelTime": 2.145,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 42.933,
-      "type": "DOWN",
-      "intensity": 0.319,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 43.2,
-      "type": "UP",
-      "intensity": 0.207,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 43.467,
-      "type": "A",
-      "intensity": 0.304,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 43.797,
-      "type": "UP",
-      "intensity": 0.192,
-      "travelTime": 2.08,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 44.032,
-      "type": "DOWN",
-      "intensity": 0.193,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 44.48,
-      "type": "DOWN",
-      "intensity": 0.201,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 44.715,
-      "type": "B",
-      "intensity": 0.2,
-      "travelTime": 2.12,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 45.003,
-      "type": "B",
-      "intensity": 0.236,
-      "travelTime": 2.189,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 45.291,
-      "type": "UP",
-      "intensity": 0.16,
-      "travelTime": 2.122,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 45.611,
-      "type": "DOWN",
-      "intensity": 0.283,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 45.856,
-      "type": "B",
-      "intensity": 0.292,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 46.443,
-      "type": "B",
-      "intensity": 0.147,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 46.784,
-      "type": "UP",
-      "intensity": 0.218,
-      "travelTime": 1.853,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 47.083,
-      "type": "A",
-      "intensity": 0.224,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 47.584,
-      "type": "B",
-      "intensity": 0.287,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 47.808,
-      "type": "A",
-      "intensity": 0.216,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 48.192,
-      "type": "B",
-      "intensity": 0.237,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 48.565,
-      "type": "UP",
-      "intensity": 0.192,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 48.821,
-      "type": "UP",
-      "intensity": 0.158,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 49.184,
-      "type": "B",
-      "intensity": 0.249,
-      "travelTime": 2.188,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 49.493,
-      "type": "UP",
-      "intensity": 0.293,
-      "travelTime": 1.905,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 50.091,
-      "type": "DOWN",
-      "intensity": 0.249,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 50.357,
-      "type": "B",
-      "intensity": 0.221,
-      "travelTime": 1.893,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 50.688,
-      "type": "B",
-      "intensity": 0.257,
-      "travelTime": 2.207,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
-    },
-    {
-      "time": 50.891,
-      "type": "B_DOWN",
-      "intensity": 0.143,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 51.253,
-      "type": "DOWN",
-      "intensity": 0.283,
-      "travelTime": 2.131,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 51.883,
-      "type": "DOWN",
-      "intensity": 0.206,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 52.16,
-      "type": "A",
-      "intensity": 0.164,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -166.121
-    },
-    {
-      "time": 52.491,
-      "type": "A",
-      "intensity": 0.218,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 52.725,
+      "time": 24.094,
       "type": "UP",
       "intensity": 0.162,
-      "travelTime": 0.0,
+      "travelTime": 2.632,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 53.056,
-      "type": "A",
-      "intensity": 0.325,
-      "travelTime": 1.823,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 53.675,
+      "time": 24.395,
       "type": "UP",
-      "intensity": 0.177,
+      "intensity": 0.273,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 53.941,
+      "time": 24.928,
       "type": "B",
-      "intensity": 0.24,
+      "intensity": 0.171,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 54.272,
-      "type": "UP",
-      "intensity": 0.167,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 54.549,
-      "type": "UP",
-      "intensity": 0.177,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 54.869,
-      "type": "B_UP",
-      "intensity": 0.328,
+      "time": 25.28,
+      "type": "DOWN",
+      "intensity": 0.109,
       "travelTime": 0.0,
       "rotateOnApproach": true,
-      "spawnRotationDegrees": 138.011
+      "spawnRotationDegrees": -138.751
     },
     {
-      "time": 55.456,
+      "time": 25.92,
       "type": "DOWN",
-      "intensity": 0.157,
+      "intensity": 0.2,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 55.723,
-      "type": "DOWN",
-      "intensity": 0.181,
-      "travelTime": 1.936,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 56.064,
-      "type": "B_UP",
-      "intensity": 0.22,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 56.331,
-      "type": "UP",
-      "intensity": 0.269,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 56.661,
+      "time": 26.198,
       "type": "B",
-      "intensity": 0.295,
+      "intensity": 0.224,
       "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 57.259,
-      "type": "DOWN",
+      "time": 26.485,
+      "type": "B",
       "intensity": 0.226,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 57.536,
-      "type": "DOWN",
-      "intensity": 0.23,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 57.856,
-      "type": "B_DOWN",
-      "intensity": 0.237,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 58.443,
+      "time": 27.104,
       "type": "UP",
-      "intensity": 0.355,
+      "intensity": 0.219,
       "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 180.0
     },
     {
-      "time": 59.04,
-      "type": "UP",
-      "intensity": 0.149,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 59.317,
+      "time": 27.712,
       "type": "A",
-      "intensity": 0.211,
+      "intensity": 0.195,
+      "travelTime": 2.5,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 28.001,
+      "type": "UP",
+      "intensity": 0.226,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 59.573,
-      "type": "B",
-      "intensity": 0.147,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 59.904,
-      "type": "B",
+      "time": 28.299,
+      "type": "UP",
       "intensity": 0.126,
-      "travelTime": 0.0,
+      "travelTime": 2.703,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 60.117,
-      "type": "A_DOWN",
-      "intensity": 0.211,
-      "travelTime": 2.072,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 60.619,
-      "type": "DOWN",
-      "intensity": 0.179,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 60.821,
-      "type": "UP",
-      "intensity": 0.213,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 61.131,
-      "type": "B",
-      "intensity": 0.263,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 61.739,
-      "type": "A",
-      "intensity": 0.176,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 62.304,
-      "type": "UP",
-      "intensity": 0.211,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 62.592,
-      "type": "A",
-      "intensity": 0.183,
-      "travelTime": 2.117,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 62.923,
-      "type": "A",
-      "intensity": 0.177,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 63.189,
-      "type": "UP",
-      "intensity": 0.147,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 63.531,
-      "type": "A",
-      "intensity": 0.168,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 180.0
-    },
-    {
-      "time": 63.787,
-      "type": "UP",
-      "intensity": 0.149,
-      "travelTime": 2.068,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 64.117,
-      "type": "UP",
-      "intensity": 0.147,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 64.384,
-      "type": "B_DOWN",
-      "intensity": 0.154,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 64.715,
-      "type": "A",
-      "intensity": 0.221,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 64.981,
-      "type": "UP",
-      "intensity": 0.154,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 65.323,
-      "type": "B",
-      "intensity": 0.197,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 65.909,
-      "type": "DOWN",
-      "intensity": 0.178,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
-    },
-    {
-      "time": 66.187,
-      "type": "A",
-      "intensity": 0.175,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 66.507,
-      "type": "A",
-      "intensity": 0.21,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 180.0
-    },
-    {
-      "time": 66.795,
-      "type": "B",
-      "intensity": 0.153,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 67.104,
-      "type": "B",
-      "intensity": 0.156,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 67.371,
-      "type": "A",
-      "intensity": 0.155,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 67.712,
-      "type": "A",
-      "intensity": 0.138,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 67.979,
-      "type": "B",
-      "intensity": 0.109,
-      "travelTime": 2.058,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 68.299,
-      "type": "B",
-      "intensity": 0.191,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
-    },
-    {
-      "time": 68.907,
-      "type": "DOWN",
-      "intensity": 0.104,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 69.152,
-      "type": "B",
-      "intensity": 0.067,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 69.493,
-      "type": "DOWN",
-      "intensity": 0.149,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 69.771,
-      "type": "B",
-      "intensity": 0.14,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 70.08,
-      "type": "A",
-      "intensity": 0.189,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 70.357,
-      "type": "A",
-      "intensity": 0.148,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 70.688,
-      "type": "UP",
-      "intensity": 0.158,
-      "travelTime": 2.101,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 180.0
-    },
-    {
-      "time": 70.965,
-      "type": "UP",
-      "intensity": 0.194,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 71.296,
-      "type": "DOWN",
-      "intensity": 0.129,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 71.563,
-      "type": "DOWN",
-      "intensity": 0.136,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 180.0
-    },
-    {
-      "time": 71.883,
-      "type": "A",
-      "intensity": 0.19,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 72.48,
-      "type": "A",
-      "intensity": 0.179,
-      "travelTime": 2.088,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 72.768,
-      "type": "DOWN",
-      "intensity": 0.176,
-      "travelTime": 2.093,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 73.077,
-      "type": "UP",
-      "intensity": 0.147,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 73.333,
-      "type": "DOWN",
-      "intensity": 0.13,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 73.664,
-      "type": "B",
-      "intensity": 0.182,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 73.941,
-      "type": "DOWN",
-      "intensity": 0.119,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 74.229,
-      "type": "UP",
-      "intensity": 0.124,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 74.528,
-      "type": "UP",
-      "intensity": 0.153,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 74.752,
-      "type": "B",
-      "intensity": 0.159,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 75.275,
-      "type": "DOWN",
-      "intensity": 0.174,
-      "travelTime": 2.133,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 75.819,
-      "type": "DOWN",
-      "intensity": 0.15,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 76.064,
-      "type": "B",
-      "intensity": 0.11,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 76.363,
-      "type": "B",
-      "intensity": 0.27,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 76.651,
-      "type": "UP",
-      "intensity": 0.077,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 76.96,
-      "type": "A",
-      "intensity": 0.179,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 77.525,
-      "type": "UP",
-      "intensity": 0.266,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 77.749,
-      "type": "UP",
-      "intensity": 0.139,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 78.133,
-      "type": "A",
-      "intensity": 0.334,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 78.528,
-      "type": "A",
-      "intensity": 0.128,
-      "travelTime": 1.916,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 78.741,
-      "type": "UP",
-      "intensity": 0.228,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -158.336
-    },
-    {
-      "time": 79.36,
-      "type": "B",
-      "intensity": 0.317,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 79.584,
-      "type": "DOWN",
-      "intensity": 0.205,
-      "travelTime": 1.883,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 79.947,
-      "type": "UP",
-      "intensity": 0.301,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 80.331,
-      "type": "B",
-      "intensity": 0.152,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 80.533,
-      "type": "UP",
-      "intensity": 0.223,
-      "travelTime": 2.069,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 80.864,
-      "type": "A",
-      "intensity": 0.129,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 81.12,
-      "type": "DOWN",
-      "intensity": 0.261,
-      "travelTime": 2.124,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 81.419,
-      "type": "A",
-      "intensity": 0.232,
-      "travelTime": 1.93,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 81.739,
-      "type": "B",
-      "intensity": 0.257,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 82.016,
-      "type": "B",
-      "intensity": 0.207,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 82.379,
-      "type": "B_UP",
-      "intensity": 0.196,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 82.592,
-      "type": "A",
-      "intensity": 0.172,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 82.987,
-      "type": "UP",
-      "intensity": 0.194,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 83.285,
-      "type": "DOWN",
-      "intensity": 0.163,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 83.52,
-      "type": "A",
-      "intensity": 0.302,
-      "travelTime": 1.931,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
-    },
-    {
-      "time": 83.787,
-      "type": "A",
-      "intensity": 0.164,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 84.085,
-      "type": "B",
-      "intensity": 0.173,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 84.363,
-      "type": "UP",
-      "intensity": 0.158,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 84.715,
-      "type": "B",
-      "intensity": 0.364,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 84.96,
-      "type": "UP",
-      "intensity": 0.152,
-      "travelTime": 1.927,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 85.323,
-      "type": "B",
-      "intensity": 0.269,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 85.621,
-      "type": "A",
-      "intensity": 0.275,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 85.952,
-      "type": "A",
-      "intensity": 0.143,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 86.24,
-      "type": "DOWN",
-      "intensity": 0.081,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": -180.0
-    },
-    {
-      "time": 86.517,
-      "type": "UP",
-      "intensity": 0.343,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 86.816,
-      "type": "B",
-      "intensity": 0.203,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 87.093,
-      "type": "B",
-      "intensity": 0.308,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 87.68,
-      "type": "UP",
-      "intensity": 0.265,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 87.957,
-      "type": "UP",
-      "intensity": 0.184,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 88.384,
-      "type": "A",
-      "intensity": 0.201,
-      "travelTime": 2.127,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 88.907,
-      "type": "B",
-      "intensity": 0.278,
-      "travelTime": 2.137,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 89.173,
-      "type": "A",
-      "intensity": 0.185,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 89.504,
-      "type": "DOWN",
-      "intensity": 0.26,
-      "travelTime": 2.192,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 89.771,
-      "type": "A",
-      "intensity": 0.292,
-      "travelTime": 2.235,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 90.08,
-      "type": "A",
-      "intensity": 0.249,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 90.667,
-      "type": "B",
-      "intensity": 0.302,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 91.285,
-      "type": "DOWN",
-      "intensity": 0.203,
-      "travelTime": 2.145,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 157.439
-    },
-    {
-      "time": 91.541,
-      "type": "DOWN",
-      "intensity": 0.186,
-      "travelTime": 2.102,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 91.883,
-      "type": "B",
-      "intensity": 0.205,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 92.16,
-      "type": "A",
-      "intensity": 0.259,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 92.427,
-      "type": "UP",
-      "intensity": 0.249,
-      "travelTime": 1.913,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 93.067,
-      "type": "B",
-      "intensity": 0.199,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 93.344,
-      "type": "A",
-      "intensity": 0.262,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 93.696,
-      "type": "UP",
-      "intensity": 0.215,
-      "travelTime": 0.0,
-      "rotateOnApproach": true,
-      "spawnRotationDegrees": 180.0
-    },
-    {
-      "time": 93.931,
-      "type": "B",
-      "intensity": 0.134,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 94.272,
-      "type": "A",
-      "intensity": 0.354,
-      "travelTime": 2.123,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 94.869,
-      "type": "UP",
-      "intensity": 0.18,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 95.093,
-      "type": "A",
-      "intensity": 0.159,
-      "travelTime": 2.095,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 95.467,
-      "type": "DOWN",
-      "intensity": 0.228,
-      "travelTime": 1.909,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 96.064,
-      "type": "A",
-      "intensity": 0.288,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 96.661,
-      "type": "B",
-      "intensity": 0.242,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 96.907,
-      "type": "UP",
-      "intensity": 0.196,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 97.28,
-      "type": "A",
-      "intensity": 0.252,
-      "travelTime": 2.132,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 97.525,
-      "type": "B",
-      "intensity": 0.196,
-      "travelTime": 1.876,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 97.845,
-      "type": "B",
-      "intensity": 0.268,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 98.421,
-      "type": "UP",
-      "intensity": 0.166,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 98.912,
-      "type": "B",
-      "intensity": 0.142,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 99.445,
+      "time": 28.594,
       "type": "A",
       "intensity": 0.133,
       "travelTime": 0.0,
@@ -2173,71 +581,791 @@
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 99.957,
+      "time": 28.896,
+      "type": "A",
+      "intensity": 0.218,
+      "travelTime": 2.703,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 29.092,
       "type": "UP",
+      "intensity": 0.104,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 29.297,
+      "type": "B",
+      "intensity": 0.089,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 29.507,
+      "type": "DOWN",
+      "intensity": 0.1,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 29.717,
+      "type": "UP",
+      "intensity": 0.191,
+      "travelTime": 2.545,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 30.036,
+      "type": "B",
+      "intensity": 0.136,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 30.379,
+      "type": "UP",
+      "intensity": 0.188,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 30.838,
+      "type": "A",
+      "intensity": 0.119,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 31.138,
+      "type": "DOWN",
+      "intensity": 0.101,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 31.563,
+      "type": "A",
+      "intensity": 0.303,
+      "travelTime": 2.683,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 32.16,
+      "type": "B",
+      "intensity": 0.156,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 32.481,
+      "type": "B",
+      "intensity": 0.24,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 32.811,
+      "type": "A_DOWN",
+      "intensity": 0.144,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 33.365,
+      "type": "A",
+      "intensity": 0.243,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 33.662,
+      "type": "UP",
+      "intensity": 0.132,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 33.963,
+      "type": "DOWN",
+      "intensity": 0.242,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 34.262,
+      "type": "A",
+      "intensity": 0.221,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 34.571,
+      "type": "A",
+      "intensity": 0.179,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 34.864,
+      "type": "B",
+      "intensity": 0.201,
+      "travelTime": 2.504,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 35.168,
+      "type": "UP",
+      "intensity": 0.258,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 35.576,
+      "type": "B",
+      "intensity": 0.136,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 35.87,
+      "type": "UP",
+      "intensity": 0.036,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 36.352,
+      "type": "B",
+      "intensity": 0.143,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 36.611,
+      "type": "A",
+      "intensity": 0.12,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 36.875,
+      "type": "A",
+      "intensity": 0.208,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 37.493,
+      "type": "DOWN",
+      "intensity": 0.183,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 37.806,
+      "type": "UP",
+      "intensity": 0.267,
+      "travelTime": 2.5,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 38.112,
+      "type": "B",
+      "intensity": 0.181,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 38.418,
+      "type": "B",
+      "intensity": 0.209,
+      "travelTime": 2.531,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 38.731,
+      "type": "UP",
+      "intensity": 0.338,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -180.0
+    },
+    {
+      "time": 39.019,
+      "type": "UP",
+      "intensity": 0.204,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 39.307,
+      "type": "A",
+      "intensity": 0.151,
+      "travelTime": 2.749,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 39.608,
+      "type": "B",
+      "intensity": 0.204,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 39.915,
+      "type": "A",
+      "intensity": 0.243,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -166.121
+    },
+    {
+      "time": 40.416,
+      "type": "DOWN",
+      "intensity": 0.234,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 40.992,
+      "type": "A",
+      "intensity": 0.231,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 41.366,
+      "type": "A",
+      "intensity": 0.214,
+      "travelTime": 2.513,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 41.728,
+      "type": "B",
+      "intensity": 0.166,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 42.023,
+      "type": "DOWN",
+      "intensity": 0.178,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 42.325,
+      "type": "DOWN",
+      "intensity": 0.326,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 42.622,
+      "type": "B",
+      "intensity": 0.23,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 42.923,
+      "type": "A",
+      "intensity": 0.324,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 138.011
+    },
+    {
+      "time": 43.19,
+      "type": "UP",
+      "intensity": 0.132,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 43.467,
+      "type": "B",
+      "intensity": 0.344,
+      "travelTime": 2.403,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 43.757,
+      "type": "A",
+      "intensity": 0.213,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 44.032,
+      "type": "UP",
+      "intensity": 0.228,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 44.715,
+      "type": "B",
+      "intensity": 0.222,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -180.0
+    },
+    {
+      "time": 45.003,
+      "type": "A",
+      "intensity": 0.269,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 45.291,
+      "type": "UP",
+      "intensity": 0.154,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 45.576,
+      "type": "A",
+      "intensity": 0.287,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 45.856,
+      "type": "DOWN",
+      "intensity": 0.31,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 46.443,
+      "type": "A",
+      "intensity": 0.153,
+      "travelTime": 2.644,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 46.766,
+      "type": "B",
       "intensity": 0.244,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 100.491,
+      "time": 47.079,
       "type": "UP",
-      "intensity": 0.172,
+      "intensity": 0.212,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 47.736,
+      "type": "A",
+      "intensity": 0.263,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 48.192,
+      "type": "B",
+      "intensity": 0.246,
+      "travelTime": 2.687,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 48.519,
+      "type": "B",
+      "intensity": 0.179,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 48.832,
+      "type": "UP",
+      "intensity": 0.149,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 49.156,
+      "type": "B",
+      "intensity": 0.186,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 49.483,
+      "type": "A",
+      "intensity": 0.329,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 50.08,
+      "type": "UP",
+      "intensity": 0.282,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 50.378,
+      "type": "UP",
+      "intensity": 0.222,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 50.688,
+      "type": "B_DOWN",
+      "intensity": 0.29,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 51.243,
+      "type": "A",
+      "intensity": 0.295,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 51.556,
+      "type": "UP",
+      "intensity": 0.197,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 180.0
+    },
+    {
+      "time": 51.872,
+      "type": "UP",
+      "intensity": 0.222,
+      "travelTime": 2.723,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 52.172,
+      "type": "B_DOWN",
+      "intensity": 0.174,
+      "travelTime": 2.697,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 52.48,
+      "type": "DOWN",
+      "intensity": 0.23,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 52.761,
+      "type": "A",
+      "intensity": 0.182,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 53.056,
+      "type": "B",
+      "intensity": 0.345,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 53.36,
+      "type": "B",
+      "intensity": 0.205,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 53.675,
+      "type": "A_UP",
+      "intensity": 0.199,
       "travelTime": 0.0,
       "rotateOnApproach": true,
       "spawnRotationDegrees": -180.0
     },
     {
-      "time": 101.013,
-      "type": "B_DOWN",
-      "intensity": 0.223,
+      "time": 53.968,
+      "type": "UP",
+      "intensity": 0.154,
+      "travelTime": 2.716,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 54.283,
+      "type": "B",
+      "intensity": 0.167,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 180.0
+    },
+    {
+      "time": 54.562,
+      "type": "B",
+      "intensity": 0.099,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 101.536,
+      "time": 54.859,
+      "type": "A_UP",
+      "intensity": 0.329,
+      "travelTime": 2.638,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 55.146,
+      "type": "B",
+      "intensity": 0.19,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 55.445,
       "type": "A",
-      "intensity": 0.152,
+      "intensity": 0.177,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 101.813,
-      "type": "UP",
-      "intensity": 0.146,
-      "travelTime": 1.929,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 102.069,
-      "type": "UP",
-      "intensity": 0.116,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 102.624,
-      "type": "B_DOWN",
-      "intensity": 0.041,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 103.179,
+      "time": 55.745,
       "type": "DOWN",
-      "intensity": 0.125,
-      "travelTime": 2.062,
+      "intensity": 0.22,
+      "travelTime": 2.742,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 103.701,
+      "time": 56.053,
+      "type": "UP",
+      "intensity": 0.229,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -180.0
+    },
+    {
+      "time": 56.355,
+      "type": "DOWN",
+      "intensity": 0.29,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 56.661,
+      "type": "B",
+      "intensity": 0.313,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 56.957,
+      "type": "UP",
+      "intensity": 0.205,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 57.259,
+      "type": "B",
+      "intensity": 0.241,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 57.558,
+      "type": "UP",
+      "intensity": 0.276,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 57.867,
+      "type": "DOWN",
+      "intensity": 0.268,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 58.151,
+      "type": "DOWN",
+      "intensity": 0.185,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 180.0
+    },
+    {
+      "time": 58.443,
+      "type": "B",
+      "intensity": 0.373,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 59.04,
+      "type": "B",
+      "intensity": 0.175,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 59.334,
+      "type": "DOWN",
+      "intensity": 0.244,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 180.0
+    },
+    {
+      "time": 59.637,
+      "type": "DOWN",
+      "intensity": 0.151,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 59.933,
+      "type": "UP",
+      "intensity": 0.192,
+      "travelTime": 2.74,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 60.235,
+      "type": "DOWN",
+      "intensity": 0.346,
+      "travelTime": 2.705,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 60.532,
+      "type": "DOWN",
+      "intensity": 0.207,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 60.832,
+      "type": "A",
+      "intensity": 0.227,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 61.13,
+      "type": "UP",
+      "intensity": 0.265,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 61.44,
+      "type": "A",
+      "intensity": 0.185,
+      "travelTime": 2.681,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 62.027,
+      "type": "DOWN",
+      "intensity": 0.21,
+      "travelTime": 2.596,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 62.476,
       "type": "A",
       "intensity": 0.164,
       "travelTime": 0.0,
@@ -2245,38 +1373,1058 @@
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 104.224,
-      "type": "B",
-      "intensity": 0.1,
+      "time": 62.916,
+      "type": "DOWN",
+      "intensity": 0.167,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 63.221,
+      "type": "UP",
+      "intensity": 0.176,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 63.513,
+      "type": "DOWN",
+      "intensity": 0.127,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 63.819,
+      "type": "DOWN",
+      "intensity": 0.239,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 64.416,
+      "type": "A",
+      "intensity": 0.198,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 64.706,
+      "type": "A",
+      "intensity": 0.14,
+      "travelTime": 2.643,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 65.013,
+      "type": "UP",
+      "intensity": 0.187,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 65.307,
+      "type": "A",
+      "intensity": 0.155,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 65.611,
+      "type": "UP",
+      "intensity": 0.222,
+      "travelTime": 2.685,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 66.208,
+      "type": "DOWN",
+      "intensity": 0.196,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 66.5,
+      "type": "DOWN",
+      "intensity": 0.203,
+      "travelTime": 2.506,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 66.804,
+      "type": "A_B",
+      "intensity": 0.159,
+      "travelTime": 2.685,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -158.336
+    },
+    {
+      "time": 67.403,
+      "type": "UP",
+      "intensity": 0.204,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 67.693,
+      "type": "A",
+      "intensity": 0.114,
+      "travelTime": 2.644,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 68.0,
+      "type": "B",
+      "intensity": 0.125,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 68.29,
+      "type": "B",
+      "intensity": 0.052,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 68.597,
+      "type": "UP",
+      "intensity": 0.08,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 68.891,
+      "type": "UP",
+      "intensity": 0.094,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 69.195,
+      "type": "A",
+      "intensity": 0.212,
+      "travelTime": 2.731,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 69.488,
+      "type": "DOWN",
+      "intensity": 0.159,
+      "travelTime": 2.625,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 69.792,
+      "type": "B",
+      "intensity": 0.15,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 70.081,
+      "type": "UP",
+      "intensity": 0.202,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 70.379,
+      "type": "B",
+      "intensity": 0.201,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 70.837,
+      "type": "B",
+      "intensity": 0.174,
+      "travelTime": 2.632,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 71.282,
+      "type": "DOWN",
+      "intensity": 0.144,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 71.584,
+      "type": "A",
+      "intensity": 0.159,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 71.878,
+      "type": "B",
+      "intensity": 0.201,
+      "travelTime": 2.593,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -180.0
+    },
+    {
+      "time": 72.181,
+      "type": "DOWN",
+      "intensity": 0.16,
+      "travelTime": 2.639,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 72.779,
+      "type": "DOWN",
+      "intensity": 0.19,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 73.064,
+      "type": "A_UP",
+      "intensity": 0.138,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 73.365,
+      "type": "UP",
+      "intensity": 0.154,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 73.665,
+      "type": "DOWN",
+      "intensity": 0.198,
+      "travelTime": 2.546,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 73.973,
+      "type": "UP",
+      "intensity": 0.148,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 74.722,
+      "type": "B",
+      "intensity": 0.185,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 75.211,
+      "type": "DOWN",
+      "intensity": 0.151,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 75.493,
+      "type": "UP",
+      "intensity": 0.209,
+      "travelTime": 2.652,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -180.0
+    },
+    {
+      "time": 75.797,
+      "type": "UP",
+      "intensity": 0.154,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 76.073,
+      "type": "A",
+      "intensity": 0.119,
+      "travelTime": 2.728,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 76.352,
+      "type": "UP",
+      "intensity": 0.252,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 76.652,
+      "type": "B",
+      "intensity": 0.109,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 76.949,
+      "type": "UP",
+      "intensity": 0.185,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 77.515,
+      "type": "B",
+      "intensity": 0.248,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 77.808,
+      "type": "A",
+      "intensity": 0.133,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 78.123,
+      "type": "B",
+      "intensity": 0.337,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 78.43,
+      "type": "A",
+      "intensity": 0.175,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 78.741,
+      "type": "A",
+      "intensity": 0.231,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 79.039,
+      "type": "DOWN",
+      "intensity": 0.078,
+      "travelTime": 2.74,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 79.36,
+      "type": "B",
+      "intensity": 0.328,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 79.638,
+      "type": "DOWN",
+      "intensity": 0.241,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 157.439
+    },
+    {
+      "time": 79.936,
+      "type": "UP",
+      "intensity": 0.315,
+      "travelTime": 2.722,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 80.533,
+      "type": "UP",
+      "intensity": 0.222,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 80.833,
+      "type": "DOWN",
+      "intensity": 0.143,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 81.12,
+      "type": "B",
+      "intensity": 0.264,
+      "travelTime": 2.497,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 81.423,
+      "type": "DOWN",
+      "intensity": 0.274,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 81.728,
+      "type": "DOWN",
+      "intensity": 0.284,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 82.02,
+      "type": "A",
+      "intensity": 0.196,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 180.0
+    },
+    {
+      "time": 82.325,
+      "type": "B",
+      "intensity": 0.201,
+      "travelTime": 2.61,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 82.641,
+      "type": "B",
+      "intensity": 0.202,
+      "travelTime": 2.709,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 82.976,
+      "type": "A_B",
+      "intensity": 0.203,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 83.254,
+      "type": "B",
+      "intensity": 0.171,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 83.52,
+      "type": "B",
+      "intensity": 0.339,
+      "travelTime": 2.394,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 83.798,
+      "type": "DOWN",
+      "intensity": 0.162,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 84.085,
+      "type": "A",
+      "intensity": 0.194,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 84.394,
+      "type": "B",
+      "intensity": 0.171,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 84.715,
+      "type": "UP",
+      "intensity": 0.385,
+      "travelTime": 2.694,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 85.005,
+      "type": "B",
+      "intensity": 0.151,
+      "travelTime": 2.583,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 85.312,
+      "type": "B",
+      "intensity": 0.268,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 85.626,
+      "type": "DOWN",
+      "intensity": 0.304,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 85.941,
+      "type": "DOWN",
+      "intensity": 0.173,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 86.227,
+      "type": "A",
+      "intensity": 0.093,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 86.507,
+      "type": "B",
+      "intensity": 0.323,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 86.804,
+      "type": "DOWN",
+      "intensity": 0.24,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -180.0
+    },
+    {
+      "time": 87.093,
+      "type": "A",
+      "intensity": 0.323,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 87.669,
+      "type": "UP",
+      "intensity": 0.272,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 88.016,
+      "type": "B",
+      "intensity": 0.212,
+      "travelTime": 2.527,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 88.384,
+      "type": "B",
+      "intensity": 0.213,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 88.896,
+      "type": "A",
+      "intensity": 0.305,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 89.191,
+      "type": "UP",
+      "intensity": 0.208,
+      "travelTime": 2.737,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 89.493,
+      "type": "UP",
+      "intensity": 0.279,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 89.778,
+      "type": "A",
+      "intensity": 0.314,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 90.069,
+      "type": "UP",
+      "intensity": 0.287,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 90.656,
+      "type": "B",
+      "intensity": 0.332,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 90.959,
+      "type": "DOWN",
+      "intensity": 0.201,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -149.979
+    },
+    {
+      "time": 91.264,
+      "type": "UP",
+      "intensity": 0.206,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 91.564,
+      "type": "B",
+      "intensity": 0.219,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 180.0
+    },
+    {
+      "time": 91.872,
+      "type": "A",
+      "intensity": 0.224,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 92.169,
+      "type": "UP",
+      "intensity": 0.27,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 92.469,
+      "type": "UP",
+      "intensity": 0.307,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 92.766,
+      "type": "DOWN",
+      "intensity": 0.201,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 93.067,
+      "type": "UP",
+      "intensity": 0.211,
+      "travelTime": 2.703,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 93.375,
+      "type": "A",
+      "intensity": 0.305,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 93.696,
+      "type": "DOWN",
+      "intensity": 0.26,
+      "travelTime": 2.621,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 93.973,
+      "type": "B",
+      "intensity": 0.202,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 94.261,
+      "type": "A",
+      "intensity": 0.356,
+      "travelTime": 2.46,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 94.869,
+      "type": "UP",
+      "intensity": 0.187,
+      "travelTime": 2.512,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 95.158,
+      "type": "B",
+      "intensity": 0.257,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 95.456,
+      "type": "UP",
+      "intensity": 0.251,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 95.748,
+      "type": "UP",
+      "intensity": 0.182,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": -180.0
+    },
+    {
+      "time": 96.053,
+      "type": "B_UP",
+      "intensity": 0.311,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 96.343,
+      "type": "B",
+      "intensity": 0.193,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 96.651,
+      "type": "DOWN",
+      "intensity": 0.243,
+      "travelTime": 2.71,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 96.948,
+      "type": "A",
+      "intensity": 0.135,
+      "travelTime": 2.684,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 97.269,
+      "type": "UP",
+      "intensity": 0.268,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 97.544,
+      "type": "A",
+      "intensity": 0.156,
+      "travelTime": 2.741,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 97.835,
+      "type": "A",
+      "intensity": 0.284,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 98.411,
+      "type": "B",
+      "intensity": 0.191,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 98.651,
+      "type": "B",
+      "intensity": 0.14,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 98.901,
+      "type": "DOWN",
+      "intensity": 0.16,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 99.424,
+      "type": "DOWN",
+      "intensity": 0.136,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 99.947,
+      "type": "UP",
+      "intensity": 0.249,
+      "travelTime": 2.568,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 100.48,
+      "type": "DOWN",
+      "intensity": 0.183,
+      "travelTime": 0.0,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 180.0
+    },
+    {
+      "time": 101.003,
+      "type": "UP",
+      "intensity": 0.204,
+      "travelTime": 2.516,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 101.536,
+      "type": "DOWN",
+      "intensity": 0.161,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 101.803,
+      "type": "DOWN",
+      "intensity": 0.161,
+      "travelTime": 2.643,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 102.069,
+      "type": "A_DOWN",
+      "intensity": 0.123,
+      "travelTime": 2.611,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 102.624,
+      "type": "DOWN",
+      "intensity": 0.043,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 103.179,
+      "type": "DOWN",
+      "intensity": 0.142,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 103.701,
+      "type": "UP",
+      "intensity": 0.202,
+      "travelTime": 2.674,
+      "rotateOnApproach": true,
+      "spawnRotationDegrees": 157.285
     }
   ],
   "sections": [
     {
       "start": 0.0,
-      "end": 4.0,
-      "type": "normal",
-      "energy": 0.255
+      "end": 12.0,
+      "type": "calm",
+      "energy": 0.338
     },
     {
-      "start": 4.0,
-      "end": 100.0,
+      "start": 12.0,
+      "end": 16.0,
+      "type": "normal",
+      "energy": 0.566
+    },
+    {
+      "start": 16.0,
+      "end": 20.0,
+      "type": "calm",
+      "energy": 0.428
+    },
+    {
+      "start": 20.0,
+      "end": 40.0,
+      "type": "normal",
+      "energy": 0.612
+    },
+    {
+      "start": 40.0,
+      "end": 48.0,
       "type": "chorus",
-      "energy": 0.515
+      "energy": 0.915
+    },
+    {
+      "start": 48.0,
+      "end": 52.0,
+      "type": "chaotic",
+      "energy": 0.935
+    },
+    {
+      "start": 52.0,
+      "end": 56.0,
+      "type": "chorus",
+      "energy": 0.917
+    },
+    {
+      "start": 56.0,
+      "end": 60.0,
+      "type": "chaotic",
+      "energy": 0.97
+    },
+    {
+      "start": 60.0,
+      "end": 64.0,
+      "type": "chorus",
+      "energy": 0.803
+    },
+    {
+      "start": 64.0,
+      "end": 72.0,
+      "type": "normal",
+      "energy": 0.66
+    },
+    {
+      "start": 72.0,
+      "end": 76.0,
+      "type": "calm",
+      "energy": 0.513
+    },
+    {
+      "start": 76.0,
+      "end": 80.0,
+      "type": "normal",
+      "energy": 0.685
+    },
+    {
+      "start": 80.0,
+      "end": 84.0,
+      "type": "chorus",
+      "energy": 0.848
+    },
+    {
+      "start": 84.0,
+      "end": 88.0,
+      "type": "chaotic",
+      "energy": 0.995
+    },
+    {
+      "start": 88.0,
+      "end": 92.0,
+      "type": "chorus",
+      "energy": 0.872
+    },
+    {
+      "start": 92.0,
+      "end": 96.0,
+      "type": "chaotic",
+      "energy": 1.0
+    },
+    {
+      "start": 96.0,
+      "end": 100.0,
+      "type": "normal",
+      "energy": 0.715
     },
     {
       "start": 100.0,
-      "end": 104.0,
-      "type": "normal",
-      "energy": 0.404
-    },
-    {
-      "start": 104.0,
       "end": 105.744,
       "type": "calm",
-      "energy": 0.151
+      "energy": 0.369
     }
   ]
 }

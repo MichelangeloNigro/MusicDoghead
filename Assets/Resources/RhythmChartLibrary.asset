@@ -18,10 +18,40 @@ MonoBehaviour:
     difficultyRating: 1
     chart: {fileID: 4900000, guid: 21962063f5ada6e448db787d75c22c33, type: 3}
     song: {fileID: 8300000, guid: 205ded9fb6571a442bfb928c0fab8372, type: 3}
+  - songName: 'Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]'
+    difficulty: medium
+    difficultyRating: 6
+    chart: {fileID: 4900000, guid: 87bfa991f3bfd844b82ecc045ac560f9, type: 3}
+    song: {fileID: 8300000, guid: 205ded9fb6571a442bfb928c0fab8372, type: 3}
+  - songName: 'Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]'
+    difficulty: hard
+    difficultyRating: 9
+    chart: {fileID: 4900000, guid: 2eabb4066ed4bf848b2a794f04caac82, type: 3}
+    song: {fileID: 8300000, guid: 205ded9fb6571a442bfb928c0fab8372, type: 3}
+  - songName: Gravity
+    difficulty: easy
+    difficultyRating: 3
+    chart: {fileID: 4900000, guid: 576220db132ac8441b1ecaa814290005, type: 3}
+    song: {fileID: 8300000, guid: 72fb2981f84f4b24dbced1575097b469, type: 3}
+  - songName: Gravity
+    difficulty: medium
+    difficultyRating: 6
+    chart: {fileID: 4900000, guid: e72dff30f2f9eac43a78f18ddfb88036, type: 3}
+    song: {fileID: 8300000, guid: 72fb2981f84f4b24dbced1575097b469, type: 3}
+  - songName: Gravity
+    difficulty: hard
+    difficultyRating: 9
+    chart: {fileID: 4900000, guid: abf28badca7167d4290f3a46374f56be, type: 3}
+    song: {fileID: 8300000, guid: 72fb2981f84f4b24dbced1575097b469, type: 3}
   - songName: Losing Streak
     difficulty: easy
     difficultyRating: 1
     chart: {fileID: 4900000, guid: c4bb2563720093f409146bc016ed7517, type: 3}
+    song: {fileID: 8300000, guid: 124429b8a1f424a488a30349aad57eb0, type: 3}
+  - songName: Losing Streak
+    difficulty: medium
+    difficultyRating: 6
+    chart: {fileID: 4900000, guid: 84af05e3e24a9d44b8d089dc2bf70f00, type: 3}
     song: {fileID: 8300000, guid: 124429b8a1f424a488a30349aad57eb0, type: 3}
   - songName: Losing Streak
     difficulty: hard
@@ -33,13 +63,11 @@ MonoBehaviour:
     difficultyRating: 1
     chart: {fileID: 4900000, guid: 515cf35ced5b5ad479b32762a44a2bc3, type: 3}
     song: {fileID: 8300000, guid: 213c32ef428e14446aaeee33d9c5a9ec, type: 3}
-  - songName: qm
-    difficulty: easy
-    difficultyRating: 1
-    chart: {fileID: 4900000, guid: fd8ca8114ecd1b040a332771905de216, type: 3}
-    song: {fileID: 8300000, guid: 71f02d8e9a7ee9f4eb19a492b42dcbf7, type: 3}
   playlists:
   - name: Hazbin Hotel
     songNames:
     - Losing Streak
     - Love In A Bottle
+    - Gravity
+  - name: Mr. Bean
+    songNames: []

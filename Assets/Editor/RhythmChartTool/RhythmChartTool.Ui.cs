@@ -67,8 +67,8 @@ public partial class RhythmChartTool
 
         GUILayout.Space(6f);
         EditorGUILayout.LabelField("Readability", EditorStyles.boldLabel);
-        DrawOptionalFloat("Density", "How full the chart is allowed to feel.", ref overrideDensity, ref density, 0f, 1f);
-        DrawOptionalFloat("Minimum Spacing", "Minimum seconds between chosen notes.", ref overrideMinSpacing, ref minSpacing, 0.05f, 2f);
+        DrawOptionalFloat("Density", "How many pattern notes each section is allowed to use.", ref overrideDensity, ref density, 0f, 1f);
+        DrawOptionalFloat("Minimum Spacing", "Minimum seconds between notes. New defaults allow quarter notes on medium and short bursts on hard.", ref overrideMinSpacing, ref minSpacing, 0.05f, 2f);
         DrawOptionalInt("Max Repeats", "Maximum same input repeated in a row.", ref overrideMaxRepeats, ref maxRepeats, 1, 8);
 
         GUILayout.Space(6f);
@@ -77,14 +77,28 @@ public partial class RhythmChartTool
             Tip("High Quality Beat Analysis", "Uses percussive separation before beat tracking. Better for dense mixes, but can take much longer. Leave off for fast generation."),
             useHighQualityBeatAnalysis
         );
+        useAccurateTempoSearch = EditorGUILayout.Toggle(
+            Tip("Accurate Tempo Search", "Slow but more precise. Scans many BPM and beat-start candidates instead of trusting the first automatic tempo. Use this when notes feel off-tempo."),
+            useAccurateTempoSearch
+        );
+        useStudioAccuracyMode = EditorGUILayout.Toggle(
+            Tip("Studio Accuracy Mode", "Slowest and most precise. Uses HPSS, mel-band rhythm features, PLP pulse tracking, autocorrelation, and a finer BPM/phase search."),
+            useStudioAccuracyMode
+        );
+        if (useStudioAccuracyMode)
+            EditorGUILayout.HelpBox("Studio Accuracy Mode is now a slower smart-chart pass: it uses multi-band accents and a refined BPM/phase search before composing rhythm-game patterns. If it still picks the wrong pulse, enable Force BPM.", MessageType.None);
+        else if (useAccurateTempoSearch)
+            EditorGUILayout.HelpBox("Accurate Tempo Search is slower and improves BPM/phase. For best generated charts, use Studio Accuracy Mode.", MessageType.None);
         overrideBeatAlignment = EditorGUILayout.Toggle(Tip("Override Beat Alignment", "Expose beat-grid snapping controls. Leave off for difficulty defaults."), overrideBeatAlignment);
         using (new EditorGUI.DisabledScope(!overrideBeatAlignment))
         {
             beatAlignment = EditorGUILayout.Slider(Tip("Beat Alignment", "0 keeps raw transient timing; 1 snaps near-grid hits fully onto the beat grid."), beatAlignment, 0f, 1f);
             beatSnapTolerance = EditorGUILayout.Slider(Tip("Snap Tolerance", "Maximum seconds away from the beat grid that can still be pulled into sync."), beatSnapTolerance, 0.02f, 0.25f);
-            gridSubdivision = EditorGUILayout.IntSlider(Tip("Grid Subdivision", "1 = beats only, 2 = eighth notes, 4 = sixteenth notes."), gridSubdivision, 1, 4);
+            gridSubdivision = EditorGUILayout.IntSlider(Tip("Grid Subdivision", "1 = beats only, 2 = eighth notes. Use 4 only for testing; it can become unreadable fast."), gridSubdivision, 1, 4);
         }
         DrawOptionalFloat("Timing Offset", "Adds seconds to every chart note. Negative makes notes earlier, positive makes notes later.", ref overrideTimingOffset, ref timingOffset, -0.35f, 0.35f);
+        DrawOptionalFloat("Force BPM", "Use this if the detected tempo is wrong. Example: set 120 for a 120 BPM song.", ref overrideForceTempo, ref forceTempo, 60f, 220f);
+        DrawOptionalFloat("First Beat Time", "Use with Force BPM if the BPM is right but the beat grid starts too early or late.", ref overrideFirstBeat, ref firstBeatTime, 0f, 5f);
 
         RhythmChartToolUi.EndCard();
     }

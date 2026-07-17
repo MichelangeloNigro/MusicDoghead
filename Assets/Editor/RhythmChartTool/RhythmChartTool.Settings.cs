@@ -14,45 +14,51 @@ public partial class RhythmChartTool
         {
             allowA = true;
             allowB = true;
-            allowAB = true;
+            allowAB = difficulty == "hard";
             allowUp = difficulty != "easy";
             allowDown = difficulty != "easy";
-            allowAUp = difficulty == "hard";
-            allowADown = difficulty == "hard";
-            allowBUp = difficulty == "hard";
-            allowBDown = difficulty == "hard";
+            allowAUp = false;
+            allowADown = false;
+            allowBUp = false;
+            allowBDown = false;
         }
 
         if (!overrideDensity || forceAllEditableValues)
-            density = difficulty == "easy" ? 0.40f : difficulty == "medium" ? 0.68f : 1.00f;
+            density = difficulty == "easy" ? 0.55f : difficulty == "medium" ? 0.62f : 0.72f;
 
         if (!overrideMinSpacing || forceAllEditableValues)
-            minSpacing = difficulty == "easy" ? 0.85f : difficulty == "medium" ? 0.44f : 0.25f;
+            minSpacing = difficulty == "easy" ? 0.70f : difficulty == "medium" ? 0.36f : 0.20f;
 
         if (!overrideMaxRepeats || forceAllEditableValues)
             maxRepeats = difficulty == "easy" ? 3 : 2;
 
         if (!overrideBeatAlignment || forceAllEditableValues)
         {
-            beatAlignment = difficulty == "easy" ? 1.00f : difficulty == "medium" ? 0.94f : 0.84f;
-            beatSnapTolerance = difficulty == "easy" ? 0.140f : difficulty == "medium" ? 0.125f : 0.110f;
-            gridSubdivision = difficulty == "easy" ? 1 : difficulty == "medium" ? 2 : 4;
+            beatAlignment = 1.00f;
+            beatSnapTolerance = difficulty == "easy" ? 0.165f : difficulty == "medium" ? 0.160f : 0.150f;
+            gridSubdivision = difficulty == "hard" ? 2 : 1;
         }
 
         if (!overrideTimingOffset || forceAllEditableValues)
             timingOffset = 0f;
 
+        if (!overrideForceTempo || forceAllEditableValues)
+            forceTempo = 120f;
+
+        if (!overrideFirstBeat || forceAllEditableValues)
+            firstBeatTime = 0f;
+
         if (!overrideTravelTimeVariation || forceAllEditableValues)
         {
-            travelTimeChance = difficulty == "easy" ? 0.00f : difficulty == "medium" ? 0.16f : 0.34f;
-            travelTimeMin = difficulty == "easy" ? 1.50f : difficulty == "medium" ? 1.65f : 1.25f;
-            travelTimeMax = difficulty == "easy" ? 2.60f : difficulty == "medium" ? 2.45f : 2.85f;
+            travelTimeChance = 0.00f;
+            travelTimeMin = difficulty == "easy" ? 1.50f : difficulty == "medium" ? 1.65f : 1.85f;
+            travelTimeMax = difficulty == "easy" ? 2.60f : difficulty == "medium" ? 2.45f : 2.55f;
         }
 
         if (!overrideRotationVariation || forceAllEditableValues)
         {
-            rotationChance = difficulty == "easy" ? 0.00f : difficulty == "medium" ? 0.12f : 0.38f;
-            rotationMinDegrees = difficulty == "easy" ? 180f : difficulty == "medium" ? 90f : 120f;
+            rotationChance = 0.00f;
+            rotationMinDegrees = difficulty == "easy" ? 180f : 90f;
             rotationMaxDegrees = 180f;
         }
 
@@ -63,8 +69,13 @@ public partial class RhythmChartTool
             overrideMaxRepeats = false;
             overrideBeatAlignment = false;
             overrideTimingOffset = false;
+            overrideForceTempo = false;
+            overrideFirstBeat = false;
             overrideTravelTimeVariation = false;
             overrideRotationVariation = false;
+            useAccurateTempoSearch = false;
+            useHighQualityBeatAnalysis = false;
+            useStudioAccuracyMode = false;
         }
     }
 
@@ -73,9 +84,9 @@ public partial class RhythmChartTool
         string difficulty = difficulties[Mathf.Clamp(difficultyIndex, 0, difficulties.Length - 1)];
         switch (difficulty)
         {
-            case "easy": return "Easy: A/B/A+B only, wide spacing, strongest beat snapping, no surprise travel or rotation. Best for onboarding and first-pass charting.";
-            case "medium": return "Medium: adds directions, denser rhythm, eighth-note beat grid, light travel and rotation variation. Good default for readable arcade play.";
-            case "hard": return "Hard: all obstacle types, dense spacing, sixteenth-note beat grid, stronger travel-time and rotation variation. Use after validating readability.";
+            case "easy": return "Easy: A/B only, wide spacing, strongest beat snapping, no surprise travel or rotation.";
+            case "medium": return "Medium: adds Up/Down, stays mostly on the main beat, and avoids combo/rotation spam.";
+            case "hard": return "Hard: denser beat-grid chart with occasional A+B and light variation, but no impossible complex-combo spam.";
             default: return string.Empty;
         }
     }

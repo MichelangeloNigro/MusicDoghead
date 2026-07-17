@@ -323,7 +323,16 @@ public partial class RhythmChartTool
         arguments.Append(" --output \"").Append(outputPath).Append("\"");
         arguments.Append(" --difficulty ").Append(difficulty);
         arguments.Append(" --seed ").Append(seed);
-        arguments.Append(" --beat-analysis-mode ").Append(useHighQualityBeatAnalysis ? "full" : "fast");
+        string beatAnalysisMode = useStudioAccuracyMode ? "studio" : (useHighQualityBeatAnalysis ? "full" : "fast");
+        string tempoSearchMode = useStudioAccuracyMode ? "studio" : (useAccurateTempoSearch ? "accurate" : "fast");
+        arguments.Append(" --beat-analysis-mode ").Append(beatAnalysisMode);
+        arguments.Append(" --tempo-search-mode ").Append(tempoSearchMode);
+        if (useStudioAccuracyMode)
+        {
+            arguments.Append(" --beat-tightness 300");
+            arguments.Append(" --tempo-scan-step 0.1");
+            arguments.Append(" --phase-scan-step 0.002");
+        }
 
         float controllerTravelTime = targetController != null ? targetController.travelTime : 2.8f;
         arguments.Append(" --default-travel-time ").Append(F(controllerTravelTime));
@@ -344,6 +353,10 @@ public partial class RhythmChartTool
         }
         if (overrideTimingOffset)
             arguments.Append(" --timing-offset ").Append(F(timingOffset));
+        if (overrideForceTempo)
+            arguments.Append(" --force-tempo ").Append(F(forceTempo));
+        if (overrideFirstBeat)
+            arguments.Append(" --first-beat ").Append(F(firstBeatTime));
         if (overrideTravelTimeVariation)
         {
             arguments.Append(" --travel-time-chance ").Append(F(travelTimeChance));

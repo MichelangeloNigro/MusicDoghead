@@ -195,39 +195,39 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0acf0707503fe9f4283a593e33785081, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmScoreDisplay
-  scoreSystem: {fileID: 0}
+  scoreSystem: {fileID: 1430183087}
   showDebugNumber: 0
-  debugScoreText: {fileID: 0}
+  debugScoreText: {fileID: 117080435}
   showDebugPanel: 1
-  debugDetailsText: {fileID: 0}
-  debugCouponsText: {fileID: 0}
+  debugDetailsText: {fileID: 1835175623}
+  debugCouponsText: {fileID: 221326955}
   couponImages:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 908129082}
+  - {fileID: 1419733859}
+  - {fileID: 779979250}
+  - {fileID: 1203320403}
+  - {fileID: 1231382296}
+  - {fileID: 1965160244}
+  - {fileID: 914090703}
   shapeSprites:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
-  orbitWidth: 260
-  orbitHeight: 32
-  orbitSpeed: 1
+  - {fileID: 5088316998373936774, guid: 28339066a5031814abf405c3719d7d6a, type: 3}
+  - {fileID: -855298285791758126, guid: ed7873bf7e8cb7f47a98b93966fe4215, type: 3}
+  - {fileID: 6937817954938267909, guid: 4b20b53aa7931f5469a11138eb3aa5cb, type: 3}
+  - {fileID: -6470460504253458178, guid: 22509afa8f7bd1144bca40e7a9ca2533, type: 3}
+  - {fileID: -4178046375966092550, guid: 1f633a19e1432a34796a88fde683defe, type: 3}
+  - {fileID: 4130640169021434097, guid: 86a13bbf8877fcf41ae6a49937c64752, type: 3}
+  - {fileID: 3465286685962602723, guid: 4af58b562c3f126468efe80ae53d0f7d, type: 3}
+  - {fileID: 7028616704906629411, guid: 00417618eb6c1084fb436b274f3c7737, type: 3}
+  - {fileID: 8288426215254106694, guid: 2e662308c7d1f404fb780d153418d4fa, type: 3}
+  - {fileID: 4113829005332862926, guid: c50370e1e139dd14f987bf4f2a93f3d6, type: 3}
+  - {fileID: -5099292496197868168, guid: 102982a26c3d8cd409126cfb4e487f5b, type: 3}
+  - {fileID: -2966200626249415253, guid: ca91e0d1b81d06a4d9ec40191969a5cd, type: 3}
+  - {fileID: -1540426309290004842, guid: 526edc8836a5ddb47befad85f647730f, type: 3}
+  - {fileID: 8389134475083476877, guid: 7a707d60235f5a840b26fcc88ecca9d6, type: 3}
+  - {fileID: -6270953770400647376, guid: 86a72cca525fdb3419c58ac24a7de722, type: 3}
+  orbitWidth: 222
+  orbitHeight: 82
+  orbitSpeed: 0.5
   pulseScale: 1.15
   reactionPulseScale: 1.35
   reactionJumpDistance: 18
@@ -235,12 +235,12 @@ MonoBehaviour:
   comboOrbitSpeedBoost: 2.5
   comboOrbitBoostDuration: 0.35
   useChaoticCouponPositions: 1
-  chaosXAmount: 28
-  chaosYAmount: 22
-  chaosRotationAmount: 12
-  orbitSpeedVariation: 0.18
-  orbitRadiusVariation: 0.22
-  couponScaleVariation: 0.16
+  chaosXAmount: 0.3
+  chaosYAmount: 3.2
+  chaosRotationAmount: 2.5
+  orbitSpeedVariation: 0
+  orbitRadiusVariation: 0.034
+  couponScaleVariation: 0.126
 --- !u!114 &37847669
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1359,7 +1359,7 @@ Transform:
   m_GameObject: {fileID: 519420028}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.158, y: -0.389, z: -10}
+  m_LocalPosition: {x: 0.32800007, y: -0.389, z: -10}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -1377,8 +1377,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: db40c12d73148ce418185744400f179e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmCameraDirector
-  gameController: {fileID: 0}
-  character: {fileID: 0}
+  gameController: {fileID: 625848573}
+  character: {fileID: 2036311166}
   playOpeningOrbit: 1
   minimumSecondsBetweenShots: 45
   minimumSongTimeBeforeSectionCuts: 30
@@ -1401,39 +1401,39 @@ MonoBehaviour:
   shots:
   - name: Low Left
     yaw: -18
-    pitch: -18
-    roll: -5
-    distance: 9
-    zoom: 0.8
-    framingOffset: {x: 2.2, y: -0.4}
+    pitch: -12.5
+    roll: -6.95
+    distance: 8.33
+    zoom: 0.86
+    framingOffset: {x: 4.79, y: -0.4}
   - name: High Wide
     yaw: 15
-    pitch: 24
-    roll: 4
-    distance: 13
-    zoom: 1.3
-    framingOffset: {x: 2.5, y: 0.5}
+    pitch: 20
+    roll: 4.8
+    distance: 5.5
+    zoom: 1.25
+    framingOffset: {x: 4.07, y: 0.5}
   - name: Front Close
-    yaw: 0
-    pitch: 2
+    yaw: 52
+    pitch: 6
     roll: 0
     distance: 7
-    zoom: 0.65
-    framingOffset: {x: 2, y: 0}
+    zoom: 0.69
+    framingOffset: {x: 1.81, y: 0}
   - name: Back Right
-    yaw: 165
-    pitch: 10
-    roll: 8
+    yaw: 159
+    pitch: 1
+    roll: -25.5
     distance: 11
     zoom: 1.05
-    framingOffset: {x: -2, y: 0.2}
+    framingOffset: {x: -6.67, y: 0.2}
   - name: Tilted Wide
-    yaw: -35
+    yaw: -12
     pitch: 15
-    roll: -12
-    distance: 14
+    roll: -23.8
+    distance: 3.9
     zoom: 1.4
-    framingOffset: {x: 2.8, y: 0.4}
+    framingOffset: {x: 6.03, y: 1.34}
   shotTransitionDuration: 7
   openingOrbitStartsFromCurrentCameraPose: 0
   defaultOrbitShot:
@@ -1443,7 +1443,7 @@ MonoBehaviour:
     roll: 0
     distance: 10
     zoom: 1
-    framingOffset: {x: 2, y: 0}
+    framingOffset: {x: 7.29, y: 0}
   returnToDefaultDuration: 2.5
   orbitDuration: 7
   orbitDegrees: 270
@@ -1604,7 +1604,7 @@ MonoBehaviour:
   sfxVolume: 1
   autoStart: 0
   audioSource: {fileID: 808454727}
-  chartJson: {fileID: 0}
+  chartJson: {fileID: 4900000, guid: d10f071b0a01c6b4da4fa0f3fc6070bd, type: 3}
   autoAssignAudioClipFromChart: 1
   prefabSet: {fileID: 11400000, guid: 43e8e79b73037cd488eeb1622288cb4b, type: 2}
   spawnPoint: {fileID: 1676862784}

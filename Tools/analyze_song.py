@@ -1,20 +1,24 @@
 """Generate a MusicDoghead rhythm chart from an audio file.
 
-The generator deliberately separates three jobs:
-1. find musically useful note candidates,
-2. choose a readable subset for the requested difficulty,
-3. describe song-energy sections for camera/scoring changes.
+Audio-anchor rebuild.
 
-Run ``python Tools/analyze_song.py --help`` to see every designer control.
+This version intentionally does NOT compose notes from bar templates. It first
+finds real musical attacks/changes in the audio, then selects a playable subset
+of those anchors. The beat grid is used only for context, sectioning, and small
+readability bonuses; final note times come from detected audio moments.
 """
+
+from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
+from dataclasses import dataclass
+from typing import Dict, List, Optional, Sequence, Tuple
 
 
-def progress(value, message):
-    """Emit a machine-readable progress line for the Unity editor."""
+def progress(value: float, message: str) -> None:
     print(f"MDH_PROGRESS:{float(value):.3f}:{message}", flush=True)
 
 
@@ -23,89 +27,47 @@ if "--help" not in sys.argv and "-h" not in sys.argv:
 
 import librosa
 import numpy as np
-
+from scipy.signal import find_peaks
 
 HOP_LENGTH = 512
 ALL_OBSTACLE_TYPES = ["A", "B", "A_B", "UP", "DOWN", "A_UP", "A_DOWN", "B_UP", "B_DOWN"]
+BASIC_TYPES = ["A", "B", "UP", "DOWN"]
 
 
-def difficulty_settings(difficulty):
-    """Return sensible defaults; command-line options can override these."""
-    presets = {
-        "easy": {
-            "min_spacing": 0.85,
-            "allowed": ["A", "B", "A_B"],
-            "density": 0.40,
-            # Easy should land on the main pulse as much as possible.
-            "beat_alignment": 1.00,
-            "beat_snap_tolerance": 0.140,
-            "grid_subdivision": 1,
-            # Easy never squeezes extra notes into a smaller-than-advertised gap.
-            "spacing_relaxation": 1.0,
-            "travel_time_chance": 0.0,
-            "travel_time_min": 0.0,
-            "travel_time_max": 0.0,
-            "rotation_chance": 0.0,
-            "rotation_min_degrees": 180.0,
-            "rotation_max_degrees": 180.0,
-            "max_repeats": 3,
-        },
-        "medium": {
-            "min_spacing": 0.44,
-            "allowed": ["A", "B", "A_B", "UP", "DOWN"],
-            "density": 0.68,
-            # Medium can use off-beats, but should still snap most notes to the grid.
-            "beat_alignment": 0.94,
-            "beat_snap_tolerance": 0.125,
-            "grid_subdivision": 2,
-            "spacing_relaxation": 0.88,
-            "travel_time_chance": 0.16,
-            "travel_time_min": 1.65,
-            "travel_time_max": 2.45,
-            "rotation_chance": 0.12,
-            "rotation_min_degrees": 90.0,
-            "rotation_max_degrees": 180.0,
-            "max_repeats": 2,
-        },
-        "hard": {
-            "min_spacing": 0.25,
-            "allowed": ALL_OBSTACLE_TYPES.copy(),
-            "density": 1.0,
-            # Hard keeps more syncopation while still pulling near-grid hits into place.
-            "beat_alignment": 0.84,
-            "beat_snap_tolerance": 0.110,
-            "grid_subdivision": 4,
-            "spacing_relaxation": 0.78,
-            "travel_time_chance": 0.34,
-            "travel_time_min": 1.25,
-            "travel_time_max": 2.85,
-            "rotation_chance": 0.38,
-            "rotation_min_degrees": 120.0,
-            "rotation_max_degrees": 180.0,
-            "max_repeats": 2,
-        },
-    }
-    return presets[difficulty].copy()
+@dataclass
+class FeaturePack:
+    y: np.ndarray
+    sr: int
+    duration: float
+    frame_times: np.ndarray
+    novelty: np.ndarray
+    onset: np.ndarray
+    percussive: np.ndarray
+    harmonic: np.ndarray
+    low_flux: np.ndarray
+    mid_flux: np.ndarray
+    high_flux: np.ndarray
+    mfcc_flux: np.ndarray
+    rms: np.ndarray
 
 
-def normalize(values):
-    """Scale values to 0..1 without producing NaN for a flat signal."""
-    values = np.asarray(values, dtype=float)
-    if values.size == 0:
-        return values
-    span = values.max() - values.min()
-    return np.zeros_like(values) if span < 0.00001 else (values - values.min()) / span
+@dataclass
+class TempoResult:
+    bpm: float
+    detected_bpm: float
+    beat_period: float
+    beat_anchor: float
+    bar_anchor: float
+    confidence: float
+    candidates: List[Tuple[float, float, float]]
 
 
-def local_feature(feature, frame, radius=3):
-    """Average a few neighboring frames so one noisy sample cannot dominate."""
-    start = max(0, frame - radius)
-    end = min(len(feature), frame + radius + 1)
-    return float(np.mean(feature[start:end])) if end > start else 0.0
+# -----------------------------------------------------------------------------
+# Helpers
+# -----------------------------------------------------------------------------
 
 
-def scalar(value, default=0.0):
-    """Return a plain float from librosa/numpy values that may be arrays."""
+def scalar(value, default: float = 0.0) -> float:
     try:
         array = np.asarray(value, dtype=float).flatten()
         return float(array[0]) if array.size else float(default)
@@ -113,432 +75,649 @@ def scalar(value, default=0.0):
         return float(default)
 
 
-def frames_to_times(frames, sr):
-    frames = np.asarray(frames, dtype=int)
-    if frames.size == 0:
-        return np.asarray([], dtype=float)
-    return np.asarray(librosa.frames_to_time(frames, sr=sr, hop_length=HOP_LENGTH), dtype=float)
+def robust_normalize(values: Sequence[float], low_q: float = 5.0, high_q: float = 95.0) -> np.ndarray:
+    values = np.asarray(values, dtype=float)
+    if values.size == 0:
+        return values
+    values = np.nan_to_num(values, nan=0.0, posinf=0.0, neginf=0.0)
+    lo = float(np.percentile(values, low_q))
+    hi = float(np.percentile(values, high_q))
+    span = hi - lo
+    if span < 1e-8:
+        return np.zeros_like(values, dtype=float)
+    return np.clip((values - lo) / span, 0.0, 1.0)
 
 
-def time_to_frame(time_value, sr, frame_count):
-    if frame_count <= 0:
-        return 0
-    frame = int(round(float(time_value) * sr / HOP_LENGTH))
-    return int(np.clip(frame, 0, frame_count - 1))
+def normalize(values: Sequence[float]) -> np.ndarray:
+    values = np.asarray(values, dtype=float)
+    if values.size == 0:
+        return values
+    values = np.nan_to_num(values, nan=0.0, posinf=0.0, neginf=0.0)
+    lo = float(np.min(values))
+    hi = float(np.max(values))
+    if hi - lo < 1e-8:
+        return np.zeros_like(values, dtype=float)
+    return (values - lo) / (hi - lo)
 
 
-def estimate_beat_period(tempo, beat_times):
-    beat_times = np.asarray(beat_times, dtype=float)
-    if beat_times.size >= 2:
-        deltas = np.diff(beat_times)
-        deltas = deltas[deltas > 0.001]
-        if deltas.size > 0:
-            return float(np.clip(np.median(deltas), 0.20, 2.50))
-
-    tempo_value = scalar(tempo, 0.0)
-    if tempo_value > 0.0:
-        return float(np.clip(60.0 / tempo_value, 0.20, 2.50))
-
-    # 120 BPM fallback; only used if beat tracking returns nothing useful.
-    return 0.50
+def smooth(values: Sequence[float], radius: int = 1) -> np.ndarray:
+    values = np.asarray(values, dtype=float)
+    if values.size == 0 or radius <= 0:
+        return values
+    kernel = np.ones(radius * 2 + 1, dtype=float)
+    kernel /= np.sum(kernel)
+    return np.convolve(values, kernel, mode="same")
 
 
-def build_beat_grid(beat_frames, tempo, sr, duration, subdivision):
-    """Build a musical grid from detected beats and their subdivisions.
-
-    Using the detected beat-to-beat intervals keeps small tempo drift from being
-    flattened into a rigid metronome. The fixed period is used only before the
-    first detected beat and after the last detected beat.
-    """
-    subdivision = max(1, int(subdivision))
-    beat_times = frames_to_times(beat_frames, sr)
-    beat_times = beat_times[(beat_times >= 0.0) & (beat_times <= duration)]
-    beat_times = np.unique(np.round(beat_times, 6))
-    period = estimate_beat_period(tempo, beat_times)
-    step = period / subdivision
-
-    if beat_times.size == 0:
-        return np.arange(0.0, duration + 0.0001, step, dtype=float)
-
-    grid = []
-
-    pre_time = float(beat_times[0] - step)
-    while pre_time >= 0.0:
-        grid.append(pre_time)
-        pre_time -= step
-
-    if beat_times.size >= 2:
-        for index in range(beat_times.size - 1):
-            start = float(beat_times[index])
-            end = float(beat_times[index + 1])
-            interval = end - start
-            if interval <= 0.0:
-                continue
-            for sub_index in range(subdivision):
-                grid_time = start + interval * (sub_index / subdivision)
-                if 0.0 <= grid_time <= duration:
-                    grid.append(grid_time)
-        grid.append(float(beat_times[-1]))
-    else:
-        grid.append(float(beat_times[0]))
-
-    post_time = float(beat_times[-1] + step)
-    while post_time <= duration:
-        grid.append(post_time)
-        post_time += step
-
-    return np.asarray(sorted(set(round(value, 6) for value in grid)), dtype=float)
+def positive_flux(matrix: np.ndarray) -> np.ndarray:
+    if matrix.size == 0:
+        return np.zeros(0, dtype=float)
+    diff = np.diff(matrix, axis=1, prepend=matrix[:, :1])
+    return np.maximum(diff, 0.0).mean(axis=0)
 
 
-def nearest_grid_time(time_value, grid_times):
-    """Return the nearest beat-grid time and absolute distance in seconds."""
-    if grid_times is None or len(grid_times) == 0:
-        return float(time_value), float("inf")
-
-    index = int(np.searchsorted(grid_times, time_value))
-    choices = []
-    if index < len(grid_times):
-        choices.append(float(grid_times[index]))
-    if index > 0:
-        choices.append(float(grid_times[index - 1]))
-
-    closest = min(choices, key=lambda value: abs(value - time_value))
-    return closest, abs(closest - float(time_value))
+def sample_feature(feature: Sequence[float], frame_times: np.ndarray, times: Sequence[float]) -> np.ndarray:
+    feature = np.asarray(feature, dtype=float)
+    times = np.asarray(times, dtype=float)
+    if feature.size == 0 or times.size == 0:
+        return np.zeros(times.shape, dtype=float)
+    return np.interp(times, frame_times[: feature.size], feature, left=0.0, right=0.0)
 
 
-def beat_grid_score(distance, tolerance):
-    if not np.isfinite(distance) or tolerance <= 0.0:
-        return 0.0
-    return float(np.clip(1.0 - (distance / tolerance), 0.0, 1.0))
+def nearest_distance(sorted_times: np.ndarray, time_value: float) -> float:
+    if sorted_times.size == 0:
+        return 999.0
+    idx = int(np.searchsorted(sorted_times, time_value))
+    best = 999.0
+    if idx < sorted_times.size:
+        best = min(best, abs(float(sorted_times[idx]) - time_value))
+    if idx > 0:
+        best = min(best, abs(float(sorted_times[idx - 1]) - time_value))
+    return best
 
 
-def extract_beat_signal(y, mode):
-    """Return the signal used for beat tracking.
-
-    Fast mode skips HPSS because that step can take a long time on full songs.
-    Full mode separates the percussive layer and can improve beat detection on
-    dense mixes, but it is intentionally opt-in from the Unity tool.
-    """
-    if mode == "fast":
-        return y
-
-    try:
-        _, percussive = librosa.effects.hpss(y)
-        if np.max(np.abs(percussive)) > 0.00001:
-            return percussive
-    except Exception as error:
-        print(f"Beat analysis fallback: percussive extraction failed: {error}", flush=True)
-
-    return y
-
-
-def run_beat_tracker(onset_env, sr, args):
-    """Run librosa beat tracking while tolerating older/newer librosa signatures."""
-    kwargs = {
-        "onset_envelope": onset_env,
-        "sr": sr,
-        "hop_length": HOP_LENGTH,
-        "units": "frames",
-        "tightness": args.beat_tightness,
-        "trim": False,
-    }
-    if args.force_tempo is not None:
-        kwargs["bpm"] = args.force_tempo
-
-    try:
-        return librosa.beat.beat_track(**kwargs)
-    except TypeError:
-        # Older librosa versions may not support bpm/trim/tightness together.
-        kwargs.pop("bpm", None)
-        kwargs.pop("trim", None)
-        try:
-            return librosa.beat.beat_track(**kwargs)
-        except TypeError:
-            kwargs.pop("tightness", None)
-            return librosa.beat.beat_track(**kwargs)
-
-
-def summarize_event_grid_alignment(events, beat_grid_times, timing_offset, tolerance):
-    if not events or beat_grid_times is None or len(beat_grid_times) == 0:
-        return None
-
-    distances = []
-    for event in events:
-        song_time = float(event["time"]) - float(timing_offset)
-        _, distance = nearest_grid_time(song_time, beat_grid_times)
-        if np.isfinite(distance):
-            distances.append(distance)
-
-    if not distances:
-        return None
-
-    distances = np.asarray(distances, dtype=float)
-    return {
-        "within_tolerance": int(np.count_nonzero(distances <= tolerance)),
-        "total": int(len(distances)),
-        "mean_ms": float(np.mean(distances) * 1000.0),
-        "max_ms": float(np.max(distances) * 1000.0),
-    }
-
-
-def parse_allowed_types(value):
+def parse_allowed_types(value: Optional[str]) -> Optional[List[str]]:
     if value is None or value.strip() == "":
         return None
-
-    allowed = []
+    allowed: List[str] = []
     for raw_type in value.split(","):
         obstacle_type = raw_type.strip().upper()
         if not obstacle_type:
             continue
         if obstacle_type not in ALL_OBSTACLE_TYPES:
-            raise ValueError(
-                f"Unknown obstacle type '{obstacle_type}'. Valid values: {', '.join(ALL_OBSTACLE_TYPES)}"
-            )
+            raise ValueError(f"Unknown obstacle type '{obstacle_type}'. Valid values: {', '.join(ALL_OBSTACLE_TYPES)}")
         if obstacle_type not in allowed:
             allowed.append(obstacle_type)
-
     return allowed
 
 
-def build_candidates(onset_env, rms, beat_frames, onset_frames, beat_grid_times, sr, settings):
-    """Combine beats and transients, then score how close each point is to the beat grid.
+# -----------------------------------------------------------------------------
+# Difficulty
+# -----------------------------------------------------------------------------
 
-    The previous version only gave beats a small fixed bonus. That meant a loud
-    transient slightly between beats could outrank the real pulse. This version
-    makes grid alignment a first-class score and gently snaps near-grid points to
-    the nearest beat/subdivision.
-    """
-    beat_set = {int(frame) for frame in beat_frames}
-    onset_set = {int(frame) for frame in onset_frames}
-    frames = sorted(beat_set | onset_set)
-    onset_norm = normalize(onset_env)
-    rms_norm = normalize(rms)
-    candidates = []
-    snap_tolerance = float(settings["beat_snap_tolerance"])
-    snap_strength = float(settings["beat_alignment"])
 
-    for frame in frames:
-        onset = local_feature(onset_norm, frame)
-        energy = local_feature(rms_norm, frame)
-        is_beat = frame in beat_set
-        is_onset = frame in onset_set
-        source_time = float(librosa.frames_to_time(frame, sr=sr, hop_length=HOP_LENGTH))
-        closest_grid_time, grid_distance = nearest_grid_time(source_time, beat_grid_times)
-        grid_score = beat_grid_score(grid_distance, snap_tolerance)
-        if is_beat:
-            grid_score = max(grid_score, 1.0)
+def difficulty_settings(difficulty: str) -> Dict[str, object]:
+    presets = {
+        "easy": {
+            "min_spacing": 0.72,
+            "allowed": ["A", "B"],
+            "density": 0.52,
+            "max_repeats": 3,
+            "max_notes_per_bar": 2,
+            "peak_threshold": 0.34,
+            "combo_chance": 0.0,
+            "travel_time_chance": 0.0,
+            "travel_time_min": 0.0,
+            "travel_time_max": 0.0,
+            "rotation_chance": 0.0,
+            "rotation_min_degrees": 180.0,
+            "rotation_max_degrees": 180.0,
+            "beat_alignment": 0.45,
+            "beat_snap_tolerance": 0.08,
+            "grid_subdivision": 2,
+        },
+        "medium": {
+            "min_spacing": 0.38,
+            "allowed": ["A", "B", "UP", "DOWN"],
+            "density": 0.62,
+            "max_repeats": 2,
+            "max_notes_per_bar": 4,
+            "peak_threshold": 0.26,
+            "combo_chance": 0.0,
+            "travel_time_chance": 0.0,
+            "travel_time_min": 0.0,
+            "travel_time_max": 0.0,
+            "rotation_chance": 0.0,
+            "rotation_min_degrees": 90.0,
+            "rotation_max_degrees": 180.0,
+            "beat_alignment": 0.40,
+            "beat_snap_tolerance": 0.07,
+            "grid_subdivision": 4,
+        },
+        "hard": {
+            "min_spacing": 0.22,
+            "allowed": ["A", "B", "A_B", "UP", "DOWN"],
+            "density": 0.76,
+            "max_repeats": 2,
+            "max_notes_per_bar": 7,
+            "peak_threshold": 0.20,
+            "combo_chance": 0.06,
+            "travel_time_chance": 0.0,
+            "travel_time_min": 1.85,
+            "travel_time_max": 2.55,
+            "rotation_chance": 0.0,
+            "rotation_min_degrees": 90.0,
+            "rotation_max_degrees": 180.0,
+            "beat_alignment": 0.35,
+            "beat_snap_tolerance": 0.06,
+            "grid_subdivision": 4,
+        },
+    }
+    return presets[difficulty].copy()
 
-        should_snap = grid_distance <= snap_tolerance and snap_strength > 0.0
-        aligned_time = source_time
-        if should_snap:
-            aligned_time = source_time + (closest_grid_time - source_time) * snap_strength
 
-        # Weighting is intentionally more rhythmic than before: attacks still
-        # matter, but the chosen note should explain the song pulse to the player.
-        importance = (0.35 * onset) + (0.20 * energy) + (0.35 * grid_score) + (0.10 if is_beat else 0.0)
-        if is_beat and is_onset:
-            importance += 0.12
-        elif is_onset and grid_score >= 0.75:
-            importance += 0.05
+def apply_overrides(settings: Dict[str, object], args: argparse.Namespace) -> None:
+    allowed = parse_allowed_types(args.allowed_types)
+    if allowed is not None:
+        settings["allowed"] = allowed
+    if not settings.get("allowed"):
+        raise ValueError("At least one obstacle type must be allowed.")
+    overrides = {
+        "min_spacing": args.min_spacing,
+        "density": args.density,
+        "max_repeats": args.max_repeats,
+        "beat_alignment": args.beat_alignment,
+        "beat_snap_tolerance": args.beat_snap_tolerance,
+        "grid_subdivision": args.grid_subdivision,
+        "travel_time_chance": args.travel_time_chance,
+        "travel_time_min": args.travel_time_min,
+        "travel_time_max": args.travel_time_max,
+        "rotation_chance": args.rotation_chance,
+        "rotation_min_degrees": args.rotation_min_degrees,
+        "rotation_max_degrees": args.rotation_max_degrees,
+    }
+    for name, value in overrides.items():
+        if value is not None:
+            settings[name] = value
 
-        # A huge crash/fill that is nowhere near the grid can still appear, but
-        # it no longer wins too often over the beat.
-        if grid_score <= 0.0 and not is_beat:
-            importance *= 0.55
 
-        candidates.append({
-            "time": float(aligned_time),
-            "sourceTime": float(source_time),
-            "intensity": float(np.clip((onset * 0.70) + (energy * 0.30), 0.0, 1.0)),
-            "importance": float(np.clip(importance, 0.0, 1.0)),
-            "gridScore": float(np.clip(grid_score, 0.0, 1.0)),
-            "gridDistance": float(grid_distance) if np.isfinite(grid_distance) else 999.0,
-            "snappedToGrid": bool(should_snap and abs(aligned_time - source_time) > 0.0005),
-            "isBeat": bool(is_beat),
-            "isOnset": bool(is_onset),
+# -----------------------------------------------------------------------------
+# Audio features
+# -----------------------------------------------------------------------------
+
+
+def load_audio(path: str) -> Tuple[np.ndarray, int, float]:
+    progress(0.060, "Loading audio file")
+    y, sr = librosa.load(path, sr=22050, mono=True)
+    duration = float(librosa.get_duration(y=y, sr=sr))
+    return np.asarray(y, dtype=np.float32), int(sr), duration
+
+
+def build_features(y: np.ndarray, sr: int, duration: float, args: argparse.Namespace) -> FeaturePack:
+    progress(0.180, "Building audio-anchor features")
+    frame_times = librosa.frames_to_time(np.arange(1 + len(y) // HOP_LENGTH), sr=sr, hop_length=HOP_LENGTH)
+
+    onset = librosa.onset.onset_strength(y=y, sr=sr, hop_length=HOP_LENGTH, aggregate=np.median)
+    rms = librosa.feature.rms(y=y, hop_length=HOP_LENGTH)[0]
+
+    if args.beat_analysis_mode in ("full", "studio") or args.tempo_search_mode in ("accurate", "studio"):
+        progress(0.260, "Separating percussive and harmonic rhythm layers")
+        harmonic_y, percussive_y = librosa.effects.hpss(y)
+        percussive = librosa.onset.onset_strength(y=percussive_y, sr=sr, hop_length=HOP_LENGTH, aggregate=np.median)
+        harmonic = librosa.onset.onset_strength(y=harmonic_y, sr=sr, hop_length=HOP_LENGTH, aggregate=np.median)
+    else:
+        percussive = onset.copy()
+        harmonic = np.zeros_like(onset)
+
+    progress(0.340, "Measuring low, mid, high, and melodic changes")
+    mel = librosa.feature.melspectrogram(y=y, sr=sr, hop_length=HOP_LENGTH, n_mels=72, fmin=30.0, fmax=min(10000.0, sr / 2.0))
+    log_mel = librosa.power_to_db(mel, ref=np.max)
+    low_flux = positive_flux(log_mel[:18, :])
+    mid_flux = positive_flux(log_mel[18:48, :])
+    high_flux = positive_flux(log_mel[48:, :])
+    mfcc = librosa.feature.mfcc(S=log_mel, n_mfcc=13)
+    mfcc_flux = positive_flux(mfcc[1:, :])
+
+    # Normalize each evidence source independently so vocals/guitar/drums can all win.
+    onset_n = robust_normalize(onset)
+    perc_n = robust_normalize(percussive)
+    harm_n = robust_normalize(harmonic)
+    low_n = robust_normalize(low_flux)
+    mid_n = robust_normalize(mid_flux)
+    high_n = robust_normalize(high_flux)
+    mfcc_n = robust_normalize(mfcc_flux)
+    rms_n = robust_normalize(rms)
+    rms_flux = robust_normalize(np.maximum(np.diff(rms_n, prepend=rms_n[:1]), 0.0))
+
+    min_len = min(len(onset_n), len(perc_n), len(harm_n), len(low_n), len(mid_n), len(high_n), len(mfcc_n), len(rms_n), len(frame_times))
+    onset_n = onset_n[:min_len]
+    perc_n = perc_n[:min_len]
+    harm_n = harm_n[:min_len]
+    low_n = low_n[:min_len]
+    mid_n = mid_n[:min_len]
+    high_n = high_n[:min_len]
+    mfcc_n = mfcc_n[:min_len]
+    rms_n = rms_n[:min_len]
+    rms_flux = rms_flux[:min_len]
+    frame_times = frame_times[:min_len]
+
+    novelty = (
+        0.24 * onset_n
+        + 0.22 * perc_n
+        + 0.16 * harm_n
+        + 0.12 * high_n
+        + 0.10 * low_n
+        + 0.07 * mid_n
+        + 0.06 * mfcc_n
+        + 0.03 * rms_flux
+    )
+    # Do not over-smooth: we want true note/syllable timing, not a synthetic grid.
+    novelty = robust_normalize(smooth(novelty, radius=1), 3.0, 97.0)
+
+    return FeaturePack(
+        y=y,
+        sr=sr,
+        duration=duration,
+        frame_times=frame_times,
+        novelty=novelty,
+        onset=onset_n,
+        percussive=perc_n,
+        harmonic=harm_n,
+        low_flux=low_n,
+        mid_flux=mid_n,
+        high_flux=high_n,
+        mfcc_flux=mfcc_n,
+        rms=rms_n,
+    )
+
+
+# -----------------------------------------------------------------------------
+# Tempo / bars as context only
+# -----------------------------------------------------------------------------
+
+
+def beat_times_for(bpm: float, anchor: float, duration: float) -> np.ndarray:
+    period = 60.0 / max(1.0, float(bpm))
+    start = float(anchor)
+    while start > 0.0:
+        start -= period
+    while start + period < 0.0:
+        start += period
+    return np.arange(start, duration + period, period, dtype=float)
+
+
+def phase_score(features: FeaturePack, bpm: float, phase: float, duration: float, subdivision: int = 1) -> float:
+    period = 60.0 / max(1.0, bpm) / max(1, subdivision)
+    times = beat_times_for(60.0 / period, phase, min(duration, 150.0))
+    times = times[(times >= 2.0) & (times <= min(duration - 1.0, 150.0))]
+    if times.size < 8:
+        return 0.0
+    vals = sample_feature(features.novelty, features.frame_times, times)
+    # Reward repeated strong evidence without making every subdivision equal.
+    return float(np.mean(vals) + 0.35 * np.percentile(vals, 85))
+
+
+def estimate_tempo(features: FeaturePack, args: argparse.Namespace, settings: Dict[str, object]) -> TempoResult:
+    progress(0.430, "Estimating tempo context")
+    onset_env = features.novelty
+    tempo_raw, beat_frames = librosa.beat.beat_track(
+        onset_envelope=onset_env,
+        sr=features.sr,
+        hop_length=HOP_LENGTH,
+        start_bpm=float(args.force_tempo) if args.force_tempo else 120.0,
+        tightness=float(args.beat_tightness),
+        trim=False,
+        units="frames",
+    )
+    detected = scalar(tempo_raw, 120.0)
+    bpm = float(args.force_tempo) if args.force_tempo and args.force_tempo > 0.0 else detected
+
+    # Keep tempo in a playable octave. If librosa picks half-time under 95 BPM, also consider double.
+    candidates_bpm = [bpm]
+    if bpm < 95.0:
+        candidates_bpm.append(bpm * 2.0)
+    if bpm > 170.0:
+        candidates_bpm.append(bpm / 2.0)
+    if args.tempo_search_mode in ("accurate", "studio") and not args.force_tempo:
+        base = bpm
+        for mul in (0.5, 1.0, 2.0):
+            center = base * mul
+            if args.tempo_scan_min <= center <= args.tempo_scan_max:
+                for delta in np.arange(-3.0, 3.0001, max(0.1, float(args.tempo_scan_step))):
+                    val = center + delta
+                    if args.tempo_scan_min <= val <= args.tempo_scan_max:
+                        candidates_bpm.append(float(val))
+
+    # Initial phase from beat tracker, then refined by novelty on beats.
+    if args.first_beat is not None:
+        initial_phase = float(args.first_beat)
+    elif len(beat_frames) > 0:
+        initial_phase = float(librosa.frames_to_time(int(beat_frames[0]), sr=features.sr, hop_length=HOP_LENGTH))
+    else:
+        initial_phase = 0.0
+
+    best: Tuple[float, float, float] = (-1.0, bpm, initial_phase)
+    seen = set()
+    for candidate_bpm in candidates_bpm:
+        candidate_bpm = round(float(candidate_bpm), 4)
+        if candidate_bpm in seen or candidate_bpm <= 0.0:
+            continue
+        seen.add(candidate_bpm)
+        period = 60.0 / candidate_bpm
+        if args.first_beat is not None:
+            phases = [float(args.first_beat)]
+        elif args.tempo_search_mode in ("accurate", "studio"):
+            step = max(0.001, float(args.phase_scan_step))
+            phases = list(np.arange(0.0, period, step))
+        else:
+            phases = [initial_phase % period]
+        for phase in phases:
+            score = phase_score(features, candidate_bpm, phase, features.duration, 1)
+            # Lightly prefer sane BPMs over half/double if scores tie.
+            score -= 0.003 * abs(candidate_bpm - detected)
+            if score > best[0]:
+                best = (score, candidate_bpm, float(phase))
+
+    # Confidence is only a warning signal.
+    scored = []
+    for candidate_bpm in sorted(seen):
+        period = 60.0 / candidate_bpm
+        phase = best[2] % period
+        scored.append((phase_score(features, candidate_bpm, phase, features.duration, 1), candidate_bpm, phase))
+    scored.sort(key=lambda item: item[0], reverse=True)
+    confidence = 1.0
+    if len(scored) > 1 and scored[0][0] > 1e-8:
+        confidence = float(np.clip((scored[0][0] - scored[1][0]) / scored[0][0], 0.0, 1.0))
+
+    _, bpm, anchor = best
+    period = 60.0 / bpm
+    # Estimate bar start as the strongest of four beat positions, but only for grouping.
+    beat_times = beat_times_for(bpm, anchor, features.duration)
+    beat_values = sample_feature(features.low_flux * 0.45 + features.novelty * 0.55, features.frame_times, beat_times)
+    best_offset = 0
+    best_offset_score = -1.0
+    for offset in range(4):
+        mask = (np.arange(beat_times.size) % 4) == offset
+        if not np.any(mask):
+            continue
+        score = float(np.mean(beat_values[mask]) + 0.25 * np.percentile(beat_values[mask], 85))
+        if score > best_offset_score:
+            best_offset_score = score
+            best_offset = offset
+    bar_anchor = anchor + best_offset * period
+    while bar_anchor > 0.0:
+        bar_anchor -= 4.0 * period
+
+    return TempoResult(
+        bpm=float(bpm),
+        detected_bpm=float(detected),
+        beat_period=float(period),
+        beat_anchor=float(anchor),
+        bar_anchor=float(bar_anchor),
+        confidence=float(confidence),
+        candidates=scored[:6],
+    )
+
+
+# -----------------------------------------------------------------------------
+# Audio candidate detection and selection
+# -----------------------------------------------------------------------------
+
+
+def detect_audio_anchors(features: FeaturePack, settings: Dict[str, object], args: argparse.Namespace) -> List[Dict[str, float]]:
+    progress(0.560, "Detecting real audio anchors")
+    frame_step = HOP_LENGTH / float(features.sr)
+    min_peak_distance = {
+        "easy": 0.22,
+        "medium": 0.13,
+        "hard": 0.08,
+    }[args.difficulty]
+    distance_frames = max(1, int(round(min_peak_distance / frame_step)))
+    threshold = float(settings.get("peak_threshold", 0.25))
+    # Adaptive threshold: keep more in loud sections, fewer in quiet sections.
+    height = max(0.08, threshold * 0.70)
+    prominence = max(0.035, threshold * 0.20)
+    peaks, props = find_peaks(features.novelty, height=height, prominence=prominence, distance=distance_frames)
+
+    anchors: List[Dict[str, float]] = []
+    for frame in peaks:
+        t = float(features.frame_times[frame])
+        if t < args.lead_in or t > max(args.lead_in, features.duration - args.lead_out):
+            continue
+        strength = float(features.novelty[frame])
+        # Local evidence type for later input choice and score.
+        percussion = float(features.percussive[frame])
+        harmonic = float(features.harmonic[frame])
+        low = float(features.low_flux[frame])
+        high = float(features.high_flux[frame])
+        mid = float(features.mid_flux[frame])
+        melodic = float(features.mfcc_flux[frame])
+        rms = float(features.rms[frame])
+        anchors.append({
+            "time": t,
+            "intensity": float(np.clip(0.78 * strength + 0.22 * rms, 0.0, 1.0)),
+            "importance": float(strength),
+            "percussion": percussion,
+            "harmonic": harmonic,
+            "low": low,
+            "mid": mid,
+            "high": high,
+            "melodic": melodic,
+            "rms": rms,
         })
-
-    return candidates
-
-
-def pick_obstacle(allowed, intensity, rng):
-    """Reserve combination inputs for strong moments instead of using them evenly."""
-    combo_options = [value for value in allowed if "_" in value]
-    simple_options = [value for value in allowed if "_" not in value]
-
-    if combo_options and intensity > 0.70 and rng.random() < intensity:
-        return str(rng.choice(combo_options))
-
-    if simple_options:
-        return str(rng.choice(simple_options))
-
-    return str(rng.choice(allowed))
+    return anchors
 
 
-def get_event_travel_time(settings, default_travel_time, intensity, rng):
-    chance = settings["travel_time_chance"]
+def beat_context_score(time_value: float, tempo: TempoResult, settings: Dict[str, object]) -> Tuple[float, float, int]:
+    subdivision = max(1, int(settings.get("grid_subdivision", 4)))
+    sub_period = tempo.beat_period / float(subdivision)
+    if sub_period <= 0:
+        return 0.0, 999.0, 0
+    slot_float = round((time_value - tempo.beat_anchor) / sub_period)
+    nearest = tempo.beat_anchor + slot_float * sub_period
+    dist = abs(nearest - time_value)
+    # Full beat/eighth/sixteenth distinction.
+    slot_index = int(slot_float % (4 * subdivision))
+    tolerance = float(settings.get("beat_snap_tolerance", 0.07))
+    closeness = max(0.0, 1.0 - dist / max(0.001, tolerance * 1.5))
+    if slot_index % subdivision == 0:
+        metric = 1.0
+    elif slot_index % max(1, subdivision // 2) == 0:
+        metric = 0.70
+    else:
+        metric = 0.35
+    return closeness * metric, dist, slot_index
+
+
+def group_key_for_bar(time_value: float, tempo: TempoResult) -> int:
+    bar_period = tempo.beat_period * 4.0
+    if bar_period <= 0:
+        return int(time_value // 2.0)
+    return int(math.floor((time_value - tempo.bar_anchor) / bar_period))
+
+
+def desired_count_for_bar(bar_anchors: List[Dict[str, float]], bar_energy: float, difficulty: str, settings: Dict[str, object], rng: np.random.Generator) -> int:
+    if not bar_anchors:
+        return 0
+    density = float(settings.get("density", 0.6))
+    max_per_bar = int(settings.get("max_notes_per_bar", 4))
+    strong = sum(1 for a in bar_anchors if a["selectionScore"] >= 0.55)
+    available = len(bar_anchors)
+    if difficulty == "easy":
+        base = 0.25 + 1.10 * bar_energy + 0.15 * strong
+        maximum = min(max_per_bar, 1 if bar_energy < 0.35 else 2)
+    elif difficulty == "medium":
+        base = 0.45 + 1.70 * bar_energy + 0.22 * strong
+        maximum = min(max_per_bar, 2 if bar_energy < 0.35 else 3 if bar_energy < 0.70 else 4)
+    else:
+        base = 0.85 + 2.70 * bar_energy + 0.32 * strong
+        maximum = min(max_per_bar, 3 if bar_energy < 0.35 else 5 if bar_energy < 0.70 else 7)
+    target = int(round(base * (0.65 + 0.55 * density)))
+    # Never fill a bar just because density says so; cap by actual strong candidates.
+    cap_by_evidence = max(1, strong + (1 if bar_energy > 0.65 else 0))
+    return int(np.clip(target, 0, min(maximum, available, cap_by_evidence)))
+
+
+def select_audio_anchors(anchors: List[Dict[str, float]], features: FeaturePack, tempo: TempoResult, settings: Dict[str, object], args: argparse.Namespace, rng: np.random.Generator) -> List[Dict[str, float]]:
+    progress(0.680, "Selecting playable music-driven notes")
+    if not anchors:
+        return []
+    beat_weight = float(settings.get("beat_alignment", 0.4))
+    for a in anchors:
+        ctx, dist, slot = beat_context_score(float(a["time"]), tempo, settings)
+        a["beatScore"] = ctx
+        a["beatDistance"] = dist
+        a["slot"] = float(slot)
+        # Audio dominates. Beat context only breaks ties and avoids awkward near-misses.
+        a["selectionScore"] = float(
+            0.72 * a["importance"]
+            + 0.12 * a["harmonic"]
+            + 0.08 * a["percussion"]
+            + 0.05 * a["low"]
+            + 0.03 * ctx * beat_weight
+        )
+        a["barIndex"] = float(group_key_for_bar(float(a["time"]), tempo))
+
+    # Group by bar and normalize bar energy from actual candidate evidence.
+    grouped: Dict[int, List[Dict[str, float]]] = {}
+    for a in anchors:
+        grouped.setdefault(int(a["barIndex"]), []).append(a)
+    bar_strengths = []
+    for items in grouped.values():
+        scores = [float(a["selectionScore"]) for a in items]
+        bar_strengths.append(0.60 * float(np.mean(scores)) + 0.40 * float(np.max(scores)))
+    bar_strengths_n = robust_normalize(bar_strengths, 5.0, 95.0) if bar_strengths else []
+    bar_energy_by_key = {key: float(val) for key, val in zip(grouped.keys(), bar_strengths_n)}
+
+    selected: List[Dict[str, float]] = []
+    min_spacing = float(settings.get("min_spacing", 0.38))
+    for key in sorted(grouped.keys()):
+        items = grouped[key]
+        bar_energy = bar_energy_by_key.get(key, 0.0)
+        target = desired_count_for_bar(items, bar_energy, args.difficulty, settings, rng)
+        if target <= 0:
+            continue
+        # Highest-scoring anchors win, but preserve actual time ordering later.
+        ranked = sorted(items, key=lambda a: (a["selectionScore"], a["importance"]), reverse=True)
+        chosen: List[Dict[str, float]] = []
+        for a in ranked:
+            if len(chosen) >= target:
+                break
+            if any(abs(float(a["time"]) - float(b["time"])) < min_spacing for b in chosen):
+                continue
+            # Medium should not include weak accidental noise. Hard can go lower.
+            floor = 0.30 if args.difficulty == "easy" else 0.22 if args.difficulty == "medium" else 0.16
+            if float(a["selectionScore"]) < floor and bar_energy < 0.55:
+                continue
+            chosen.append(a)
+        selected.extend(chosen)
+
+    selected.sort(key=lambda a: float(a["time"]))
+    # Cross-bar global spacing, replacing weaker notes if two are too close.
+    filtered: List[Dict[str, float]] = []
+    for a in selected:
+        t = float(a["time"])
+        if not filtered or t - float(filtered[-1]["time"]) >= min_spacing:
+            filtered.append(a)
+        elif float(a["selectionScore"]) > float(filtered[-1]["selectionScore"]):
+            filtered[-1] = a
+    # Apply timing offset at the end, preserving the real audio anchor relation in diagnostics.
+    for a in filtered:
+        a["audioTime"] = float(a["time"])
+        a["time"] = float(a["time"]) + float(args.timing_offset)
+    return filtered
+
+
+# -----------------------------------------------------------------------------
+# Events
+# -----------------------------------------------------------------------------
+
+
+def pick_obstacle(allowed: List[str], candidate: Dict[str, float], previous_type: Optional[str], repeat_count: int, settings: Dict[str, object], rng: np.random.Generator) -> str:
+    simple = [value for value in allowed if value in BASIC_TYPES]
+    combos = [value for value in allowed if "_" in value]
+    if not simple:
+        simple = [value for value in allowed if "_" not in value] or allowed[:]
+    intensity = float(candidate.get("intensity", 0.0))
+    slot = int(round(candidate.get("slot", 0.0)))
+    combo_chance = float(settings.get("combo_chance", 0.0))
+    if combos and intensity > 0.75 and rng.random() < combo_chance:
+        return str(rng.choice(combos))
+    # Sound-character hint: low/percussive anchors feel good on A/B; melodic/offbeat moments can use directions.
+    if candidate.get("harmonic", 0.0) > candidate.get("percussion", 0.0) + 0.10:
+        preferred = [value for value in ["UP", "DOWN", "A", "B"] if value in simple]
+    elif slot % 4 == 0:
+        preferred = [value for value in ["A", "B"] if value in simple]
+    else:
+        preferred = [value for value in ["A", "B", "UP", "DOWN"] if value in simple]
+    if not preferred:
+        preferred = simple
+    obstacle_type = str(rng.choice(preferred))
+    max_repeats = int(settings.get("max_repeats", 2))
+    if previous_type is not None and obstacle_type == previous_type and repeat_count >= max_repeats - 1:
+        alternatives = [value for value in preferred if value != previous_type] or [value for value in simple if value != previous_type]
+        if alternatives:
+            obstacle_type = str(rng.choice(alternatives))
+    return obstacle_type
+
+
+def get_event_travel_time(settings: Dict[str, object], default_travel_time: float, intensity: float, rng: np.random.Generator) -> float:
+    chance = float(settings.get("travel_time_chance", 0.0))
     if chance <= 0.0 or rng.random() > chance:
         return 0.0
-
-    minimum = settings["travel_time_min"]
-    maximum = settings["travel_time_max"]
+    minimum = float(settings.get("travel_time_min", 0.0))
+    maximum = float(settings.get("travel_time_max", 0.0))
     if maximum <= 0.0 or maximum < minimum:
         return 0.0
-
-    # Stronger moments are allowed to be more surprising, but still readable.
     random_time = float(rng.uniform(minimum, maximum))
-    biased_time = float(np.interp(intensity, [0.0, 1.0], [default_travel_time, random_time]))
+    biased_time = float(np.interp(float(intensity), [0.0, 1.0], [default_travel_time, random_time]))
     if abs(biased_time - default_travel_time) < 0.05:
         return 0.0
-
     return round(biased_time, 3)
 
 
-def get_event_rotation(settings, intensity, rng):
-    chance = settings["rotation_chance"]
-    if chance <= 0.0 or rng.random() > chance * max(0.35, intensity):
+def get_event_rotation(settings: Dict[str, object], intensity: float, rng: np.random.Generator) -> Tuple[bool, float]:
+    chance = float(settings.get("rotation_chance", 0.0))
+    if chance <= 0.0 or rng.random() > chance * max(0.35, float(intensity)):
         return False, 0.0
-
-    minimum = settings["rotation_min_degrees"]
-    maximum = settings["rotation_max_degrees"]
+    minimum = float(settings.get("rotation_min_degrees", 0.0))
+    maximum = float(settings.get("rotation_max_degrees", 0.0))
     degrees = float(rng.uniform(minimum, maximum))
-
-    # Mostly upside-down, with occasional tilted variants when the designer allows a range.
     if maximum >= 180.0 and rng.random() < 0.65:
         degrees = 180.0
-
     if rng.random() < 0.5:
         degrees *= -1.0
-
     return True, round(degrees, 3)
 
 
-def make_event(candidate, obstacle_type, settings, args, rng, duration):
-    rotate_on_approach, spawn_rotation_degrees = get_event_rotation(
-        settings,
-        candidate["intensity"],
-        rng,
-    )
-
-    event_time = float(np.clip(candidate["time"] + args.timing_offset, 0.0, duration))
-
-    return {
-        "time": round(event_time, 3),
-        "type": obstacle_type,
-        "intensity": round(candidate["intensity"], 3),
-        "travelTime": get_event_travel_time(settings, args.default_travel_time, candidate["intensity"], rng),
-        "rotateOnApproach": rotate_on_approach,
-        "spawnRotationDegrees": spawn_rotation_degrees,
-    }
-
-
-def assign_obstacle_types(selected_candidates, settings, rng):
-    typed_candidates = []
-    previous_type = None
+def make_events(candidates: List[Dict[str, float]], settings: Dict[str, object], args: argparse.Namespace, rng: np.random.Generator) -> List[Dict[str, object]]:
+    progress(0.800, "Assigning playable inputs")
+    allowed = list(settings.get("allowed", BASIC_TYPES))
+    events: List[Dict[str, object]] = []
+    previous_type: Optional[str] = None
     repeat_count = 0
-
-    for candidate in selected_candidates:
-        obstacle_type = pick_obstacle(settings["allowed"], candidate["intensity"], rng)
-        if obstacle_type == previous_type:
-            repeat_count += 1
-            if repeat_count >= settings["max_repeats"]:
-                alternatives = [value for value in settings["allowed"] if value != obstacle_type]
-                if alternatives:
-                    obstacle_type = str(rng.choice(alternatives))
-                repeat_count = 0
-        else:
-            repeat_count = 0
-
-        typed_candidates.append((candidate, obstacle_type))
+    for candidate in candidates:
+        obstacle_type = pick_obstacle(allowed, candidate, previous_type, repeat_count, settings, rng)
+        repeat_count = repeat_count + 1 if obstacle_type == previous_type else 0
         previous_type = obstacle_type
+        rotate, rotation_degrees = get_event_rotation(settings, float(candidate.get("intensity", 0.0)), rng)
+        events.append({
+            "time": round(float(candidate["time"]), 3),
+            "type": obstacle_type,
+            "intensity": round(float(np.clip(candidate.get("intensity", 0.0), 0.0, 1.0)), 3),
+            "travelTime": get_event_travel_time(settings, float(args.default_travel_time), float(candidate.get("intensity", 0.0)), rng),
+            "rotateOnApproach": rotate,
+            "spawnRotationDegrees": rotation_degrees,
+        })
+    return events
 
-    return typed_candidates
+
+# -----------------------------------------------------------------------------
+# Sections / diagnostics
+# -----------------------------------------------------------------------------
 
 
-
-def estimate_spacing_capacity(candidates, min_spacing):
-    """Return how many candidates can fit if spacing is enforced in time order.
-
-    This is used only for honest debug output and for capping the target count.
-    It prevents logs like "target 408" when the actual detected candidate
-    timestamps only allow around 281 readable notes.
-    """
-    if not candidates:
-        return 0
-
-    count = 0
-    last_time = -999.0
-    for candidate in sorted(candidates, key=lambda value: value["time"]):
-        if candidate["time"] - last_time >= min_spacing:
-            count += 1
-            last_time = candidate["time"]
-    return count
-
-def create_events(candidates, settings, duration, args, rng):
-    """Select a readable target amount instead of hoping random thresholds keep enough notes.
-
-    The old version used a per-candidate threshold. On quieter MP3s, every easy
-    candidate could fall below that threshold, producing a valid but empty chart.
-    This version first computes roughly how many notes the difficulty should have,
-    then picks the strongest readable candidates with spacing enforced.
-    """
-    playable_end = max(args.lead_in, duration - args.lead_out)
-    playable_duration = max(0.0, playable_end - args.lead_in)
-    playable_candidates = [
-        candidate for candidate in candidates
-        if args.lead_in <= candidate["time"] <= playable_end
-    ]
-
-    if not playable_candidates:
-        return []
-
-    maximum_by_duration = max(1, int(playable_duration / settings["min_spacing"]))
-    strict_candidate_capacity = estimate_spacing_capacity(playable_candidates, settings["min_spacing"])
-    relaxed_spacing = settings["min_spacing"] * settings["spacing_relaxation"]
-    relaxed_candidate_capacity = estimate_spacing_capacity(playable_candidates, relaxed_spacing)
-    desired_count = int(round(maximum_by_duration * settings["density"]))
-    target_count = int(np.clip(
-        desired_count,
-        1,
-        max(1, min(maximum_by_duration, len(playable_candidates), relaxed_candidate_capacity))
-    ))
-
-    # Rank by musical usefulness, with a small seeded variation so repeated runs
-    # with different seeds do not feel identical.
-    ranked_candidates = []
-    for candidate in playable_candidates:
-        score = (
-            candidate["importance"] * args.importance_weight
-            + candidate["intensity"] * 0.12
-            + rng.random() * (1.0 - args.importance_weight)
-        )
-        ranked_candidates.append((score, candidate))
-
-    ranked_candidates.sort(key=lambda item: item[0], reverse=True)
-
-    selected = []
-    for _, candidate in ranked_candidates:
-        if all(abs(candidate["time"] - chosen["time"]) >= settings["min_spacing"] for chosen in selected):
-            selected.append(candidate)
-            if len(selected) >= target_count:
-                break
-
-    # If the strict pass could not reach the target, relax spacing a little.
-    # This prevents 0-note charts while still keeping easy charts readable.
-    if len(selected) < target_count:
-        for _, candidate in ranked_candidates:
-            if candidate in selected:
-                continue
-            if all(abs(candidate["time"] - chosen["time"]) >= relaxed_spacing for chosen in selected):
-                selected.append(candidate)
-                if len(selected) >= target_count:
-                    break
-
-    selected.sort(key=lambda candidate: candidate["time"])
-    typed_candidates = assign_obstacle_types(selected, settings, rng)
-    return [make_event(candidate, obstacle_type, settings, args, rng, duration) for candidate, obstacle_type in typed_candidates]
-
-def make_section_windows(duration, section_window):
+def make_section_windows(duration: float, section_window: float) -> List[Tuple[float, float]]:
     windows = []
     start = 0.0
     while start < duration:
@@ -548,271 +727,127 @@ def make_section_windows(duration, section_window):
     return windows
 
 
-def frame_time_mask(frame_count, sr, start, end):
-    frame_times = librosa.frames_to_time(
-        np.arange(frame_count),
-        sr=sr,
-        hop_length=HOP_LENGTH,
-    )
-    return (frame_times >= start) & (frame_times < end)
-
-
-def mean_in_window(values, sr, start, end):
-    mask = frame_time_mask(len(values), sr, start, end)
-    return float(np.mean(values[mask])) if np.any(mask) else 0.0
-
-
-def peak_in_window(values, sr, start, end):
-    mask = frame_time_mask(len(values), sr, start, end)
-    return float(np.max(values[mask])) if np.any(mask) else 0.0
-
-
-def build_audio_section_scores(onset_env, rms, sr, duration, args):
-    """Score sections from the song itself, not from how many notes were generated.
-
-    This avoids the previous problem where hard charts made almost everything
-    become chorus just because many notes were selected. RMS measures sustained
-    loudness, onset measures attacks/drums, and peak onset catches big hits.
-    """
-    onset_norm = normalize(onset_env)
-    rms_norm = normalize(rms)
-    windows = make_section_windows(duration, args.section_window)
+def detect_sections(features: FeaturePack, args: argparse.Namespace) -> List[Dict[str, object]]:
+    windows = make_section_windows(features.duration, float(args.section_window))
     raw_scores = []
-
     for start, end in windows:
-        rms_mean = mean_in_window(rms_norm, sr, start, end)
-        onset_mean = mean_in_window(onset_norm, sr, start, end)
-        onset_peak = peak_in_window(onset_norm, sr, start, end)
-
-        # Loudness is the main driver. Attacks and peaks help identify drops,
-        # fills, and strong transitions without letting note density dominate.
-        score = (rms_mean * 0.58) + (onset_mean * 0.27) + (onset_peak * 0.15)
+        mask = (features.frame_times >= start) & (features.frame_times < end)
+        if not np.any(mask):
+            raw_scores.append(0.0)
+            continue
+        score = 0.55 * float(np.mean(features.rms[mask])) + 0.30 * float(np.mean(features.novelty[mask])) + 0.15 * float(np.max(features.novelty[mask]))
         raw_scores.append(score)
-
-    scores = normalize(np.asarray(raw_scores, dtype=float))
-    return windows, scores
-
-
-def label_audio_sections(windows, scores):
-    if len(windows) == 0:
+    scores = robust_normalize(raw_scores, 5.0, 95.0)
+    if len(scores) == 0:
         return []
-
-    # If the song is almost flat, do not invent fake calm/chaotic sections.
-    if float(np.max(scores) - np.min(scores)) < 0.08:
-        return [
-            {"start": round(start, 3), "end": round(end, 3), "type": "normal", "energy": round(float(score), 3)}
-            for (start, end), score in zip(windows, scores)
-        ]
-
-    calm_cut = float(np.quantile(scores, 0.24))
-    chorus_cut = float(np.quantile(scores, 0.62))
-    chaotic_cut = float(np.quantile(scores, 0.88))
-
+    calm_cut = float(np.quantile(scores, 0.28))
+    chorus_cut = float(np.quantile(scores, 0.65))
+    chaotic_cut = float(np.quantile(scores, 0.90))
     sections = []
     for (start, end), score in zip(windows, scores):
         if score <= calm_cut:
-            section_type = "calm"
+            typ = "calm"
         elif score <= chorus_cut:
-            section_type = "normal"
+            typ = "normal"
         elif score <= chaotic_cut:
-            section_type = "chorus"
+            typ = "chorus"
         else:
-            section_type = "chaotic"
-
-        sections.append({
-            "start": round(start, 3),
-            "end": round(end, 3),
-            "type": section_type,
-            "energy": round(float(np.clip(score, 0.0, 1.0)), 3),
-        })
-
+            typ = "chaotic"
+        if sections and sections[-1]["type"] == typ:
+            prev = sections[-1]
+            pd = float(prev["end"]) - float(prev["start"])
+            d = end - start
+            prev["energy"] = round((float(prev["energy"]) * pd + float(score) * d) / max(0.001, pd + d), 3)
+            prev["end"] = round(end, 3)
+        else:
+            sections.append({"start": round(start, 3), "end": round(end, 3), "type": typ, "energy": round(float(score), 3)})
     return sections
 
 
-def detect_sections(onset_env, rms, sr, duration, args):
-    """Cover the song with audio-energy sections and merge equal neighbors."""
-    windows, scores = build_audio_section_scores(onset_env, rms, sr, duration, args)
-    return merge_sections(label_audio_sections(windows, scores))
+def event_gap_summary(events: List[Dict[str, object]]) -> str:
+    if len(events) < 2:
+        return "not enough events"
+    times = np.asarray([float(e["time"]) for e in events], dtype=float)
+    gaps = np.diff(times)
+    return f"min {np.min(gaps):.3f}s, median {np.median(gaps):.3f}s, p90 {np.percentile(gaps, 90):.3f}s"
 
 
-def merge_sections(sections):
-    """Combine neighboring labels while weighting energy by their durations."""
-    if not sections:
-        return []
-    merged = [sections[0].copy()]
-    for section in sections[1:]:
-        previous = merged[-1]
-        if section["type"] != previous["type"]:
-            merged.append(section.copy())
-            continue
-
-        previous_duration = previous["end"] - previous["start"]
-        section_duration = section["end"] - section["start"]
-        total_duration = previous_duration + section_duration
-        previous["energy"] = round(
-            ((previous["energy"] * previous_duration) + (section["energy"] * section_duration))
-            / max(0.001, total_duration),
-            3,
-        )
-        previous["end"] = section["end"]
-    return merged
+def audio_anchor_summary(candidates: List[Dict[str, float]]) -> str:
+    if not candidates:
+        return "no selected audio anchors"
+    strengths = np.asarray([float(c.get("importance", 0.0)) for c in candidates], dtype=float)
+    beat_dists = np.asarray([float(c.get("beatDistance", 0.0)) for c in candidates], dtype=float)
+    return (
+        f"selected {len(candidates)} real peaks, "
+        f"median peak {np.median(strengths):.3f}, "
+        f"weak notes {100*np.mean(strengths < 0.25):.1f}%, "
+        f"median grid distance {1000*np.median(beat_dists):.1f}ms"
+    )
 
 
-def apply_overrides(settings, args):
-    if args.allowed_types is not None:
-        settings["allowed"] = parse_allowed_types(args.allowed_types)
-    if not settings["allowed"]:
-        raise ValueError("At least one obstacle type must be allowed.")
-
-    numeric_overrides = {
-        "min_spacing": args.min_spacing,
-        "density": args.density,
-        "travel_time_chance": args.travel_time_chance,
-        "travel_time_min": args.travel_time_min,
-        "travel_time_max": args.travel_time_max,
-        "rotation_chance": args.rotation_chance,
-        "rotation_min_degrees": args.rotation_min_degrees,
-        "rotation_max_degrees": args.rotation_max_degrees,
-        "max_repeats": args.max_repeats,
-        "beat_alignment": args.beat_alignment,
-        "beat_snap_tolerance": args.beat_snap_tolerance,
-        "grid_subdivision": args.grid_subdivision,
-    }
-
-    for name, value in numeric_overrides.items():
-        if value is not None:
-            settings[name] = value
+# -----------------------------------------------------------------------------
+# Analyze
+# -----------------------------------------------------------------------------
 
 
-def analyze(args):
-    progress(0.030, "Preparing chart settings")
+def analyze(args: argparse.Namespace) -> None:
     settings = difficulty_settings(args.difficulty)
     apply_overrides(settings, args)
-
     rng = np.random.default_rng(args.seed)
 
-    progress(0.060, "Loading audio file")
-    y, sr = librosa.load(args.input, sr=None, mono=True)
-    duration = float(librosa.get_duration(y=y, sr=sr))
-    progress(0.150, f"Loaded audio: {duration:.1f}s at {sr} Hz")
+    progress(0.030, "Preparing chart settings")
+    y, sr, duration = load_audio(args.input)
+    features = build_features(y, sr, duration, args)
+    tempo = estimate_tempo(features, args, settings)
+    anchors = detect_audio_anchors(features, settings, args)
+    selected = select_audio_anchors(anchors, features, tempo, settings, args, rng)
+    events = make_events(selected, settings, args, rng)
+    sections = detect_sections(features, args)
 
-    if args.beat_analysis_mode == "full":
-        progress(0.200, "Extracting percussive layer for high-quality beat tracking")
-    else:
-        progress(0.200, "Using fast beat analysis")
-    beat_signal = extract_beat_signal(y, args.beat_analysis_mode)
-
-    progress(0.360, "Measuring onset strength and song energy")
-    onset_env = librosa.onset.onset_strength(y=beat_signal, sr=sr, hop_length=HOP_LENGTH)
-    rms = librosa.feature.rms(y=y, hop_length=HOP_LENGTH)[0]
-
-    progress(0.480, "Tracking tempo and beats")
-    tempo, beat_frames = run_beat_tracker(onset_env, sr, args)
-
-    progress(0.580, "Detecting musical attacks and building beat grid")
-    onset_frames = librosa.onset.onset_detect(
-        onset_envelope=onset_env,
-        sr=sr,
-        hop_length=HOP_LENGTH,
-        backtrack=True,
-        units="frames",
-    )
-    beat_grid_times = build_beat_grid(
-        beat_frames,
-        tempo,
-        sr,
-        duration,
-        settings["grid_subdivision"],
-    )
-
-    progress(0.680, "Scoring beat-aligned note candidates")
-    candidates = build_candidates(onset_env, rms, beat_frames, onset_frames, beat_grid_times, sr, settings)
-
-    progress(0.760, "Selecting readable notes for difficulty")
-    events = create_events(candidates, settings, duration, args, rng)
-
-    progress(0.840, "Detecting song energy sections")
-    sections = detect_sections(onset_env, rms, sr, duration, args)
+    progress(0.900, "Writing chart JSON")
     data = {
         "source": args.input,
         "difficulty": args.difficulty,
-        "tempo": scalar(tempo),
-        "duration": duration,
+        "tempo": round(float(tempo.bpm), 4),
+        "detectedTempo": round(float(tempo.detected_bpm), 4),
+        "tempoGrid": "audio-anchors",
+        "tempoSearchMode": args.tempo_search_mode,
+        "chartStyle": "audio_anchor",
+        "beatAnchor": round(float(tempo.beat_anchor), 6),
+        "barAnchor": round(float(tempo.bar_anchor), 6),
+        "duration": float(duration),
         "events": events,
         "sections": sections,
     }
-
-    progress(0.930, "Writing chart JSON")
     with open(args.output, "w", encoding="utf-8") as output_file:
         json.dump(data, output_file, indent=2)
 
     progress(0.970, "Building generation summary")
-    section_summary = ", ".join(
-        f"{section['type']} {section['start']:.1f}-{section['end']:.1f}s"
-        for section in sections
-    )
-    custom_events = sum(event["travelTime"] > 0.0 or event["rotateOnApproach"] for event in events)
-    alignment_summary = summarize_event_grid_alignment(
-        events,
-        beat_grid_times,
-        args.timing_offset,
-        settings["beat_snap_tolerance"],
-    )
-    playable_end = max(args.lead_in, duration - args.lead_out)
-    playable_candidates = [
-        candidate for candidate in candidates
-        if args.lead_in <= candidate["time"] <= playable_end
-    ]
-    playable_duration = max(0.0, playable_end - args.lead_in)
-    maximum_by_duration = max(1, int(playable_duration / settings["min_spacing"])) if playable_duration > 0 else 0
-    desired_events = int(round(maximum_by_duration * settings["density"])) if playable_candidates else 0
-    strict_capacity = estimate_spacing_capacity(playable_candidates, settings["min_spacing"])
-    relaxed_spacing = settings["min_spacing"] * settings["spacing_relaxation"]
-    relaxed_capacity = estimate_spacing_capacity(playable_candidates, relaxed_spacing)
-    capped_target = min(desired_events, maximum_by_duration, len(playable_candidates), relaxed_capacity) if playable_candidates else 0
+    candidates_text = ", ".join(f"{bpm:.2f}@{phase:.3f}s" for _, bpm, phase in tempo.candidates[:5])
+    section_summary = ", ".join(f"{s['type']} {float(s['start']):.1f}-{float(s['end']):.1f}s" for s in sections)
+    custom_events = sum(float(event["travelTime"]) > 0.0 or bool(event["rotateOnApproach"]) for event in events)
+    print("Chart style: audio-anchor / music-driven")
+    print(f"Tempo candidates: {candidates_text}")
+    print(f"Tempo result: {tempo.bpm:.2f} BPM, beat anchor {tempo.beat_anchor:.3f}s, confidence {tempo.confidence:.3f}")
+    print(f"Raw audio anchors found: {len(anchors)}")
     print(f"Generated final chart events: {len(events)}")
-    print(f"Raw musical points found in the song: {len(candidates)}")
-    print(f"Musical points kept after quiet windows: {len(playable_candidates)}")
-    print(
-        f"Desired event count: {desired_events} "
-        f"= playable duration {playable_duration:.2f}s / spacing {settings['min_spacing']:.2f}s * density {settings['density']:.2f}"
-    )
-    print(
-        f"Readable musical-point limit: {strict_capacity} with strict spacing, "
-        f"{relaxed_capacity} with the difficulty's minimum fallback spacing of {relaxed_spacing:.2f}s"
-    )
-    print(f"Final target after available-point/readability limits: {capped_target}")
-    print(f"Difficulty preset: {args.difficulty}")
+    print(f"Audio-anchor diagnostics: {audio_anchor_summary(selected)}")
     print(f"Allowed obstacles: {', '.join(settings['allowed'])}")
-    print(f"Minimum spacing between selected events: {settings['min_spacing']:.2f}s")
-    print(f"Density multiplier: {settings['density']:.2f}")
-    print(
-        f"Beat grid: {len(beat_frames)} detected beats, {len(beat_grid_times)} grid points, "
-        f"subdivision {settings['grid_subdivision']}"
-    )
-    print(
-        f"Beat alignment: strength {settings['beat_alignment']:.2f}, "
-        f"snap tolerance {settings['beat_snap_tolerance'] * 1000.0:.0f}ms, "
-        f"chart timing offset {args.timing_offset * 1000.0:.0f}ms"
-    )
-    if alignment_summary is not None:
-        print(
-            f"Final event grid alignment: {alignment_summary['within_tolerance']}/{alignment_summary['total']} "
-            f"within tolerance, average error {alignment_summary['mean_ms']:.1f}ms, "
-            f"max error {alignment_summary['max_ms']:.1f}ms"
-        )
+    print(f"Minimum spacing: {float(settings['min_spacing']):.2f}s, density: {float(settings['density']):.2f}")
+    print(f"Event gaps: {event_gap_summary(events)}")
     print(f"Events with special travel time or rotation: {custom_events}")
-    print(f"Quiet windows with no notes: first {args.lead_in:.2f}s, last {args.lead_out:.2f}s")
     print(f"Generated {len(sections)} sections: {section_summary}")
-    print(f"Tempo: {data['tempo']:.2f}")
     print(f"Output: {args.output}")
     progress(1.000, "Done")
 
 
-def build_parser():
-    parser = argparse.ArgumentParser(
-        description="Analyze a song and generate a customizable MusicDoghead JSON chart."
-    )
+# -----------------------------------------------------------------------------
+# CLI
+# -----------------------------------------------------------------------------
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Analyze a song and generate a MusicDoghead JSON chart.")
     parser.add_argument("--input", required=True, help="Source audio file.")
     parser.add_argument("--output", required=True, help="Destination JSON chart.")
     parser.add_argument("--difficulty", choices=["easy", "medium", "hard"], default="easy")
@@ -823,47 +858,28 @@ def build_parser():
     selection.add_argument("--lead-out", type=float, default=1.5, help="Seconds without notes at song end.")
     selection.add_argument("--min-spacing", type=float, default=None, help="Override difficulty spacing in seconds.")
     selection.add_argument("--density", type=float, default=None, help="Override note density from 0 to 1.")
-    selection.add_argument("--importance-weight", type=float, default=0.82, help="How strongly musical cues beat randomness (0..1).")
+    selection.add_argument("--importance-weight", type=float, default=0.82, help="Compatibility option; audio-anchor mode uses peak scoring.")
+    selection.add_argument("--rhythm-phrasing", choices=["smart", "arcade", "off", "audio"], default="audio", help="Compatibility option; audio-anchor mode ignores pattern templates.")
+    selection.add_argument("--bar-beats", type=float, default=4.0, help="Beats per bar. Used for selection limits only.")
+    selection.add_argument("--phrase-lock-strength", type=float, default=0.0, help="Compatibility option; audio-anchor mode does not phrase-lock.")
     selection.add_argument("--max-repeats", type=int, default=None, help="Maximum repeated obstacle type before forcing variety.")
-    selection.add_argument(
-        "--allowed-types",
-        default=None,
-        help="Comma-separated obstacle list. Valid: A,B,A_B,UP,DOWN,A_UP,A_DOWN,B_UP,B_DOWN.",
-    )
+    selection.add_argument("--allowed-types", default=None, help="Comma-separated obstacle list. Valid: A,B,A_B,UP,DOWN,A_UP,A_DOWN,B_UP,B_DOWN.")
 
     timing = parser.add_argument_group("beat and timing alignment")
-    timing.add_argument(
-        "--beat-alignment",
-        type=float,
-        default=None,
-        help="How strongly near-grid candidates are snapped to the beat grid (0 keeps raw onset time, 1 fully snaps).",
-    )
-    timing.add_argument(
-        "--beat-snap-tolerance",
-        type=float,
-        default=None,
-        help="Maximum seconds from the beat grid for snap/scoring. Typical: 0.09-0.15.",
-    )
-    timing.add_argument(
-        "--grid-subdivision",
-        type=int,
-        default=None,
-        help="Beat grid slots per beat. 1 = beats only, 2 = eighth notes, 4 = sixteenth notes.",
-    )
-    timing.add_argument(
-        "--timing-offset",
-        type=float,
-        default=0.0,
-        help="Seconds added to every final event. Negative moves the chart earlier; positive moves it later.",
-    )
-    timing.add_argument("--beat-tightness", type=float, default=100.0, help="How strictly beat tracking follows a steady tempo.")
+    timing.add_argument("--beat-alignment", type=float, default=None, help="Beat-context weight. Audio anchors still dominate.")
+    timing.add_argument("--beat-snap-tolerance", type=float, default=None, help="Grid diagnostics tolerance in seconds.")
+    timing.add_argument("--grid-subdivision", type=int, default=None, help="Subdivisions per beat used for diagnostics and tie-breaking.")
+    timing.add_argument("--timing-offset", type=float, default=0.0, help="Seconds added to every final event. Negative moves the chart earlier; positive moves it later.")
+    timing.add_argument("--beat-tightness", type=float, default=100.0, help="How strictly librosa's initial beat tracker follows tempo.")
     timing.add_argument("--force-tempo", type=float, default=None, help="Optional BPM override if automatic tempo picks the wrong pulse.")
-    timing.add_argument(
-        "--beat-analysis-mode",
-        choices=["fast", "full"],
-        default="fast",
-        help="fast skips slow percussive separation; full can improve beat tracking on dense mixes but takes longer.",
-    )
+    timing.add_argument("--first-beat", type=float, default=None, help="Optional beat phase/first beat time in seconds.")
+    timing.add_argument("--tempo-grid", choices=["steady", "detected", "bar-smart", "audio-anchors"], default="audio-anchors", help="Compatibility option. Audio-anchor mode uses real audio peaks.")
+    timing.add_argument("--tempo-search-mode", choices=["fast", "accurate", "studio"], default="fast", help="fast trusts librosa BPM; accurate/studio scan BPM and phase.")
+    timing.add_argument("--tempo-scan-min", type=float, default=70.0, help="Minimum BPM checked by accurate tempo search.")
+    timing.add_argument("--tempo-scan-max", type=float, default=190.0, help="Maximum BPM checked by accurate tempo search.")
+    timing.add_argument("--tempo-scan-step", type=float, default=0.25, help="BPM step used by accurate tempo search. Lower is slower and more precise.")
+    timing.add_argument("--phase-scan-step", type=float, default=0.004, help="Seconds between phase candidates. Lower is slower and more precise.")
+    timing.add_argument("--beat-analysis-mode", choices=["fast", "full", "studio"], default="fast", help="full/studio use HPSS and multi-band features.")
 
     presentation = parser.add_argument_group("visual/timing diversity")
     presentation.add_argument("--default-travel-time", type=float, default=2.8, help="Unity default travel time used when events keep travelTime at 0.")
@@ -875,34 +891,40 @@ def build_parser():
     presentation.add_argument("--rotation-max-degrees", type=float, default=None, help="Maximum absolute spawn rotation.")
 
     sections = parser.add_argument_group("song sections")
-    sections.add_argument("--section-window", type=float, default=4.0, help="Seconds examined per audio-energy window. Sections are based on song loudness/onsets, not note count.")
+    sections.add_argument("--section-window", type=float, default=4.0, help="Seconds examined per audio-energy window.")
     return parser
 
 
-def validate_args(parser, args):
+def validate_args(parser: argparse.ArgumentParser, args: argparse.Namespace) -> None:
     for name in ("lead_in", "lead_out", "section_window"):
         if getattr(args, name) < 0.0:
             parser.error(f"--{name.replace('_', '-')} cannot be negative")
     if args.section_window <= 0.0:
         parser.error("--section-window must be greater than zero")
-    for name in ("density", "importance_weight", "travel_time_chance", "rotation_chance", "beat_alignment"):
+    for name in ("density", "importance_weight", "travel_time_chance", "rotation_chance", "beat_alignment", "phrase_lock_strength"):
         value = getattr(args, name)
         if value is not None and not 0.0 <= value <= 1.0:
             parser.error(f"--{name.replace('_', '-')} must be between 0 and 1")
+    if args.bar_beats <= 0.0:
+        parser.error("--bar-beats must be greater than zero")
     if args.min_spacing is not None and args.min_spacing <= 0.0:
         parser.error("--min-spacing must be greater than zero")
     if args.beat_snap_tolerance is not None and args.beat_snap_tolerance <= 0.0:
         parser.error("--beat-snap-tolerance must be greater than zero")
     if args.grid_subdivision is not None and not 1 <= args.grid_subdivision <= 8:
         parser.error("--grid-subdivision must be between 1 and 8")
-    if args.beat_tightness <= 0.0:
-        parser.error("--beat-tightness must be greater than zero")
-    if args.force_tempo is not None and args.force_tempo <= 0.0:
-        parser.error("--force-tempo must be greater than zero")
     if args.max_repeats is not None and args.max_repeats < 1:
         parser.error("--max-repeats must be at least 1")
     if args.default_travel_time <= 0.0:
         parser.error("--default-travel-time must be greater than zero")
+    if args.tempo_scan_min <= 0.0 or args.tempo_scan_max <= 0.0:
+        parser.error("tempo scan bounds must be greater than zero")
+    if args.tempo_scan_max < args.tempo_scan_min:
+        parser.error("--tempo-scan-max must be greater than or equal to --tempo-scan-min")
+    if args.tempo_scan_step <= 0.0:
+        parser.error("--tempo-scan-step must be greater than zero")
+    if args.phase_scan_step <= 0.0:
+        parser.error("--phase-scan-step must be greater than zero")
     travel_min = args.travel_time_min
     travel_max = args.travel_time_max
     if travel_min is not None and travel_min <= 0.0:
@@ -915,12 +937,6 @@ def validate_args(parser, args):
         parser.error("--rotation-min-degrees cannot be negative")
     if args.rotation_max_degrees is not None and args.rotation_max_degrees < 0.0:
         parser.error("--rotation-max-degrees cannot be negative")
-    if (
-        args.rotation_min_degrees is not None
-        and args.rotation_max_degrees is not None
-        and args.rotation_max_degrees < args.rotation_min_degrees
-    ):
-        parser.error("--rotation-max-degrees must be greater than or equal to --rotation-min-degrees")
     try:
         parse_allowed_types(args.allowed_types)
     except ValueError as error:
