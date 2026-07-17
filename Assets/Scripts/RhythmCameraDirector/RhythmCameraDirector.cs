@@ -128,6 +128,8 @@ public partial class RhythmCameraDirector : MonoBehaviour
     };
     [SerializeField, Min(0.05f)] private float returnToDefaultDuration = 2.5f;
     [SerializeField, Min(0.5f)] private float orbitDuration = 7f;
+    [Tooltip("How far through the opening orbit gameplay begins. Keeping this below 1 lets the landing finish under the first beats.")]
+    [SerializeField, Range(0f, 1f)] private float gameplayStartOrbitProgress = 0.9f;
     [SerializeField, Range(90f, 540f)] private float orbitDegrees = 270f;
     [SerializeField, Range(0f, 60f)] private float orbitPitchAmount = 28f;
     [SerializeField, Range(0.2f, 1f)] private float orbitClosestZoom = 0.55f;
@@ -140,6 +142,7 @@ public partial class RhythmCameraDirector : MonoBehaviour
     private bool directedPoseActive;
     private bool cinematicRunning;
     private bool openingOrbitPlayed;
+    private bool preparingGameplayOrbit;
     private bool wasStarted;
     private bool songEnded;
     private string lastSectionType = string.Empty;
@@ -213,6 +216,17 @@ public partial class RhythmCameraDirector : MonoBehaviour
     private void HandleSongStarted()
     {
         songEnded = false;
+        preparingGameplayOrbit = false;
+
+        // Gameplay deliberately starts during the final part of the pre-roll orbit.
+        // LateUpdate returns while that cinematic is running, so claim the song start
+        // here; otherwise the first frame after landing is mistaken for a fresh start
+        // and CutToShot immediately teleports to a second random angle.
+        if (cinematicRunning && openingOrbitPlayed)
+        {
+            wasStarted = true;
+            lastSectionType = GetCurrentSectionType();
+        }
     }
 
     private void HandleSongStopped()
@@ -256,6 +270,7 @@ public partial class RhythmCameraDirector : MonoBehaviour
         songEnded = false;
         wasStarted = false;
         openingOrbitPlayed = false;
+        preparingGameplayOrbit = false;
         directedPoseActive = true;
         persistentShot = defaultOrbitShot.Copy();
         lastCameraMoveTime = float.NegativeInfinity;
@@ -284,7 +299,8 @@ public partial class RhythmCameraDirector : MonoBehaviour
             if (!songEnded)
             {
                 wasStarted = false;
-                openingOrbitPlayed = false;
+                if (!preparingGameplayOrbit)
+                    openingOrbitPlayed = false;
             }
 
             currentSectionZoom = 1f;
@@ -297,7 +313,12 @@ public partial class RhythmCameraDirector : MonoBehaviour
             wasStarted = true;
             lastSectionType = GetCurrentSectionType();
 
-            if (playOpeningOrbit)
+            // Gameplay can begin during the final part of the pre-roll orbit.
+            // Let that orbit land rather than cutting to a new shot on this frame.
+            if (cinematicRunning)
+                return;
+
+            if (playOpeningOrbit && !openingOrbitPlayed)
             {
                 DebugPlayOrbit();
                 return;

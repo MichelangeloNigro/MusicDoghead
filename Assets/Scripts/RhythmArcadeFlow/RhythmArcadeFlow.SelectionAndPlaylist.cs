@@ -196,6 +196,8 @@ public partial class RhythmArcadeFlow
         if (playlistQueue.Count == 0) { Invalid(SelectionElement("wheel-active")); return; }
         activePlaylistName = playlists[selectedPlaylist].name;
         awaitingPlaylistResult = false;
+        resultIsPlaylist = false;
+        playlistStartingSongName = string.Empty;
         playlistTrackScores.Clear();
         playlistTrackIndex = 0;
         if (evolutionSystem != null) evolutionSystem.PlaylistSessionActive = true;
@@ -205,15 +207,23 @@ public partial class RhythmArcadeFlow
     private void HandlePlaylistTrackEnded()
     {
         if (playlistTrackIndex < 0 || playlistQueue.Count == 0) return;
+        RhythmChartLibraryEntry completedEntry = playlistQueue[playlistTrackIndex];
+        playlistTrackScores.Add(new PlaylistTrackScore
+        {
+            songName = GetEntrySongName(completedEntry),
+            score = scoreSystem != null ? scoreSystem.hiddenScore : 0
+        });
+
         if (playlistTrackIndex >= playlistQueue.Count - 1)
         {
             awaitingPlaylistResult = true;
             playlistTrackIndex = -1;
             playlistQueue.Clear();
-            if (evolutionSystem != null) evolutionSystem.CompletePlaylistSession();
+            if (playlistTransition != null) StopCoroutine(playlistTransition);
+            playlistTransition = StartCoroutine(CompletePlaylistAfterSongEnded());
             return;
         }
-        playlistTrackScores.Add(new PlaylistTrackScore { songName = GetEntrySongName(playlistQueue[playlistTrackIndex]), score = scoreSystem != null ? scoreSystem.hiddenScore : 0 });
+
         playlistTrackIndex++;
         if (playlistTransition != null) StopCoroutine(playlistTransition);
         playlistTransition = StartCoroutine(PlayPlaylistTransition(playlistQueue[playlistTrackIndex]));
@@ -221,25 +231,54 @@ public partial class RhythmArcadeFlow
 
     private IEnumerator PlayPlaylistTransition(RhythmChartLibraryEntry nextEntry)
     {
+        playlistStartingSongName = GetEntrySongName(nextEntry);
+        float transitionStartedAt = Time.unscaledTime;
         ShowOnly(ScreenState.TrackStarting);
-        SetText("playlist-title", "PLAYLIST");
-        SetText("playlist-song", GetEntrySongName(nextEntry) + " IS NOW STARTING");
-        SetText("playlist-difficulty", nextEntry.difficulty.ToUpperInvariant());
-        SetText("playlist-prompt", string.Empty);
-        VisualElement playlistSongs = root != null ? root.Q<VisualElement>("playlist-songs") : null;
-        SetStaticRows(playlistSongs, "playlist-song-row", new List<string>());
+        DrawPlaylistTrackStartingOverlay();
+        if (nextEntry == null || !gameController.PrepareChart(nextEntry.chart, nextEntry.song))
+        {
+            playlistTransition = null;
+            yield break;
+        }
         RhythmCameraDirector cameraDirector = FindAnyObjectByType<RhythmCameraDirector>();
         float duration = 1f;
-        if (cameraDirector != null) { cameraDirector.ResetForNewSong(); cameraDirector.DebugPlayOrbit(); duration = cameraDirector.PlaylistTransitionDuration; }
-        yield return new WaitForSecondsRealtime(Mathf.Max(0.1f, duration));
+        if (cameraDirector != null) { cameraDirector.ResetForNewSong(); duration = cameraDirector.BeginOpeningOrbitForGameplay(); }
+
+        // PanelRenderer can finish swapping the UXML one frame after visualTreeAsset is set.
+        // Retry until the real runtime label exists so the UXML placeholder is never relied on.
+        while (!DrawPlaylistTrackStartingOverlay() && Time.unscaledTime - transitionStartedAt < Mathf.Max(0.1f, duration))
+            yield return null;
+
+        float remaining = Mathf.Max(0.1f, duration) - (Time.unscaledTime - transitionStartedAt);
+        if (remaining > 0f) yield return new WaitForSecondsRealtime(remaining);
         playlistTransition = null;
         StartChartEntry(nextEntry, false);
+    }
+
+    private bool DrawPlaylistTrackStartingOverlay()
+    {
+        Label label = root != null ? root.Q<Label>("playlist-track-starting-text") : null;
+        if (label == null) return false;
+        label.text = "Now starting: " + playlistStartingSongName;
+        return true;
+    }
+
+    private IEnumerator CompletePlaylistAfterSongEnded()
+    {
+        // Keep PlaylistSessionActive true until every SongEnded subscriber has run.
+        // Otherwise RhythmEvolutionSystem can apply a second, normal-song clear after
+        // the playlist clear and overwrite the result/leaderboard with the last song.
+        yield return null;
+        playlistTransition = null;
+        if (!awaitingPlaylistResult) yield break;
+        if (evolutionSystem != null) evolutionSystem.CompletePlaylistSession();
+        else HandleClear(0);
     }
 
     private void CancelPlaylistSession()
     {
         if (playlistTransition != null) { StopCoroutine(playlistTransition); playlistTransition = null; }
-        playlistQueue.Clear(); playlistTrackIndex = -1; awaitingPlaylistResult = false; activePlaylistName = string.Empty; playlistTrackScores.Clear();
+        playlistQueue.Clear(); playlistTrackIndex = -1; awaitingPlaylistResult = false; resultIsPlaylist = false; activePlaylistName = string.Empty; playlistStartingSongName = string.Empty; playlistTrackScores.Clear();
         if (evolutionSystem != null) evolutionSystem.PlaylistSessionActive = false;
     }
 
@@ -249,9 +288,30 @@ public partial class RhythmArcadeFlow
         if (entry == null || entry.chart == null || gameController == null) { Invalid(SelectionElement("wheel-active")); return; }
         SetGameplayUiHidden(false);
         ShowOnly(ScreenState.Hidden);
-        if (resetEvolution) { TryResetEvolution(); FindAnyObjectByType<RhythmCameraDirector>()?.ResetForNewSong(); }
-        if (!resetEvolution) { gameController.PlayChartContinuingScore(entry.chart, entry.song); return; }
-        if (!TryPlayChartThroughController(entry.chart, entry.song)) StartChartFallback(entry.chart, entry.song);
+        if (!gameController.PrepareChart(entry.chart, entry.song))
+            return;
+        if (resetEvolution)
+        {
+            TryResetEvolution();
+            RhythmCameraDirector cameraDirector = FindAnyObjectByType<RhythmCameraDirector>();
+            cameraDirector?.ResetForNewSong();
+            float gameplayDelay = cameraDirector != null ? cameraDirector.BeginOpeningOrbitForGameplay() : 0f;
+            if (gameplayDelay > 0f)
+            {
+                StartCoroutine(StartChartAfterDelay(entry, gameplayDelay));
+                return;
+            }
+        }
+        gameController.StartPreparedChart();
+    }
+
+    private IEnumerator StartChartAfterDelay(RhythmChartLibraryEntry entry, float delay)
+    {
+        yield return new WaitForSecondsRealtime(delay);
+        if (entry == null || entry.chart == null || gameController == null)
+            yield break;
+
+        gameController.StartPreparedChart();
     }
 
     private bool TryPlayChartThroughController(TextAsset chart, AudioClip song)

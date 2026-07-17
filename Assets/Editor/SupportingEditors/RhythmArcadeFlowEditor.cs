@@ -16,7 +16,7 @@ public class RhythmArcadeFlowEditor : Editor
 
         EditorGUILayout.HelpBox("RhythmArcadeFlow coordinates screen navigation and gameplay results. Edit screen layout/text in UXML, character animation in Rhythm Arcade > UI Designer, and page transitions in Rhythm Arcade > Page Transitions.", MessageType.Info);
 
-        DrawSection("Required Gameplay References", "gameController", "scoreSystem", "evolutionSystem", "characterRenderer", "chartLibrary");
+        DrawSection("Required Gameplay References", "gameController", "scoreSystem", "evolutionSystem", "characterRenderer", "characterPresentation", "chartLibrary");
         DrawSection("Startup and Player Input", "showTitleScreenOnAwake", "showSongSelectionOnAwake", "clearScreenSeconds", "inputDebounceSeconds", "nameSlotCount", "allowBackButtonInNameEntry");
         DrawSection("Result Screen Text", "clearDialogue", "gameOverDialogue", "clearPrompt", "gameOverPrompt");
         DrawSection("UI Services", "document", "panelSettings", "uiAnimator", "pageTransitionAnimator", "gameplayUiToHideWhileArcadeScreenVisible");
@@ -25,7 +25,7 @@ public class RhythmArcadeFlowEditor : Editor
         if (showScreenAssets)
         {
             EditorGUILayout.HelpBox("Normally leave Load From Resources enabled and edit Assets/Resources/UI/Screens. Assign fields below only to override individual screens.", MessageType.None);
-            DrawSection(null, "loadScreenAssetsFromResources", "titleScreenTree", "mainMenuScreenTree", "singleTrackSelectionScreenTree", "playlistSelectionScreenTree", "optionsScreenTree", "aboutScreenTree", "howToPlayScreenTree", "pauseScreenTree", "clearScreenTree", "gameOverScreenTree", "nameEntryScreenTree", "leaderboardScreenTree");
+            DrawSection(null, "loadScreenAssetsFromResources", "titleScreenTree", "mainMenuScreenTree", "singleTrackSelectionScreenTree", "playlistSelectionScreenTree", "playlistTrackStartingScreenTree", "optionsScreenTree", "aboutScreenTree", "howToPlayScreenTree", "pauseScreenTree", "clearScreenTree", "gameOverScreenTree", "nameEntryScreenTree", "leaderboardScreenTree");
         }
 
         showHighScore = EditorGUILayout.Foldout(showHighScore, "Optional #1 High-score Celebration", true);

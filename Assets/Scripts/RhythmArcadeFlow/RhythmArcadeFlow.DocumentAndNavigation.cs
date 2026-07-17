@@ -51,6 +51,7 @@ public partial class RhythmArcadeFlow
         waitingForPanelReload = false;
         PrepareDocumentRoot(rendererRoot);
         CacheUiElements(rendererRoot);
+        ShowPersistentPageCharacterForArcadeScreen();
         RedrawCurrentScreenAfterLoad();
         PlayPendingPageEnter();
     }
@@ -102,6 +103,7 @@ public partial class RhythmArcadeFlow
         mainMenuScreenTree ??= LoadScreenTree("MainMenuScreen");
         singleTrackSelectionScreenTree ??= LoadScreenTree("SingleTrackSelectionScreen");
         playlistSelectionScreenTree ??= LoadScreenTree("PlaylistSelectionScreen");
+        playlistTrackStartingScreenTree ??= LoadScreenTree("PlaylistTrackStartingScreen");
         optionsScreenTree ??= LoadScreenTree("OptionsScreen");
         aboutScreenTree ??= LoadScreenTree("AboutScreen");
         howToPlayScreenTree ??= LoadScreenTree("HowToPlayScreen");
@@ -135,7 +137,7 @@ public partial class RhythmArcadeFlow
             case ScreenState.PlaylistSelection:
                 return playlistSelectionScreenTree;
             case ScreenState.TrackStarting:
-                return playlistTab ? playlistSelectionScreenTree : singleTrackSelectionScreenTree;
+                return playlistTrackStartingScreenTree;
             case ScreenState.Title:
                 return titleScreenTree;
             case ScreenState.Pause:
@@ -173,7 +175,9 @@ public partial class RhythmArcadeFlow
         characterImage = root == null ? null :
             root.Q<VisualElement>("clear-character-sprite") ??
             root.Q<VisualElement>("gameover-character-sprite") ??
-            root.Q<VisualElement>("result-character");
+            root.Q<VisualElement>("result-character") ??
+            root.Q<VisualElement>("leaderboard-character-sprite") ??
+            root.Q<VisualElement>("leaderboard-character-slot");
         nameSlots = root == null ? null : root.Q<VisualElement>("name-slots");
         leaderboardRows = root == null ? null : root.Q<VisualElement>("leaderboard-rows");
         howToObstacleList = root == null ? null : root.Q<VisualElement>("howto-obstacle-list");
@@ -208,8 +212,10 @@ public partial class RhythmArcadeFlow
                 break;
             case ScreenState.SingleSelection:
             case ScreenState.PlaylistSelection:
-            case ScreenState.TrackStarting:
                 DrawSongSelection();
+                break;
+            case ScreenState.TrackStarting:
+                DrawPlaylistTrackStartingOverlay();
                 break;
             case ScreenState.Pause:
                 DrawPauseMenu();
@@ -227,6 +233,7 @@ public partial class RhythmArcadeFlow
     {
         ScreenState oldState = state;
         state = newState;
+        ConfigureCharacterPresentationForState(newState);
         stateEnteredAt = Time.unscaledTime;
         inputEnabledAt = stateEnteredAt + inputDebounceSeconds;
 
@@ -240,7 +247,11 @@ public partial class RhythmArcadeFlow
             if (document != null)
                 document.enabled = false;
             currentScreenTree = null;
-            root = null;
+            // PanelRenderer keeps the same VisualTreeAsset between playlist tracks.
+            // Retain the loaded overlay root so its label can be updated when that
+            // same asset is enabled again (assigning it again does not reload it).
+            if (oldState != ScreenState.TrackStarting)
+                root = null;
             SetGameplayUiHidden(newState != ScreenState.Hidden);
             return;
         }
@@ -264,8 +275,16 @@ public partial class RhythmArcadeFlow
         if (currentScreenTree != nextTree || document.visualTreeAsset != nextTree)
         {
             currentScreenTree = nextTree;
-            waitingForPanelReload = true;
-            document.visualTreeAsset = nextTree;
+            if (document.visualTreeAsset != nextTree)
+            {
+                waitingForPanelReload = true;
+                document.visualTreeAsset = nextTree;
+            }
+            else
+            {
+                // Re-enabling an unchanged asset does not invoke HandlePanelReload.
+                waitingForPanelReload = false;
+            }
         }
 
         // On current Unity versions, changing visualTreeAsset should call HandlePanelReload.
@@ -279,19 +298,28 @@ public partial class RhythmArcadeFlow
             pendingPageEnterPlaySound = oldState != ScreenState.Hidden;
         }
 
+        SetGameplayUiHidden(true);
+        ShowPersistentPageCharacterForArcadeScreen();
+
         if (!waitingForPanelReload && root != null)
         {
             RedrawCurrentScreenAfterLoad();
             PlayPendingPageEnter();
         }
-
-        SetGameplayUiHidden(true);
     }
 
     private void PlayPendingPageEnter()
     {
         if (!pendingPageEnter || root == null)
             return;
+
+        // The between-track overlay accompanies the camera orbit; it is not an arcade
+        // menu page and must not trigger the default opaque page-transition backdrop.
+        if (pendingPageEnterState == ScreenState.TrackStarting)
+        {
+            pendingPageEnter = false;
+            return;
+        }
 
         string fromScreenName = GetScreenName(pendingPageEnterFromState);
         string screenName = GetScreenName(pendingPageEnterState);
@@ -377,6 +405,38 @@ public partial class RhythmArcadeFlow
     }
 
     private static void SetVisible(VisualElement element, bool visible) { if (element != null) element.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None; }
+
+    private void ConfigureCharacterPresentationForState(ScreenState screenState)
+    {
+        bool mirrorFinalForm = false;
+        if (characterPresentation != null)
+        {
+            switch (screenState)
+            {
+                case ScreenState.Hidden:
+                case ScreenState.TrackStarting:
+                    characterPresentation.ShowGameplayForm(evolutionSystem != null ? evolutionSystem.CurrentForm : RhythmFinalForm.Rabbit);
+                    break;
+                case ScreenState.Clear:
+                case ScreenState.GameOver:
+                case ScreenState.NameEntry:
+                    characterPresentation.ShowResultForm(resultFinalForm);
+                    mirrorFinalForm = true;
+                    break;
+                case ScreenState.Leaderboard:
+                    characterPresentation.ShowLeaderboardForm(resultFinalForm);
+                    mirrorFinalForm = true;
+                    break;
+                default:
+                    characterPresentation.ResetToDefaultForm();
+                    break;
+            }
+        }
+
+        pageTransitionAnimator?.SetRuntimeCharacterSpriteSource(
+            characterPresentation != null ? characterPresentation.CharacterRenderer : characterRenderer,
+            mirrorFinalForm);
+    }
     private string GetScreenName(ScreenState s)
     {
         switch (s)
@@ -386,7 +446,8 @@ public partial class RhythmArcadeFlow
             case ScreenState.NameEntry: return "name-screen";
             case ScreenState.Leaderboard: return "leaderboard-screen";
             case ScreenState.SingleSelection: return "single-selection-screen";
-            case ScreenState.PlaylistSelection: case ScreenState.TrackStarting: return playlistTab ? "playlist-selection-screen" : "single-selection-screen";
+            case ScreenState.PlaylistSelection: return "playlist-selection-screen";
+            case ScreenState.TrackStarting: return "playlist-track-starting-screen";
             case ScreenState.Title: return "title-screen";
             case ScreenState.Pause: return "pause-screen";
             case ScreenState.MainMenu: return "main-menu-screen";

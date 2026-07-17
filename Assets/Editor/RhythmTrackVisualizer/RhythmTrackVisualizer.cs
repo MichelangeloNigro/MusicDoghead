@@ -31,6 +31,8 @@ public partial class RhythmTrackVisualizer : EditorWindow
 
     private Vector2 timelineScrollPosition;
     private Vector2 bottomScrollPosition;
+    private float lastTimelineViewportWidth;
+    private float lastTimelineContentWidth;
 
     private WorkspaceMode mode = WorkspaceMode.Timeline;
     private int selectedEventIndex = -1;

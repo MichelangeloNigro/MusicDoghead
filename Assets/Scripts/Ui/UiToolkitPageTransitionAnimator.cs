@@ -91,6 +91,12 @@ public partial class UiToolkitPageTransitionAnimator : MonoBehaviour
 
     private bool persistentCharacterReturnToIdle = true;
 
+    private SpriteRenderer runtimeCharacterSpriteSource;
+
+    private bool useRuntimeCharacterSpriteSource;
+
+    private bool persistentCharacterPlayingTransientFrames;
+
     private readonly List<RuntimeTransition> activeTransitions = new List<RuntimeTransition>();
 
     private readonly List<RuntimeCharacterTransition> activeCharacterTransitions = new List<RuntimeCharacterTransition>();
@@ -186,6 +192,20 @@ public partial class UiToolkitPageTransitionAnimator : MonoBehaviour
     {
         root = documentRoot;
         EnsurePersistentCharacterRenderer();
+    }
+
+    /// <summary>
+    /// Mirrors an Animator-driven SpriteRenderer into the persistent UI character.
+    /// Page enter/exit frames still take priority and return to this live source afterward.
+    /// </summary>
+    public void SetRuntimeCharacterSpriteSource(SpriteRenderer source, bool enabled)
+    {
+        runtimeCharacterSpriteSource = source;
+        useRuntimeCharacterSpriteSource = enabled && source != null;
+        if (useRuntimeCharacterSpriteSource && !persistentCharacterPlayingTransientFrames)
+            ApplyRuntimeCharacterSprite();
+        else if (!useRuntimeCharacterSpriteSource)
+            StartPersistentCharacterIdle();
     }
 
     public void PlayCharacterCycle() => PlayPersistentCharacterEvent(currentCharacterPage?.cycleFrames);

@@ -34,6 +34,12 @@ public partial class RhythmChartTool
             return;
         }
 
+        if (useDemucsVocalSeparation && string.IsNullOrWhiteSpace(demucsModel))
+        {
+            UnityEngine.Debug.LogError("Demucs model cannot be empty. Use htdemucs unless you know you need another model.");
+            return;
+        }
+
         string difficulty = difficulties[Mathf.Clamp(difficultyIndex, 0, difficulties.Length - 1)];
         string assetPath = AssetDatabase.GetAssetPath(mp3File);
         string fullInputPath = Path.GetFullPath(assetPath);
@@ -332,6 +338,18 @@ public partial class RhythmChartTool
             arguments.Append(" --beat-tightness 300");
             arguments.Append(" --tempo-scan-step 0.1");
             arguments.Append(" --phase-scan-step 0.002");
+        }
+
+        if (useDemucsVocalSeparation)
+        {
+            string demucsCachePath = Path.GetFullPath(Path.Combine("Library", "RhythmChartDemucsCache"));
+            arguments.Append(" --use-demucs");
+            arguments.Append(" --demucs-model ").Append(demucsModel.Trim());
+            arguments.Append(" --demucs-cache-dir \"").Append(demucsCachePath).Append("\"");
+            if (!string.IsNullOrWhiteSpace(demucsDevice))
+                arguments.Append(" --demucs-device ").Append(demucsDevice.Trim());
+            if (forceDemucsRefresh)
+                arguments.Append(" --demucs-refresh");
         }
 
         float controllerTravelTime = targetController != null ? targetController.travelTime : 2.8f;

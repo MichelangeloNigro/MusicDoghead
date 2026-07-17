@@ -50,6 +50,10 @@ public partial class RhythmChartTool : EditorWindow
     private bool useHighQualityBeatAnalysis;
     private bool useAccurateTempoSearch;
     private bool useStudioAccuracyMode;
+    private bool useDemucsVocalSeparation;
+    private string demucsModel = "htdemucs";
+    private string demucsDevice = string.Empty;
+    private bool forceDemucsRefresh;
 
     private bool overrideTravelTimeVariation;
     private float travelTimeChance;

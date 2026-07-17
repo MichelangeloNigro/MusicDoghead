@@ -85,14 +85,199 @@ public partial class RhythmArcadeFlow
 
     private void SetGameplayUiHidden(bool hidden)
     {
-        if (gameplayUiToHideWhileArcadeScreenVisible == null) return;
-        foreach (GameObject target in gameplayUiToHideWhileArcadeScreenVisible)
+        if (gameplayUiToHideWhileArcadeScreenVisible != null)
         {
-            if (target == null || target == gameObject) continue;
-            if (!cachedGameplayUiState.ContainsKey(target)) cachedGameplayUiState[target] = target.activeSelf;
-            target.SetActive(hidden ? false : cachedGameplayUiState[target]);
+            foreach (GameObject target in gameplayUiToHideWhileArcadeScreenVisible)
+            {
+                if (target == null || target == gameObject) continue;
+                if (!cachedGameplayUiState.ContainsKey(target)) cachedGameplayUiState[target] = target.activeSelf;
+                target.SetActive(hidden ? false : cachedGameplayUiState[target]);
+            }
         }
-        if (!hidden) cachedGameplayUiState.Clear();
+
+        if (!hidden)
+        {
+            cachedGameplayUiState.Clear();
+            HidePersistentPageCharacterNow();
+        }
+        else if (state == ScreenState.HighScoreCinematic || state == ScreenState.TrackStarting)
+        {
+            HidePersistentPageCharacterNow();
+        }
+    }
+
+    private void LateUpdate()
+    {
+        // UiToolkitPageTransitionAnimator updates the persistent character every frame.
+        // During gameplay the arcade flow state is Hidden, so keep the character suppressed
+        // at the end of the frame without disabling its PanelRenderer. Disabling the renderer
+        // caused it to fail to come back on pause, gameover, and leaderboard screens.
+        if (state == ScreenState.Hidden || state == ScreenState.TrackStarting)
+            HidePersistentPageCharacterNow();
+    }
+
+    private void HidePersistentPageCharacterNow()
+    {
+        if (pageTransitionAnimator == null)
+            return;
+
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        Type animatorType = pageTransitionAnimator.GetType();
+
+        // Prefer a real suppression API if the animator has one. Do not call generic
+        // HidePersistentCharacterNow here because older versions implemented that by
+        // disabling the PanelRenderer, which is exactly what made the character fail to return.
+        MethodInfo suppress = animatorType.GetMethod("SetPersistentCharacterSuppressed", flags);
+        if (suppress != null)
+        {
+            ParameterInfo[] parameters = suppress.GetParameters();
+            if (parameters.Length == 1 && parameters[0].ParameterType == typeof(bool))
+            {
+                suppress.Invoke(pageTransitionAnimator, new object[] { true });
+                return;
+            }
+        }
+
+        MethodInfo setVisible = animatorType.GetMethod("SetPersistentCharacterVisible", flags);
+        if (setVisible != null)
+        {
+            ParameterInfo[] parameters = setVisible.GetParameters();
+            if (parameters.Length == 1 && parameters[0].ParameterType == typeof(bool))
+            {
+                setVisible.Invoke(pageTransitionAnimator, new object[] { false });
+                return;
+            }
+        }
+
+        // Current animator fallback: hide only the drawable element. Keep the independent
+        // PanelRenderer alive so it can receive reload callbacks and be reused by the next page.
+        FieldInfo elementField = animatorType.GetField("persistentCharacterElement", flags);
+        if (elementField != null && elementField.GetValue(pageTransitionAnimator) is VisualElement persistentElement)
+            HideVisualElement(persistentElement);
+
+        FieldInfo rootField = animatorType.GetField("persistentCharacterRoot", flags);
+        if (rootField != null && rootField.GetValue(pageTransitionAnimator) is VisualElement persistentRoot)
+            persistentRoot.style.opacity = 0f;
+
+        SetEmbeddedPageCharactersVisible(false);
+    }
+
+    private void ShowPersistentPageCharacterForArcadeScreen()
+    {
+        if (pageTransitionAnimator == null)
+            return;
+        if (state == ScreenState.Hidden || state == ScreenState.HighScoreCinematic || state == ScreenState.TrackStarting)
+            return;
+
+        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
+        Type animatorType = pageTransitionAnimator.GetType();
+
+        // Make sure the independent renderer exists and is active. This also repairs the case
+        // where the renderer GameObject was accidentally included in gameplayUiToHideWhileArcadeScreenVisible.
+        FieldInfo rendererField = animatorType.GetField("persistentCharacterRenderer", flags);
+        if (rendererField != null && rendererField.GetValue(pageTransitionAnimator) is PanelRenderer persistentRenderer)
+        {
+            if (persistentRenderer.gameObject != null && !persistentRenderer.gameObject.activeSelf)
+                persistentRenderer.gameObject.SetActive(true);
+            persistentRenderer.enabled = true;
+        }
+
+        // Prefer a real unsuppress API if available.
+        MethodInfo suppress = animatorType.GetMethod("SetPersistentCharacterSuppressed", flags);
+        if (suppress != null)
+        {
+            ParameterInfo[] parameters = suppress.GetParameters();
+            if (parameters.Length == 1 && parameters[0].ParameterType == typeof(bool))
+            {
+                suppress.Invoke(pageTransitionAnimator, new object[] { false });
+                SetEmbeddedPageCharactersVisible(true);
+                return;
+            }
+        }
+
+        foreach (string methodName in new[]
+        {
+            "ShowPersistentCharacterNow",
+            "ShowPersistentPageCharacterNow",
+            "ShowPersistentCharacterForArcadeScreen",
+            "EnsurePersistentCharacterVisible"
+        })
+        {
+            MethodInfo method = animatorType.GetMethod(methodName, flags);
+            if (method != null && method.GetParameters().Length == 0)
+            {
+                method.Invoke(pageTransitionAnimator, null);
+                SetEmbeddedPageCharactersVisible(true);
+                return;
+            }
+        }
+
+        // Current animator exposes RefreshPersistentCharacter. It calls EnsurePersistentCharacterRenderer(),
+        // reapplies page settings, restarts idle, and restores embedded fallbacks when needed.
+        MethodInfo refresh = animatorType.GetMethod("RefreshPersistentCharacter", flags);
+        if (refresh != null && refresh.GetParameters().Length == 0)
+            refresh.Invoke(pageTransitionAnimator, null);
+
+        FieldInfo rootField = animatorType.GetField("persistentCharacterRoot", flags);
+        if (rootField != null && rootField.GetValue(pageTransitionAnimator) is VisualElement persistentRoot)
+        {
+            persistentRoot.visible = true;
+            persistentRoot.style.display = DisplayStyle.Flex;
+            persistentRoot.style.visibility = Visibility.Visible;
+            persistentRoot.style.opacity = 1f;
+        }
+
+        FieldInfo elementField = animatorType.GetField("persistentCharacterElement", flags);
+        if (elementField != null && elementField.GetValue(pageTransitionAnimator) is VisualElement persistentElement)
+            ShowVisualElement(persistentElement);
+
+        SetEmbeddedPageCharactersVisible(true);
+    }
+
+    private static void HideVisualElement(VisualElement element)
+    {
+        if (element == null)
+            return;
+        element.visible = false;
+        element.style.display = DisplayStyle.None;
+        element.style.visibility = Visibility.Hidden;
+        element.style.opacity = 0f;
+    }
+
+    private static void ShowVisualElement(VisualElement element)
+    {
+        if (element == null)
+            return;
+        element.visible = true;
+        element.style.display = DisplayStyle.Flex;
+        element.style.visibility = Visibility.Visible;
+        element.style.opacity = 1f;
+    }
+
+    private void SetEmbeddedPageCharactersVisible(bool visible)
+    {
+        if (root == null)
+            return;
+
+        DisplayStyle display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        root.Query<VisualElement>(className: "page-menu-character-slot").ForEach(x => x.style.display = display);
+        root.Query<VisualElement>(className: "menu-character-slot").ForEach(x => x.style.display = display);
+        root.Query<VisualElement>(className: "character-stage").ForEach(x => x.style.display = display);
+
+        string[] names =
+        {
+            "clear-character-sprite",
+            "gameover-character-sprite",
+            "result-character",
+            "leaderboard-character-slot"
+        };
+
+        for (int i = 0; i < names.Length; i++)
+        {
+            VisualElement element = root.Q<VisualElement>(names[i]);
+            if (element != null)
+                element.style.display = display;
+        }
     }
 
     private void RefreshSongCatalog()
@@ -122,6 +307,9 @@ public partial class RhythmArcadeFlow
         if (evolutionSystem == null) evolutionSystem = GetComponent<RhythmEvolutionSystem>() ?? FindAnyObjectByType<RhythmEvolutionSystem>();
         if (gameController == null) gameController = FindAnyObjectByType<RhythmGameController>();
         if (scoreSystem == null) scoreSystem = FindAnyObjectByType<RhythmScoreSystem>();
+        if (characterPresentation == null && evolutionSystem != null) characterPresentation = evolutionSystem.GetComponentInChildren<RhythmCharacterPresentation>();
+        if (characterPresentation == null) characterPresentation = FindAnyObjectByType<RhythmCharacterPresentation>();
+        if (characterRenderer == null && characterPresentation != null) characterRenderer = characterPresentation.CharacterRenderer;
         if (characterRenderer == null && evolutionSystem != null) characterRenderer = evolutionSystem.GetComponentInChildren<SpriteRenderer>();
         if (characterRenderer == null) characterRenderer = FindAnyObjectByType<SpriteRenderer>();
         if (chartLibrary == null) chartLibrary = Resources.Load<RhythmChartLibrary>("RhythmChartLibrary");
@@ -129,11 +317,22 @@ public partial class RhythmArcadeFlow
 
     private void AnimateResultCharacter()
     {
-        if (characterImage == null || state == ScreenState.Hidden) return;
+        RefreshCharacterSprite();
+        if (characterImage == null || (state != ScreenState.Clear && state != ScreenState.GameOver)) return;
         float bob = Mathf.Sin(Time.unscaledTime * 2.2f) * 1.15f;
         float lean = Mathf.Sin(Time.unscaledTime * 1.3f) * 1.6f;
         characterImage.style.top = Length.Percent(state == ScreenState.GameOver ? 18f + bob : 22f + bob);
         characterImage.transform.rotation = Quaternion.Euler(0f, 0f, state == ScreenState.GameOver ? -5f + lean : lean);
+    }
+
+    private void RefreshCharacterSprite()
+    {
+        if (characterImage == null || characterRenderer == null)
+            return;
+
+        Sprite sprite = characterRenderer.sprite;
+        characterImage.style.backgroundImage = sprite != null ? new StyleBackground(sprite) : StyleKeyword.None;
+        characterImage.style.unityBackgroundImageTintColor = Color.white;
     }
 
     private void TryResetEvolution() { if (evolutionSystem == null) return; MethodInfo method = evolutionSystem.GetType().GetMethod("ResetEvolution", BindingFlags.Instance | BindingFlags.Public); if (method != null) method.Invoke(evolutionSystem, null); }

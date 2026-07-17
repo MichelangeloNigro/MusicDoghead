@@ -81,6 +81,7 @@ public partial class RhythmGameController
 
         foreach (string inputType in pressedTypes)
         {
+            InputPressed?.Invoke(inputType);
             RhythmObstacle obstacle = FindBestMatchingObstacle(inputType, songTime);
 
             if (obstacle != null)

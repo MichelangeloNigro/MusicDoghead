@@ -21,7 +21,10 @@ public partial class RhythmGameController
             return;
         }
 
-        ResetRuntimeState(resetScore);
+        if (!runtimeStatePrepared || preparedResetScore != resetScore)
+            ResetRuntimeState(resetScore);
+
+        runtimeStatePrepared = false;
 
         audioSource.Play();
         started = true;
@@ -58,17 +61,20 @@ public partial class RhythmGameController
         PlayChartInternal(newChart, songClip, true);
     }
 
-    public void PlayChartContinuingScore(TextAsset newChart, AudioClip songClip)
-    {
-        // Playlist tracks are scored individually. Evolution/session state lives
-        // outside the controller and remains intact while scoring starts fresh.
-        PlayChartInternal(newChart, songClip, true);
-    }
-
-    private void PlayChartInternal(TextAsset newChart, AudioClip songClip, bool resetScore)
+    /// <summary>Loads a chart and audio clip without starting playback.</summary>
+    public bool PrepareChart(TextAsset newChart, AudioClip songClip, bool resetScore = true)
     {
         if (newChart == null || audioSource == null)
-            return;
+            return false;
+
+        if (chartJson == newChart && chart != null && (songClip == null || audioSource.clip == songClip))
+        {
+            if (audioSource.clip == null)
+                return false;
+
+            PrepareRuntimeAndAudio(resetScore);
+            return true;
+        }
 
         audioSource.Stop();
         chartJson = newChart;
@@ -79,10 +85,50 @@ public partial class RhythmGameController
         if (chart == null || audioSource.clip == null)
         {
             Debug.LogError("The selected chart or its AudioClip could not be loaded.", this);
-            return;
+            return false;
         }
 
+        PrepareRuntimeAndAudio(resetScore);
+        return true;
+    }
+
+    private void PrepareRuntimeAndAudio(bool resetScore)
+    {
+        if (!runtimeStatePrepared || preparedResetScore != resetScore)
+        {
+            ResetRuntimeState(resetScore);
+            runtimeStatePrepared = true;
+            preparedResetScore = resetScore;
+        }
+
+        // Music clips are imported without preloaded audio data. Decode/load them
+        // during the camera pre-roll instead of making AudioSource.Play do that work
+        // on the first audible frame.
+        if (audioSource.clip.loadState == AudioDataLoadState.Unloaded)
+            audioSource.clip.LoadAudioData();
+    }
+
+    /// <summary>Begins playback of the chart loaded by <see cref="PrepareChart"/>.</summary>
+    public bool StartPreparedChart(bool resetScore = true)
+    {
+        if (chart == null || audioSource == null || audioSource.clip == null)
+            return false;
+
         StartSong(resetScore);
+        return started;
+    }
+
+    public void PlayChartContinuingScore(TextAsset newChart, AudioClip songClip)
+    {
+        // Playlist tracks are scored individually. Evolution/session state lives
+        // outside the controller and remains intact while scoring starts fresh.
+        PlayChartInternal(newChart, songClip, true);
+    }
+
+    private void PlayChartInternal(TextAsset newChart, AudioClip songClip, bool resetScore)
+    {
+        if (PrepareChart(newChart, songClip, resetScore))
+            StartPreparedChart(resetScore);
     }
 
     public void StopForGameOver()
@@ -96,6 +142,7 @@ public partial class RhythmGameController
 
         activeObstacles.Clear();
         started = false;
+        runtimeStatePrepared = false;
         songEndRaised = true;
         SongStopped?.Invoke();
     }
@@ -144,6 +191,7 @@ public partial class RhythmGameController
         ApplyAudioTime(0f);
 
         ResetRuntimeState();
+        runtimeStatePrepared = false;
         CurrentSection = null;
         UpdateCurrentSection(0f);
         started = false;

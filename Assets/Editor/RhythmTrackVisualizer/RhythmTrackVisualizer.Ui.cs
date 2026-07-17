@@ -31,8 +31,11 @@ public partial class RhythmTrackVisualizer
         GUI.enabled = oldEnabled;
 
         x += buttonWidth + gap;
-        if (GUI.Button(new Rect(x, y, buttonWidth, buttonHeight), "Ping JSON") && chartJson != null)
-            EditorGUIUtility.PingObject(chartJson);
+        oldEnabled = GUI.enabled;
+        GUI.enabled = HasValidChart();
+        if (GUI.Button(new Rect(x, y, buttonWidth, buttonHeight), "Export PNG"))
+            ExportTimelinePng();
+        GUI.enabled = oldEnabled;
     }
 
     private void DrawNoChartState()

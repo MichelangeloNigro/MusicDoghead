@@ -98,13 +98,53 @@ MonoBehaviour:
     characterEnterClip: {fileID: 0}
   pageCharacters:
   - page: main-menu-screen
+    left: 50.53
+    top: 45.36
+    width: 45.27
+    height: 57.9
+    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
+    idleFrames:
+    - {fileID: 21300000, guid: a03d1a360e4da7e4c93cf889786003be, type: 3}
+    - {fileID: 21300000, guid: 1c4d05c68ecc09f4c8753f294ef385e4, type: 3}
+    - {fileID: 21300000, guid: 45a64bac2dc0eec4292d2efb061f68c7, type: 3}
+    - {fileID: 21300000, guid: fc25f40e19eac5144b575f00e3c54003, type: 3}
+    - {fileID: 21300000, guid: 2fd967137aca20d449d0583ae9f4f575, type: 3}
+    - {fileID: 21300000, guid: 3ce4c52d29e64f540a2156511aabd1df, type: 3}
+    - {fileID: 21300000, guid: 2fe0e274345d5ee428e0e4c575615e8f, type: 3}
+    - {fileID: 21300000, guid: 0822a8ef1e1232c4aaa3676298b7f49c, type: 3}
+    - {fileID: 21300000, guid: 57bdfb762e04ec24e9932ea5fb5daa85, type: 3}
+    - {fileID: 21300000, guid: 48a939b259b8e5440a4a887dd2a622ed, type: 3}
+    - {fileID: 21300000, guid: 23092fb553cf75d47abb8b1f78625615, type: 3}
+    - {fileID: 21300000, guid: 1e5524ce60b3efe4d8c704689edc58f0, type: 3}
+    idleFramesPerSecond: 8
+    loopIdle: 1
+    cycleFrames: []
+    submitFrames: []
+    backFrames: []
+    invalidFrames: []
+    detailFrames: []
+    eventFramesPerSecond: 12
+    pageEnterFrames: []
+    pageExitFrames: []
+    scaleMode: 2
+    visible: 1
+  - page: single-selection-screen
     left: 65
     top: 45
-    width: 32
-    height: 50
-    stillSprite: {fileID: -481737531827616875, guid: 6473e2467ecfb5e47a0b8498f10fdb16, type: 3}
-    idleFrames: []
-    idleFramesPerSecond: 8
+    width: 33.06
+    height: 69.48
+    stillSprite: {fileID: 21300000, guid: a24a0d8acf7ae7d4fb7073858b55f08d, type: 3}
+    idleFrames:
+    - {fileID: 21300000, guid: a24a0d8acf7ae7d4fb7073858b55f08d, type: 3}
+    - {fileID: 21300000, guid: e89b01d9cef0aba4eba66e6b7de62c82, type: 3}
+    - {fileID: 21300000, guid: ef6236d0088752b48962980cf8f69685, type: 3}
+    - {fileID: 21300000, guid: 52cd5ead72c1a8347aaf51cc89b4620d, type: 3}
+    - {fileID: 21300000, guid: 1c344a7e09753d847a09203bd53a4815, type: 3}
+    - {fileID: 21300000, guid: e3bccec01fd51ca4d91e2ac646c90546, type: 3}
+    - {fileID: 21300000, guid: 7a541bb996fe9d74eac39b06886b48f3, type: 3}
+    - {fileID: 21300000, guid: d8fcc63125fbba74bbb3f1574558b1e4, type: 3}
+    - {fileID: 21300000, guid: e0016ea6e87768540b9525cccc0a6883, type: 3}
+    idleFramesPerSecond: 20
     loopIdle: 1
     cycleFrames: []
     submitFrames: []

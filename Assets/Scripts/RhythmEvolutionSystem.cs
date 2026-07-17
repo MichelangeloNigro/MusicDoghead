@@ -7,6 +7,7 @@ public class RhythmEvolutionSystem : MonoBehaviour
     [SerializeField] private RhythmScoreSystem scoreSystem;
     [SerializeField] private RhythmGameController gameController;
     [SerializeField] private SpriteRenderer characterRenderer;
+    [SerializeField] private RhythmCharacterPresentation characterPresentation;
 
     [Header("Life Ring")]
     [SerializeField] private Sprite lifeDotSprite;
@@ -24,11 +25,7 @@ public class RhythmEvolutionSystem : MonoBehaviour
     [SerializeField, Min(1)] private int queenLifeMultiplierChargesPerFullRing = 1;
     [SerializeField] private bool resetQueenLifeMultiplierWhenLeavingQueen = true;
 
-    [Header("Form Colors")]
-    [SerializeField] private Color queenColor = new(1f, 0.85f, 0.25f);
-    [SerializeField] private Color rabbitColor = Color.white;
-    [SerializeField] private Color frogColor = new(0.25f, 1f, 0.35f);
-    [SerializeField] private Color wormColor = new(0.65f, 0.35f, 0.2f);
+    [Header("Life Ring Colors")]
     [SerializeField] private Color filledDotColor = Color.white;
     [SerializeField] private Color emptyDotColor = new(1f, 1f, 1f, 0.2f);
 
@@ -45,6 +42,9 @@ public class RhythmEvolutionSystem : MonoBehaviour
 
     private void OnEnable()
     {
+        if (characterPresentation == null && characterRenderer != null)
+            characterPresentation = characterRenderer.GetComponent<RhythmCharacterPresentation>();
+
         EnsureLifeRing();
 
         if (scoreSystem != null)
@@ -166,8 +166,10 @@ public class RhythmEvolutionSystem : MonoBehaviour
 
     private void ApplyFormPresentation()
     {
-        if (characterRenderer != null)
-            characterRenderer.color = GetFormColor(CurrentForm);
+        if (characterPresentation != null)
+            characterPresentation.ShowGameplayForm(CurrentForm);
+        else if (characterRenderer != null)
+            characterRenderer.color = Color.white;
 
         FormChanged?.Invoke(CurrentForm);
     }
@@ -238,14 +240,4 @@ public class RhythmEvolutionSystem : MonoBehaviour
             EndBonusApplied?.Invoke(scoreSystem.ApplyEndBonus(CurrentForm));
     }
 
-    private Color GetFormColor(RhythmFinalForm form)
-    {
-        return form switch
-        {
-            RhythmFinalForm.Queen => queenColor,
-            RhythmFinalForm.Rabbit => rabbitColor,
-            RhythmFinalForm.Frog => frogColor,
-            _ => wormColor
-        };
-    }
 }

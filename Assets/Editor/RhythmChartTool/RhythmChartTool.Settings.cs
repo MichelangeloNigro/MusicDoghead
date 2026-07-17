@@ -76,6 +76,10 @@ public partial class RhythmChartTool
             useAccurateTempoSearch = false;
             useHighQualityBeatAnalysis = false;
             useStudioAccuracyMode = false;
+            useDemucsVocalSeparation = false;
+            demucsModel = "htdemucs";
+            demucsDevice = string.Empty;
+            forceDemucsRefresh = false;
         }
     }
 

@@ -15,11 +15,8 @@ public partial class RhythmTrackVisualizer
         float duration = Mathf.Max(ChartDuration, 1f);
         float contentWidth = duration * pixelsPerSecond + 240f;
         Rect contentRect = new Rect(0f, 0f, contentWidth, viewportRect.height);
-
-        // Do not auto-scroll from ordinary repaint/mouse-move events.
-        // Playhead focus is driven by playback/runtime updates and explicit scrubbing only.
-        if (isPlaying && autoScroll && draggedEventIndex == -1)
-            AutoScrollToPlayhead(viewportRect, contentRect);
+        lastTimelineViewportWidth = Mathf.Max(260f, viewportRect.width);
+        lastTimelineContentWidth = Mathf.Max(lastTimelineViewportWidth, contentRect.width);
 
         timelineScrollPosition = GUI.BeginScrollView(viewportRect, timelineScrollPosition, contentRect);
 
@@ -290,40 +287,38 @@ public partial class RhythmTrackVisualizer
         chart.sections.Sort((a, b) => a.start.CompareTo(b.start));
     }
 
-    private void AutoScrollToPlayhead(Rect viewportRect, Rect contentRect)
-    {
-        float playheadX = currentTime * pixelsPerSecond;
-        float minVisible = timelineScrollPosition.x + viewportRect.width * 0.12f;
-        float maxVisible = timelineScrollPosition.x + viewportRect.width * 0.88f;
-
-        if (playheadX >= minVisible && playheadX <= maxVisible)
-            return;
-
-        float targetX = playheadX - viewportRect.width * 0.35f;
-        targetX = Mathf.Clamp(targetX, 0f, Mathf.Max(0f, contentRect.width - viewportRect.width));
-        timelineScrollPosition.x = Mathf.Lerp(timelineScrollPosition.x, targetX, 0.25f);
-    }
-
     private void FocusPlayheadInTimeline(bool instant, bool force)
     {
         if (!force && !autoScroll)
             return;
 
-        float viewportWidth = Mathf.Max(260f, position.width - 24f);
-        float contentWidth = Mathf.Max(viewportWidth, ChartDuration * pixelsPerSecond + 240f);
-        float playheadX = currentTime * pixelsPerSecond;
-
-        float minVisible = timelineScrollPosition.x + viewportWidth * 0.12f;
-        float maxVisible = timelineScrollPosition.x + viewportWidth * 0.88f;
-        if (!force && playheadX >= minVisible && playheadX <= maxVisible)
+        if (!force && draggedEventIndex >= 0)
             return;
 
+        float viewportWidth = lastTimelineViewportWidth > 1f
+            ? lastTimelineViewportWidth
+            : Mathf.Max(260f, position.width - 24f);
+        float contentWidth = lastTimelineContentWidth > 1f
+            ? lastTimelineContentWidth
+            : Mathf.Max(viewportWidth, ChartDuration * pixelsPerSecond + 240f);
+        float playheadX = currentTime * pixelsPerSecond;
         float targetX = Mathf.Clamp(
             playheadX - viewportWidth * 0.35f,
             0f,
             Mathf.Max(0f, contentWidth - viewportWidth));
 
-        timelineScrollPosition.x = instant
+        bool lockToPlayhead = !force && !instant && autoScroll &&
+            (isPlaying || (Application.isPlaying && syncWithRunningGame && linkedGameController != null));
+
+        if (!force && !lockToPlayhead)
+        {
+            float minVisible = timelineScrollPosition.x + viewportWidth * 0.12f;
+            float maxVisible = timelineScrollPosition.x + viewportWidth * 0.88f;
+            if (playheadX >= minVisible && playheadX <= maxVisible)
+                return;
+        }
+
+        timelineScrollPosition.x = instant || lockToPlayhead
             ? targetX
             : Mathf.Lerp(timelineScrollPosition.x, targetX, 0.25f);
     }

@@ -9,6 +9,7 @@ public partial class RhythmGameController : MonoBehaviour
     public event Action SongStarted;
     public event Action SongStopped;
     public event Action SongEnded;
+    public event Action<string> InputPressed;
 
     [Header("Freestyle")]
     public float freestyleSafeDistanceFromObstacle = 0.30f;
@@ -63,6 +64,8 @@ public partial class RhythmGameController : MonoBehaviour
 
     private bool started;
     private bool songEndRaised;
+    private bool runtimeStatePrepared;
+    private bool preparedResetScore;
 
     public float LastResolvedSongTime { get; private set; }
     public float ChartTempo => chart != null ? chart.tempo : 0f;

@@ -475,6 +475,7 @@ GameObject:
   - component: {fileID: 188745732}
   - component: {fileID: 188745733}
   - component: {fileID: 188745734}
+  - component: {fileID: 188745735}
   m_Layer: 0
   m_Name: char
   m_TagString: Untagged
@@ -579,6 +580,50 @@ Animator:
   m_AllowConstantClipSamplingOptimization: 1
   m_KeepAnimatorStateOnDisable: 0
   m_WriteDefaultValuesOnDisable: 0
+--- !u!114 &188745735
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 188745731}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a1683f4a311a4f47baf78591596b728c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmCharacterPresentation
+  characterRenderer: {fileID: 188745733}
+  characterAnimator: {fileID: 188745734}
+  gameController: {fileID: 625848573}
+  scoreSystem: {fileID: 1430183087}
+  evolutionSystem: {fileID: 444689350}
+  defaultForm: 2
+  forms:
+  - form: 0
+    displayName: Worm
+    baseSprite: {fileID: 0}
+    gameplayAnimatorController: {fileID: 0}
+    resultAnimatorController: {fileID: 0}
+    leaderboardAnimatorController: {fileID: 0}
+  - form: 1
+    displayName: Frog
+    baseSprite: {fileID: 0}
+    gameplayAnimatorController: {fileID: 0}
+    resultAnimatorController: {fileID: 0}
+    leaderboardAnimatorController: {fileID: 0}
+  - form: 2
+    displayName: Rabbit
+    baseSprite: {fileID: -3259381817145097022, guid: 9d35440640f82c0498cacb49f68e058c, type: 3}
+    gameplayAnimatorController: {fileID: 9100000, guid: 5d9efe2561491134c8179450251ea9ca, type: 2}
+    resultAnimatorController: {fileID: 0}
+    leaderboardAnimatorController: {fileID: 0}
+  - form: 3
+    displayName: Queen
+    baseSprite: {fileID: 0}
+    gameplayAnimatorController: {fileID: 0}
+    resultAnimatorController: {fileID: 0}
+    leaderboardAnimatorController: {fileID: 0}
+  warnAboutMissingTriggers: 1
 --- !u!1 &194595184
 GameObject:
   m_ObjectHideFlags: 0
@@ -871,6 +916,7 @@ MonoBehaviour:
   scoreSystem: {fileID: 1430183087}
   gameController: {fileID: 625848573}
   characterRenderer: {fileID: 188745733}
+  characterPresentation: {fileID: 188745735}
   lifeDotSprite: {fileID: -712631045867808456, guid: b670ab75dde984907b8570040daa08c5, type: 3}
   lifeRingParent: {fileID: 2036311166}
   lifeRingRadius: {x: 2.5, y: 1.5}
@@ -881,10 +927,6 @@ MonoBehaviour:
   mistakesToDevolve: 9
   queenLifeMultiplierChargesPerFullRing: 1
   resetQueenLifeMultiplierWhenLeavingQueen: 1
-  queenColor: {r: 1, g: 0.85, b: 0.25, a: 1}
-  rabbitColor: {r: 0.6886792, g: 0.6886792, b: 0.6886792, a: 1}
-  frogColor: {r: 0.25, g: 1, b: 0.35, a: 1}
-  wormColor: {r: 0.65, g: 0.35, b: 0.2, a: 1}
   filledDotColor: {r: 1, g: 0, b: 0.8818742, a: 1}
   emptyDotColor: {r: 0.0033819948, g: 0.48538092, b: 0.7169812, a: 0.2}
 --- !u!1 &479790470
@@ -1036,6 +1078,7 @@ MonoBehaviour:
   scoreSystem: {fileID: 1430183087}
   evolutionSystem: {fileID: 444689350}
   characterRenderer: {fileID: 188745733}
+  characterPresentation: {fileID: 188745735}
   chartLibrary: {fileID: 11400000, guid: 8f45925092ddfb74b809d750e1840b4f, type: 2}
   document: {fileID: 479790475}
   panelSettings: {fileID: 11400000, guid: 6033fbe055cdf7a47980066a90eb81c4, type: 2}
@@ -1043,18 +1086,19 @@ MonoBehaviour:
   loadScreenAssetsFromResources: 1
   screenResourceFolder: UI/Screens
   themeResourcePath: UI/RhythmArcadeTheme
-  titleScreenTree: {fileID: 0}
-  mainMenuScreenTree: {fileID: 0}
-  singleTrackSelectionScreenTree: {fileID: 0}
-  playlistSelectionScreenTree: {fileID: 0}
-  optionsScreenTree: {fileID: 0}
-  aboutScreenTree: {fileID: 0}
-  howToPlayScreenTree: {fileID: 0}
-  pauseScreenTree: {fileID: 0}
-  clearScreenTree: {fileID: 0}
-  gameOverScreenTree: {fileID: 0}
-  nameEntryScreenTree: {fileID: 0}
-  leaderboardScreenTree: {fileID: 0}
+  titleScreenTree: {fileID: 9197481963319205126, guid: 79511f52857c4ef2a9311ab9c50ae974, type: 3}
+  mainMenuScreenTree: {fileID: 9197481963319205126, guid: ea9b6efbf5f244e3bd9adf83fcc55148, type: 3}
+  singleTrackSelectionScreenTree: {fileID: 9197481963319205126, guid: c68fa48b2c5b4b988ee5c1462b4a6b74, type: 3}
+  playlistSelectionScreenTree: {fileID: 9197481963319205126, guid: 78c03ef05e5c42d6a915eb6b232b8333, type: 3}
+  playlistTrackStartingScreenTree: {fileID: 9197481963319205126, guid: 6d1254fd4ec34c13ad55f050a3597622, type: 3}
+  optionsScreenTree: {fileID: 9197481963319205126, guid: 48b8c4fe2b9f4a61a5fe3d8c8fe5711b, type: 3}
+  aboutScreenTree: {fileID: 9197481963319205126, guid: e9adff88f02c4866a6fe519e4e78189b, type: 3}
+  howToPlayScreenTree: {fileID: 9197481963319205126, guid: 87b46a55b4c1402aa82fe72fe63b5fb0, type: 3}
+  pauseScreenTree: {fileID: 9197481963319205126, guid: 1a5a39b3fb3340849ad718de8d4bc0d4, type: 3}
+  clearScreenTree: {fileID: 9197481963319205126, guid: 1cd1b73fcac5495b89135e79852efd92, type: 3}
+  gameOverScreenTree: {fileID: 9197481963319205126, guid: 4eebf406d8484ae58c4014befc39b101, type: 3}
+  nameEntryScreenTree: {fileID: 9197481963319205126, guid: aa45c00da90f4f1297da33c9c9a63103, type: 3}
+  leaderboardScreenTree: {fileID: 9197481963319205126, guid: ce188ed1a30845678b3f446b8c087165, type: 3}
   showSongSelectionOnAwake: 0
   showTitleScreenOnAwake: 1
   clearScreenSeconds: 10
@@ -1446,6 +1490,7 @@ MonoBehaviour:
     framingOffset: {x: 7.29, y: 0}
   returnToDefaultDuration: 2.5
   orbitDuration: 7
+  gameplayStartOrbitProgress: 0.9
   orbitDegrees: 270
   orbitPitchAmount: 28
   orbitClosestZoom: 0.55

@@ -26,6 +26,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private RhythmScoreSystem scoreSystem;
     [SerializeField] private RhythmEvolutionSystem evolutionSystem;
     [SerializeField] private SpriteRenderer characterRenderer;
+    [SerializeField] private RhythmCharacterPresentation characterPresentation;
     [SerializeField] private RhythmChartLibrary chartLibrary;
 
     [Header("UI Toolkit Panel Renderer")]
@@ -43,6 +44,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private VisualTreeAsset mainMenuScreenTree;
     [SerializeField] private VisualTreeAsset singleTrackSelectionScreenTree;
     [SerializeField] private VisualTreeAsset playlistSelectionScreenTree;
+    [SerializeField] private VisualTreeAsset playlistTrackStartingScreenTree;
     [SerializeField] private VisualTreeAsset optionsScreenTree;
     [SerializeField] private VisualTreeAsset aboutScreenTree;
     [SerializeField] private VisualTreeAsset howToPlayScreenTree;
@@ -98,11 +100,12 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private ScreenState state = ScreenState.Hidden;
     private float stateEnteredAt, inputEnabledAt, timeScaleBeforePause = 1f;
     private int finalScore, baseScore, formBonus, selectedNameSlot, selectedSong, selectedDifficulty, selectedPlaylist, selectedPauseItem, selectedMainItem, selectedOptionsItem;
-    private bool playlistTab, awaitingPlaylistResult, subscribed;
+    private RhythmFinalForm resultFinalForm = RhythmFinalForm.Rabbit;
+    private bool playlistTab, awaitingPlaylistResult, resultIsPlaylist, subscribed;
     private readonly List<RhythmChartLibraryEntry> playlistQueue = new List<RhythmChartLibraryEntry>();
     private int playlistTrackIndex = -1;
     private Coroutine playlistTransition;
-    private string resultSongName = "UNKNOWN SONG", resultLeaderboardName = "UNKNOWN SONG", activePlaylistName = string.Empty;
+    private string resultSongName = "UNKNOWN SONG", resultLeaderboardName = "UNKNOWN SONG", activePlaylistName = string.Empty, playlistStartingSongName = string.Empty;
     private readonly List<PlaylistTrackScore> playlistTrackScores = new List<PlaylistTrackScore>();
 
     private readonly string[] pauseItems = { "CONTINUE", "BACK TO SONG SELECTION", "VOLUME", "EXIT" };
@@ -168,7 +171,16 @@ public partial class RhythmArcadeFlow : MonoBehaviour
             case ScreenState.Clear: if (confirm) NavigateWithSubmit("result-prompt", ScreenState.NameEntry, ShowNameEntry); break;
             case ScreenState.GameOver: if (confirm) NavigateWithSubmit("result-prompt", ScreenState.SingleSelection, ShowSingleTrackSelection); break;
             case ScreenState.NameEntry: HandleNameInput(up, down, confirm, back); break;
-            case ScreenState.Leaderboard: if (confirm) NavigateWithSubmit("leaderboard-prompt", ScreenState.SingleSelection, ShowSingleTrackSelection); break;
+            case ScreenState.Leaderboard:
+                if (confirm)
+                {
+                    ScreenState selectionState = resultIsPlaylist ? ScreenState.PlaylistSelection : ScreenState.SingleSelection;
+                    NavigateWithSubmit("leaderboard-prompt", selectionState, () =>
+                    {
+                        if (resultIsPlaylist) ShowPlaylistSelection(); else ShowSingleTrackSelection();
+                    });
+                }
+                break;
             case ScreenState.SingleSelection: case ScreenState.PlaylistSelection: HandleSongSelection(up, down, left, right, confirm, back); break;
         }
     }

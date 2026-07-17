@@ -23,6 +23,26 @@ public partial class RhythmCameraDirector
 
     public float PlaylistTransitionDuration => orbitDuration;
 
+    /// <summary>
+    /// Starts the opening orbit and returns the real-time delay before gameplay should begin.
+    /// Returns zero when no orbit can be played, so callers never delay a track for a missing camera setup.
+    /// </summary>
+    public float BeginOpeningOrbitForGameplay()
+    {
+        if (!playOpeningOrbit || cinematicRunning || character == null || shots == null || shots.Length == 0)
+            return 0f;
+
+        DebugPlayOrbit();
+        if (!cinematicRunning)
+            return 0f;
+
+        // The song starts before the orbit's final frames. Claim the opening orbit now
+        // so LateUpdate does not start another one when the chart becomes active.
+        openingOrbitPlayed = true;
+        preparingGameplayOrbit = true;
+        return orbitDuration * gameplayStartOrbitProgress;
+    }
+
     public void DebugChangeShot()
     {
         if (cinematicRunning || character == null || shots == null || shots.Length == 0)

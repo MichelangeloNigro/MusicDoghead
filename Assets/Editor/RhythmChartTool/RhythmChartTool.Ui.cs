@@ -89,6 +89,22 @@ public partial class RhythmChartTool
             EditorGUILayout.HelpBox("Studio Accuracy Mode is now a slower smart-chart pass: it uses multi-band accents and a refined BPM/phase search before composing rhythm-game patterns. If it still picks the wrong pulse, enable Force BPM.", MessageType.None);
         else if (useAccurateTempoSearch)
             EditorGUILayout.HelpBox("Accurate Tempo Search is slower and improves BPM/phase. For best generated charts, use Studio Accuracy Mode.", MessageType.None);
+
+        GUILayout.Space(6f);
+        EditorGUILayout.LabelField("Stem separation", EditorStyles.boldLabel);
+        useDemucsVocalSeparation = EditorGUILayout.Toggle(
+            Tip("Use Demucs Vocal Separation", "Runs Demucs first, then generates playable notes mostly from the vocal stem, with drums/bass used as timing support."),
+            useDemucsVocalSeparation
+        );
+        using (new EditorGUI.DisabledScope(!useDemucsVocalSeparation))
+        {
+            demucsModel = EditorGUILayout.TextField(Tip("Demucs Model", "Use htdemucs unless you know you need another Demucs model."), demucsModel);
+            demucsDevice = EditorGUILayout.TextField(Tip("Demucs Device", "Optional. Leave empty for Demucs default. Examples: cuda, cpu."), demucsDevice);
+            forceDemucsRefresh = EditorGUILayout.Toggle(Tip("Rebuild Stem Cache", "Forces Demucs to re-separate this song instead of reusing cached stems."), forceDemucsRefresh);
+        }
+        if (useDemucsVocalSeparation)
+            EditorGUILayout.HelpBox("First run can be slow because Demucs separates stems. Later runs reuse Library/RhythmChartDemucsCache unless Rebuild Stem Cache is enabled. Install Demucs in the same Python used above: python -m pip install -U demucs", MessageType.Info);
+
         overrideBeatAlignment = EditorGUILayout.Toggle(Tip("Override Beat Alignment", "Expose beat-grid snapping controls. Leave off for difficulty defaults."), overrideBeatAlignment);
         using (new EditorGUI.DisabledScope(!overrideBeatAlignment))
         {

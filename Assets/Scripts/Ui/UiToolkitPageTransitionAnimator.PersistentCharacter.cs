@@ -96,6 +96,7 @@ public partial class UiToolkitPageTransitionAnimator
         persistentCharacterAnimationStartedAt = Time.unscaledTime;
         persistentCharacterLastFrame = int.MinValue;
         persistentCharacterReturnToIdle = returnToIdle;
+        persistentCharacterPlayingTransientFrames = true;
         ApplyPersistentCharacterFrame(0);
     }
 
@@ -103,6 +104,13 @@ public partial class UiToolkitPageTransitionAnimator
     {
         if (currentCharacterPage == null || persistentCharacterElement == null)
             return;
+        persistentCharacterPlayingTransientFrames = false;
+        if (useRuntimeCharacterSpriteSource && runtimeCharacterSpriteSource != null)
+        {
+            persistentCharacterFrames = null;
+            ApplyRuntimeCharacterSprite();
+            return;
+        }
         persistentCharacterFrames = HasFrames(currentCharacterPage.idleFrames) ? currentCharacterPage.idleFrames : null;
         persistentCharacterFramesPerSecond = Mathf.Max(1f, currentCharacterPage.idleFramesPerSecond);
         persistentCharacterAnimationStartedAt = Time.unscaledTime;
@@ -119,6 +127,11 @@ public partial class UiToolkitPageTransitionAnimator
         if (currentCharacterPage == null && !string.IsNullOrEmpty(currentCharacterPageName))
             currentCharacterPage = profile?.FindPageCharacter(currentCharacterPageName);
         ApplyPersistentCharacterPageSettings();
+        if (useRuntimeCharacterSpriteSource && runtimeCharacterSpriteSource != null && !persistentCharacterPlayingTransientFrames)
+        {
+            ApplyRuntimeCharacterSprite();
+            return;
+        }
         if (persistentCharacterElement == null || currentCharacterPage == null || !HasFrames(persistentCharacterFrames))
         {
             if (persistentCharacterElement != null && currentCharacterPage != null && currentCharacterPage.stillSprite != null)
@@ -139,6 +152,18 @@ public partial class UiToolkitPageTransitionAnimator
         }
         int frame = loop ? rawFrame % persistentCharacterFrames.Length : Mathf.Clamp(rawFrame, 0, persistentCharacterFrames.Length - 1);
         ApplyPersistentCharacterFrame(frame);
+    }
+
+    private void ApplyRuntimeCharacterSprite()
+    {
+        if (persistentCharacterElement == null || runtimeCharacterSpriteSource == null)
+            return;
+
+        Sprite sprite = runtimeCharacterSpriteSource.sprite;
+        persistentCharacterElement.style.backgroundImage = sprite != null
+            ? new StyleBackground(sprite)
+            : StyleKeyword.None;
+        persistentCharacterElement.style.unityBackgroundImageTintColor = Color.white;
     }
 
     private void ApplyPersistentCharacterFrame(int frame)

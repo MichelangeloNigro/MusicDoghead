@@ -1,0 +1,5 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <ui:VisualElement name="playlist-track-starting-screen" picking-mode="Ignore" style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(0, 0, 0, 0);">
+        <ui:Label name="playlist-track-starting-text" text="" picking-mode="Ignore" style="position: absolute; right: 54px; bottom: 48px; max-width: 560px; padding-left: 18px; padding-right: 18px; padding-top: 10px; padding-bottom: 10px; background-color: rgba(0, 0, 0, 0.72); color: rgb(255, 255, 255); font-size: 24px; white-space: normal; -unity-text-align: middle-right;" />
+    </ui:VisualElement>
+</ui:UXML>

@@ -30,15 +30,19 @@ public partial class RhythmArcadeFlow
 
     private void HandleClear(int appliedFormBonus)
     {
+        // End-of-song events are not allowed to replace a completed playlist result
+        // with a second clear interpreted as a normal single track.
+        if (resultIsPlaylist && !awaitingPlaylistResult) return;
+
+        resultFinalForm = evolutionSystem != null ? evolutionSystem.CurrentForm : RhythmFinalForm.Rabbit;
         formBonus = Mathf.Max(0, appliedFormBonus);
         if (awaitingPlaylistResult)
         {
-            int score = Mathf.Max(0, (scoreSystem != null ? scoreSystem.hiddenScore : formBonus) - formBonus);
-            playlistTrackScores.Add(new PlaylistTrackScore { songName = GetCurrentSongName(), score = score });
             baseScore = playlistTrackScores.Sum(x => x.score);
-            finalScore = baseScore + formBonus;
+            finalScore = baseScore;
             resultSongName = activePlaylistName;
             resultLeaderboardName = "PLAYLIST:" + activePlaylistName;
+            resultIsPlaylist = true;
             awaitingPlaylistResult = false;
         }
         else
@@ -46,6 +50,7 @@ public partial class RhythmArcadeFlow
             finalScore = scoreSystem != null ? scoreSystem.hiddenScore : formBonus;
             baseScore = Mathf.Max(0, finalScore - formBonus);
             resultSongName = resultLeaderboardName = GetCurrentSongName();
+            resultIsPlaylist = false;
             playlistTrackScores.Clear();
         }
         playlistQueue.Clear();
@@ -56,6 +61,7 @@ public partial class RhythmArcadeFlow
 
     private void HandleGameOver()
     {
+        resultFinalForm = evolutionSystem != null ? evolutionSystem.CurrentForm : RhythmFinalForm.Worm;
         CancelPlaylistSession();
         finalScore = baseScore = scoreSystem != null ? scoreSystem.hiddenScore : 0;
         formBonus = 0;
@@ -69,11 +75,12 @@ public partial class RhythmArcadeFlow
     {
         if (resultScreen == null) return;
         resultScreen.EnableInClassList("game-over-layout", gameOver);
-        SetText("result-title", gameOver ? "GAME OVER!" : "CLEAR!");
+        bool playlistResult = !gameOver && resultIsPlaylist;
+        SetText("result-title", gameOver ? "GAME OVER!" : playlistResult ? "PLAYLIST CLEAR!" : "CLEAR!");
         string scoreText = playlistTrackScores.Count > 0 ? string.Join("\n", playlistTrackScores.Select(x => string.Format("{0}  {1:N0}", x.songName, x.score))) : string.Format("BASE POINTS  {0:N0}", basePoints);
         SetText("base-score", gameOver ? string.Format("POINTS  {0:N0}", basePoints) : scoreText);
-        SetText("bonus-score", gameOver ? string.Empty : string.Format("+ FORM BONUS  {0:N0}", bonus));
-        SetText("final-score", gameOver ? string.Empty : string.Format("TOTAL  {0:N0}", total));
+        SetText("bonus-score", gameOver || playlistResult ? string.Empty : string.Format("+ FORM BONUS  {0:N0}", bonus));
+        SetText("final-score", gameOver ? string.Empty : string.Format(playlistResult ? "PLAYLIST TOTAL  {0:N0}" : "TOTAL  {0:N0}", total));
         SetText("result-dialogue", FormatResultText(gameOver ? gameOverDialogue : clearDialogue, basePoints, bonus, total));
         SetText("result-prompt", FormatControlPrompt(gameOver ? gameOverPrompt : clearPrompt));
         ApplyCharacterSprite(gameOver);
@@ -90,9 +97,7 @@ public partial class RhythmArcadeFlow
         if (characterImage == null) return;
         characterImage.RemoveFromClassList(gameOver ? "character-left" : "character-right");
         characterImage.AddToClassList(gameOver ? "character-right" : "character-left");
-        if (characterRenderer == null || characterRenderer.sprite == null) { characterImage.style.backgroundImage = StyleKeyword.None; return; }
-        characterImage.style.backgroundImage = new StyleBackground(characterRenderer.sprite);
-        characterImage.style.unityBackgroundImageTintColor = characterRenderer.color;
+        RefreshCharacterSprite();
     }
 
     private void ShowNameEntry()
@@ -186,8 +191,9 @@ public partial class RhythmArcadeFlow
 
     private void DrawLeaderboardContents()
     {
+        RefreshCharacterSprite();
         SetText("leaderboard-song", resultSongName);
-        SetText("leaderboard-prompt", GetKeyDisplayName(GetConfirmKey()) + ": MUSIC SELECT");
+        SetText("leaderboard-prompt", GetKeyDisplayName(GetConfirmKey()) + (resultIsPlaylist ? ": PLAYLIST SELECT" : ": MUSIC SELECT"));
         if (leaderboardRows == null) return;
 
         List<ScoreEntry> scores = LoadScores(resultLeaderboardName);

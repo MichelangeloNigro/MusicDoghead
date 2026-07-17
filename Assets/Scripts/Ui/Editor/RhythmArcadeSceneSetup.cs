@@ -44,6 +44,7 @@ public static class RhythmArcadeSceneSetup
         SetObject(flowObject, "mainMenuScreenTree", LoadScreen("MainMenuScreen"));
         SetObject(flowObject, "singleTrackSelectionScreenTree", LoadScreen("SingleTrackSelectionScreen"));
         SetObject(flowObject, "playlistSelectionScreenTree", LoadScreen("PlaylistSelectionScreen"));
+        SetObject(flowObject, "playlistTrackStartingScreenTree", LoadScreen("PlaylistTrackStartingScreen"));
         SetObject(flowObject, "optionsScreenTree", LoadScreen("OptionsScreen"));
         SetObject(flowObject, "aboutScreenTree", LoadScreen("AboutScreen"));
         SetObject(flowObject, "howToPlayScreenTree", LoadScreen("HowToPlayScreen"));
