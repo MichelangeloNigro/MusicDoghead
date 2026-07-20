@@ -1,740 +1,466 @@
 {
   "source": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Assets\\Music\\Love In A Bottle.mp3",
   "difficulty": "easy",
-  "tempo": 100.44642857142857,
-  "duration": 123.048,
+  "tempo": 144.0547,
+  "detectedTempo": 143.5547,
+  "tempoGrid": "stem-lanes",
+  "tempoSearchMode": "studio",
+  "chartStyle": "demucs_hierarchical_stem_lanes",
+  "beatAnchor": 0.338,
+  "barAnchor": -1.328034,
+  "duration": 123.04802721088436,
+  "laneMapping": {
+    "vocals": "A",
+    "other": "B"
+  },
   "events": [
     {
-      "time": 0.256,
+      "time": 8.243,
+      "type": "B",
+      "intensity": 0.864,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 13.235,
+      "type": "B",
+      "intensity": 0.912,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 17.972,
       "type": "A",
-      "intensity": 0.306,
-      "travelTime": 0.0
+      "intensity": 0.944,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 1.152,
-      "type": "B",
-      "intensity": 0.008,
-      "travelTime": 0.0
-    },
-    {
-      "time": 1.984,
-      "type": "B",
-      "intensity": 0.054,
-      "travelTime": 0.0
-    },
-    {
-      "time": 2.688,
+      "time": 21.223,
       "type": "A",
-      "intensity": 0.028,
-      "travelTime": 0.0
+      "intensity": 0.896,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 3.936,
-      "type": "B",
-      "intensity": 0.021,
-      "travelTime": 0.0
-    },
-    {
-      "time": 4.747,
-      "type": "B",
-      "intensity": 0.058,
-      "travelTime": 0.0
-    },
-    {
-      "time": 5.397,
+      "time": 22.384,
       "type": "A",
-      "intensity": 0.008,
-      "travelTime": 0.0
+      "intensity": 0.974,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 7.125,
+      "time": 24.079,
       "type": "B",
-      "intensity": 0.02,
-      "travelTime": 0.0
+      "intensity": 0.895,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 7.957,
-      "type": "B",
-      "intensity": 0.041,
-      "travelTime": 0.0
-    },
-    {
-      "time": 8.704,
-      "type": "B",
-      "intensity": 0.018,
-      "travelTime": 0.0
-    },
-    {
-      "time": 10.411,
+      "time": 27.33,
       "type": "A",
-      "intensity": 0.084,
-      "travelTime": 0.0
+      "intensity": 0.908,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 11.573,
-      "type": "B",
-      "intensity": 0.057,
-      "travelTime": 0.0
-    },
-    {
-      "time": 12.789,
-      "type": "B",
-      "intensity": 0.022,
-      "travelTime": 0.0
-    },
-    {
-      "time": 13.899,
+      "time": 31.347,
       "type": "A",
-      "intensity": 0.047,
-      "travelTime": 0.0
+      "intensity": 0.936,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 14.88,
+      "time": 33.274,
       "type": "B",
-      "intensity": 0.017,
-      "travelTime": 0.0
+      "intensity": 0.844,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 15.829,
-      "type": "B",
-      "intensity": 0.059,
-      "travelTime": 0.0
-    },
-    {
-      "time": 17.035,
-      "type": "B",
-      "intensity": 0.257,
-      "travelTime": 0.0
-    },
-    {
-      "time": 18.933,
+      "time": 35.921,
       "type": "A",
-      "intensity": 0.014,
-      "travelTime": 0.0
+      "intensity": 0.874,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 20.192,
-      "type": "B",
-      "intensity": 0.014,
-      "travelTime": 0.0
-    },
-    {
-      "time": 21.152,
+      "time": 37.407,
       "type": "A",
-      "intensity": 0.028,
-      "travelTime": 0.0
+      "intensity": 0.904,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 21.952,
-      "type": "B",
-      "intensity": 0.021,
-      "travelTime": 0.0
-    },
-    {
-      "time": 22.699,
-      "type": "B",
-      "intensity": 0.125,
-      "travelTime": 0.0
-    },
-    {
-      "time": 23.947,
-      "type": "B",
-      "intensity": 0.056,
-      "travelTime": 0.0
-    },
-    {
-      "time": 25.429,
+      "time": 38.058,
       "type": "A",
-      "intensity": 0.046,
-      "travelTime": 0.0
+      "intensity": 0.972,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 27.392,
+      "time": 39.474,
       "type": "A",
-      "intensity": 0.027,
-      "travelTime": 0.0
+      "intensity": 0.929,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 28.437,
+      "time": 41.564,
       "type": "B",
-      "intensity": 0.057,
-      "travelTime": 0.0
+      "intensity": 0.86,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 29.952,
-      "type": "B",
-      "intensity": 0.24,
-      "travelTime": 0.0
-    },
-    {
-      "time": 31.04,
+      "time": 42.4,
       "type": "A",
-      "intensity": 0.077,
-      "travelTime": 0.0
+      "intensity": 0.926,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 31.701,
-      "type": "B",
-      "intensity": 0.131,
-      "travelTime": 0.0
-    },
-    {
-      "time": 32.352,
+      "time": 44.048,
       "type": "A",
-      "intensity": 0.061,
-      "travelTime": 0.0
+      "intensity": 0.954,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 33.088,
+      "time": 46.765,
       "type": "A",
-      "intensity": 0.04,
-      "travelTime": 0.0
+      "intensity": 0.896,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 34.219,
-      "type": "B",
-      "intensity": 0.045,
-      "travelTime": 0.0
-    },
-    {
-      "time": 34.869,
+      "time": 47.856,
       "type": "A",
-      "intensity": 0.229,
-      "travelTime": 0.0
+      "intensity": 0.951,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 35.616,
+      "time": 50.736,
       "type": "B",
-      "intensity": 0.036,
-      "travelTime": 0.0
+      "intensity": 0.889,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 36.565,
-      "type": "B",
-      "intensity": 0.103,
-      "travelTime": 0.0
-    },
-    {
-      "time": 37.397,
-      "type": "B",
-      "intensity": 0.023,
-      "travelTime": 0.0
-    },
-    {
-      "time": 38.304,
+      "time": 51.339,
       "type": "A",
-      "intensity": 0.044,
-      "travelTime": 0.0
+      "intensity": 0.956,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 39.072,
+      "time": 52.407,
       "type": "B",
-      "intensity": 0.075,
-      "travelTime": 0.0
+      "intensity": 0.887,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 39.829,
+      "time": 53.638,
+      "type": "B",
+      "intensity": 0.93,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 54.613,
       "type": "A",
-      "intensity": 0.031,
-      "travelTime": 0.0
+      "intensity": 0.975,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 40.853,
+      "time": 57.4,
+      "type": "B",
+      "intensity": 0.926,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 58.003,
       "type": "A",
-      "intensity": 0.149,
-      "travelTime": 0.0
+      "intensity": 0.97,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 42.571,
+      "time": 59.048,
       "type": "B",
-      "intensity": 0.042,
-      "travelTime": 0.0
+      "intensity": 0.908,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 43.253,
+      "time": 60.72,
+      "type": "B",
+      "intensity": 0.94,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 62.601,
       "type": "A",
-      "intensity": 0.166,
-      "travelTime": 0.0
+      "intensity": 0.936,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 44.0,
+      "time": 64.017,
       "type": "A",
-      "intensity": 0.051,
-      "travelTime": 0.0
+      "intensity": 0.964,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 45.067,
+      "time": 64.644,
       "type": "A",
-      "intensity": 0.446,
-      "travelTime": 0.0
+      "intensity": 0.95,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 46.229,
+      "time": 66.966,
       "type": "B",
-      "intensity": 0.014,
-      "travelTime": 0.0
+      "intensity": 0.855,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 47.147,
+      "time": 68.243,
+      "type": "B",
+      "intensity": 0.901,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 69.892,
       "type": "A",
-      "intensity": 0.036,
-      "travelTime": 0.0
+      "intensity": 0.827,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 48.011,
+      "time": 70.751,
       "type": "B",
-      "intensity": 0.032,
-      "travelTime": 0.0
+      "intensity": 0.962,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 48.8,
-      "type": "B",
-      "intensity": 0.032,
-      "travelTime": 0.0
-    },
-    {
-      "time": 49.568,
+      "time": 72.4,
       "type": "A",
-      "intensity": 0.283,
-      "travelTime": 0.0
+      "intensity": 0.885,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 50.325,
-      "type": "B",
-      "intensity": 0.156,
-      "travelTime": 0.0
-    },
-    {
-      "time": 51.168,
+      "time": 73.793,
       "type": "A",
-      "intensity": 0.026,
-      "travelTime": 0.0
+      "intensity": 0.909,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 51.936,
-      "type": "B",
-      "intensity": 0.046,
-      "travelTime": 0.0
-    },
-    {
-      "time": 52.821,
-      "type": "B",
-      "intensity": 0.057,
-      "travelTime": 0.0
-    },
-    {
-      "time": 54.549,
+      "time": 74.652,
       "type": "A",
-      "intensity": 0.025,
-      "travelTime": 0.0
+      "intensity": 0.97,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 55.243,
+      "time": 77.857,
       "type": "A",
-      "intensity": 0.071,
-      "travelTime": 0.0
+      "intensity": 0.711,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 56.043,
-      "type": "B",
-      "intensity": 0.263,
-      "travelTime": 0.0
-    },
-    {
-      "time": 57.067,
-      "type": "B",
-      "intensity": 0.355,
-      "travelTime": 0.0
-    },
-    {
-      "time": 57.931,
-      "type": "B",
-      "intensity": 0.048,
-      "travelTime": 0.0
-    },
-    {
-      "time": 58.731,
+      "time": 78.878,
       "type": "A",
-      "intensity": 0.041,
-      "travelTime": 0.0
+      "intensity": 0.785,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 59.435,
-      "type": "B",
-      "intensity": 0.037,
-      "travelTime": 0.0
-    },
-    {
-      "time": 60.203,
+      "time": 80.689,
       "type": "A",
-      "intensity": 0.037,
-      "travelTime": 0.0
+      "intensity": 0.956,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 60.992,
-      "type": "B",
-      "intensity": 0.025,
-      "travelTime": 0.0
-    },
-    {
-      "time": 62.155,
-      "type": "B",
-      "intensity": 0.037,
-      "travelTime": 0.0
-    },
-    {
-      "time": 62.816,
+      "time": 81.34,
       "type": "A",
-      "intensity": 0.06,
-      "travelTime": 0.0
+      "intensity": 0.921,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 63.531,
+      "time": 82.547,
       "type": "A",
-      "intensity": 0.034,
-      "travelTime": 0.0
+      "intensity": 0.911,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 64.256,
-      "type": "B",
-      "intensity": 0.228,
-      "travelTime": 0.0
-    },
-    {
-      "time": 65.429,
+      "time": 85.682,
       "type": "A",
-      "intensity": 0.059,
-      "travelTime": 0.0
+      "intensity": 0.884,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 66.336,
+      "time": 87.795,
       "type": "A",
-      "intensity": 0.042,
-      "travelTime": 0.0
+      "intensity": 0.962,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 67.125,
+      "time": 100.612,
+      "type": "B",
+      "intensity": 0.863,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 101.866,
+      "type": "B",
+      "intensity": 0.847,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 103.724,
       "type": "A",
-      "intensity": 0.034,
-      "travelTime": 0.0
+      "intensity": 0.897,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 68.437,
-      "type": "B",
-      "intensity": 0.042,
-      "travelTime": 0.0
-    },
-    {
-      "time": 69.664,
+      "time": 105.628,
       "type": "A",
-      "intensity": 0.273,
-      "travelTime": 0.0
+      "intensity": 0.805,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 70.997,
-      "type": "B",
-      "intensity": 0.048,
-      "travelTime": 0.0
-    },
-    {
-      "time": 72.32,
+      "time": 106.255,
       "type": "A",
-      "intensity": 0.032,
-      "travelTime": 0.0
+      "intensity": 0.953,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 73.227,
-      "type": "B",
-      "intensity": 0.051,
-      "travelTime": 0.0
-    },
-    {
-      "time": 74.443,
+      "time": 107.764,
       "type": "A",
-      "intensity": 0.067,
-      "travelTime": 0.0
+      "intensity": 0.933,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 75.339,
+      "time": 109.482,
       "type": "A",
-      "intensity": 0.064,
-      "travelTime": 0.0
+      "intensity": 0.964,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 76.128,
-      "type": "B",
-      "intensity": 0.037,
-      "travelTime": 0.0
-    },
-    {
-      "time": 76.864,
-      "type": "B",
-      "intensity": 0.285,
-      "travelTime": 0.0
-    },
-    {
-      "time": 77.909,
-      "type": "B",
-      "intensity": 0.036,
-      "travelTime": 0.0
-    },
-    {
-      "time": 78.667,
+      "time": 110.272,
       "type": "A",
-      "intensity": 0.292,
-      "travelTime": 0.0
+      "intensity": 0.901,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 79.531,
-      "type": "B",
-      "intensity": 0.036,
-      "travelTime": 0.0
-    },
-    {
-      "time": 80.928,
-      "type": "B",
-      "intensity": 0.046,
-      "travelTime": 0.0
-    },
-    {
-      "time": 81.632,
+      "time": 112.431,
       "type": "A",
-      "intensity": 0.041,
-      "travelTime": 0.0
+      "intensity": 0.934,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 82.432,
-      "type": "B",
-      "intensity": 0.067,
-      "travelTime": 0.0
-    },
-    {
-      "time": 83.445,
+      "time": 113.662,
       "type": "A",
-      "intensity": 0.057,
-      "travelTime": 0.0
+      "intensity": 0.954,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 84.309,
-      "type": "B",
-      "intensity": 0.03,
-      "travelTime": 0.0
-    },
-    {
-      "time": 85.12,
-      "type": "B",
-      "intensity": 0.034,
-      "travelTime": 0.0
-    },
-    {
-      "time": 85.845,
+      "time": 114.846,
       "type": "A",
-      "intensity": 0.079,
-      "travelTime": 0.0
+      "intensity": 0.979,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     },
     {
-      "time": 87.04,
-      "type": "B",
-      "intensity": 0.036,
-      "travelTime": 0.0
-    },
-    {
-      "time": 88.235,
+      "time": 117.772,
       "type": "A",
-      "intensity": 0.036,
-      "travelTime": 0.0
-    },
-    {
-      "time": 89.035,
-      "type": "B",
-      "intensity": 0.032,
-      "travelTime": 0.0
-    },
-    {
-      "time": 89.739,
-      "type": "A",
-      "intensity": 0.033,
-      "travelTime": 0.0
-    },
-    {
-      "time": 90.667,
-      "type": "B",
-      "intensity": 0.245,
-      "travelTime": 0.0
-    },
-    {
-      "time": 91.467,
-      "type": "A",
-      "intensity": 0.026,
-      "travelTime": 0.0
-    },
-    {
-      "time": 92.149,
-      "type": "B",
-      "intensity": 0.035,
-      "travelTime": 0.0
-    },
-    {
-      "time": 93.227,
-      "type": "B",
-      "intensity": 0.044,
-      "travelTime": 0.0
-    },
-    {
-      "time": 93.952,
-      "type": "B",
-      "intensity": 0.122,
-      "travelTime": 0.0
-    },
-    {
-      "time": 94.731,
-      "type": "A",
-      "intensity": 0.046,
-      "travelTime": 0.0
-    },
-    {
-      "time": 95.925,
-      "type": "A",
-      "intensity": 0.028,
-      "travelTime": 0.0
-    },
-    {
-      "time": 97.099,
-      "type": "B",
-      "intensity": 0.036,
-      "travelTime": 0.0
-    },
-    {
-      "time": 98.144,
-      "type": "B",
-      "intensity": 0.045,
-      "travelTime": 0.0
-    },
-    {
-      "time": 98.997,
-      "type": "A",
-      "intensity": 0.032,
-      "travelTime": 0.0
-    },
-    {
-      "time": 99.648,
-      "type": "A",
-      "intensity": 0.082,
-      "travelTime": 0.0
-    },
-    {
-      "time": 100.427,
-      "type": "A",
-      "intensity": 0.024,
-      "travelTime": 0.0
-    },
-    {
-      "time": 101.12,
-      "type": "B",
-      "intensity": 0.033,
-      "travelTime": 0.0
-    },
-    {
-      "time": 102.528,
-      "type": "A",
-      "intensity": 0.04,
-      "travelTime": 0.0
-    },
-    {
-      "time": 103.232,
-      "type": "A",
-      "intensity": 0.038,
-      "travelTime": 0.0
-    },
-    {
-      "time": 104.309,
-      "type": "A",
-      "intensity": 0.028,
-      "travelTime": 0.0
-    },
-    {
-      "time": 105.003,
-      "type": "B",
-      "intensity": 0.021,
-      "travelTime": 0.0
-    },
-    {
-      "time": 105.952,
-      "type": "B",
-      "intensity": 0.049,
-      "travelTime": 0.0
-    },
-    {
-      "time": 106.891,
-      "type": "B",
-      "intensity": 0.038,
-      "travelTime": 0.0
-    },
-    {
-      "time": 107.968,
-      "type": "A",
-      "intensity": 0.034,
-      "travelTime": 0.0
-    },
-    {
-      "time": 109.323,
-      "type": "B",
-      "intensity": 0.035,
-      "travelTime": 0.0
-    },
-    {
-      "time": 110.24,
-      "type": "B",
-      "intensity": 0.024,
-      "travelTime": 0.0
-    },
-    {
-      "time": 111.061,
-      "type": "A",
-      "intensity": 0.029,
-      "travelTime": 0.0
-    },
-    {
-      "time": 112.107,
-      "type": "A",
-      "intensity": 0.042,
-      "travelTime": 0.0
-    },
-    {
-      "time": 113.323,
-      "type": "A",
-      "intensity": 0.066,
-      "travelTime": 0.0
-    },
-    {
-      "time": 114.208,
-      "type": "B",
-      "intensity": 0.111,
-      "travelTime": 0.0
-    },
-    {
-      "time": 115.083,
-      "type": "B",
-      "intensity": 0.033,
-      "travelTime": 0.0
-    },
-    {
-      "time": 117.579,
-      "type": "B",
-      "intensity": 0.042,
-      "travelTime": 0.0
-    },
-    {
-      "time": 118.421,
-      "type": "A",
-      "intensity": 0.051,
-      "travelTime": 0.0
-    },
-    {
-      "time": 121.003,
-      "type": "A",
-      "intensity": 0.037,
-      "travelTime": 0.0
+      "intensity": 0.964,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
     }
   ],
   "sections": [
@@ -742,19 +468,95 @@
       "start": 0.0,
       "end": 32.0,
       "type": "calm",
-      "energy": 0.138
+      "energy": 0.165
     },
     {
       "start": 32.0,
+      "end": 36.0,
+      "type": "normal",
+      "energy": 0.476
+    },
+    {
+      "start": 36.0,
+      "end": 40.0,
+      "type": "chorus",
+      "energy": 0.99
+    },
+    {
+      "start": 40.0,
+      "end": 44.0,
+      "type": "normal",
+      "energy": 0.863
+    },
+    {
+      "start": 44.0,
+      "end": 52.0,
+      "type": "chorus",
+      "energy": 0.974
+    },
+    {
+      "start": 52.0,
+      "end": 56.0,
+      "type": "chaotic",
+      "energy": 0.996
+    },
+    {
+      "start": 56.0,
+      "end": 60.0,
+      "type": "chorus",
+      "energy": 0.946
+    },
+    {
+      "start": 60.0,
+      "end": 64.0,
+      "type": "chaotic",
+      "energy": 1.0
+    },
+    {
+      "start": 64.0,
+      "end": 76.0,
+      "type": "chorus",
+      "energy": 0.966
+    },
+    {
+      "start": 76.0,
+      "end": 96.0,
+      "type": "normal",
+      "energy": 0.78
+    },
+    {
+      "start": 96.0,
+      "end": 100.0,
+      "type": "chorus",
+      "energy": 0.981
+    },
+    {
+      "start": 100.0,
+      "end": 104.0,
+      "type": "chaotic",
+      "energy": 1.0
+    },
+    {
+      "start": 104.0,
       "end": 120.0,
       "type": "normal",
-      "energy": 0.233
+      "energy": 0.794
     },
     {
       "start": 120.0,
       "end": 123.048,
       "type": "calm",
-      "energy": 0.05
+      "energy": 0.0
     }
-  ]
+  ],
+  "demucs": {
+    "enabled": true,
+    "model": "htdemucs",
+    "stems": {
+      "vocals": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Library\\RhythmChartDemucsCache\\htdemucs\\Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]\\vocals.wav",
+      "drums": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Library\\RhythmChartDemucsCache\\htdemucs\\Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]\\drums.wav",
+      "bass": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Library\\RhythmChartDemucsCache\\htdemucs\\Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]\\bass.wav",
+      "other": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Library\\RhythmChartDemucsCache\\htdemucs\\Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]\\other.wav"
+    }
+  }
 }

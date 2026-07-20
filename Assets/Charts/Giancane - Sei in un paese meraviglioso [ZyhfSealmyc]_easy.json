@@ -1,789 +1,847 @@
 {
   "source": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Assets\\Music\\Giancane - Sei in un paese meraviglioso [ZyhfSealmyc].mp3",
   "difficulty": "easy",
-  "tempo": 144.23076923076923,
-  "duration": 211.75439583333332,
+  "tempo": 143.9547,
+  "detectedTempo": 143.5547,
+  "tempoGrid": "stem-lanes",
+  "tempoSearchMode": "studio",
+  "chartStyle": "demucs_hierarchical_stem_lanes",
+  "beatAnchor": 0.294,
+  "barAnchor": -1.373191,
+  "duration": 211.7544217687075,
+  "laneMapping": {
+    "vocals": "A",
+    "other": "B"
+  },
   "events": [
     {
-      "time": 22.368,
+      "time": 18.251,
       "type": "B",
-      "intensity": 0.347,
+      "intensity": 0.898,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 24.491,
+      "time": 22.384,
       "type": "A",
-      "intensity": 0.205,
+      "intensity": 0.969,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 27.925,
+      "time": 24.079,
       "type": "B",
-      "intensity": 0.349,
+      "intensity": 0.892,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 31.349,
-      "type": "A",
-      "intensity": 0.302,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 35.307,
-      "type": "A",
-      "intensity": 0.185,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 36.565,
+      "time": 28.282,
       "type": "B",
-      "intensity": 0.306,
+      "intensity": 0.916,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 38.229,
-      "type": "A",
-      "intensity": 0.322,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 39.467,
+      "time": 31.602,
       "type": "B",
-      "intensity": 0.322,
+      "intensity": 0.932,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 41.109,
+      "time": 35.944,
       "type": "A",
-      "intensity": 0.304,
+      "intensity": 0.883,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 42.379,
+      "time": 38.034,
+      "type": "A",
+      "intensity": 0.925,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 39.079,
+      "type": "A",
+      "intensity": 0.816,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 39.683,
+      "type": "A",
+      "intensity": 0.985,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 41.146,
+      "type": "A",
+      "intensity": 0.957,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 41.958,
       "type": "B",
-      "intensity": 0.352,
+      "intensity": 0.875,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 44.032,
+      "time": 46.347,
       "type": "A",
-      "intensity": 0.402,
+      "intensity": 0.913,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 44.896,
+      "time": 47.392,
       "type": "A",
-      "intensity": 0.275,
+      "intensity": 0.948,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 47.371,
+      "time": 48.251,
       "type": "B",
-      "intensity": 0.406,
+      "intensity": 0.876,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 49.045,
-      "type": "A",
-      "intensity": 0.352,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 50.72,
+      "time": 50.736,
       "type": "B",
-      "intensity": 0.356,
+      "intensity": 0.887,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 53.227,
+      "time": 51.339,
+      "type": "A",
+      "intensity": 0.952,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 52.407,
       "type": "B",
-      "intensity": 0.299,
+      "intensity": 0.884,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 56.139,
+      "time": 54.613,
+      "type": "A",
+      "intensity": 0.97,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 55.728,
       "type": "B",
-      "intensity": 0.231,
+      "intensity": 0.903,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 57.376,
-      "type": "A",
-      "intensity": 0.381,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 58.229,
-      "type": "A",
-      "intensity": 0.3,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 60.715,
+      "time": 56.982,
       "type": "B",
-      "intensity": 0.345,
+      "intensity": 0.905,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 62.805,
+      "time": 57.562,
+      "type": "A",
+      "intensity": 0.949,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 59.048,
       "type": "B",
-      "intensity": 0.249,
+      "intensity": 0.906,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 64.011,
-      "type": "A",
-      "intensity": 0.272,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 67.36,
+      "time": 60.72,
       "type": "B",
-      "intensity": 0.307,
+      "intensity": 0.938,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 69.056,
+      "time": 62.601,
       "type": "A",
-      "intensity": 0.277,
+      "intensity": 0.932,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 70.304,
+      "time": 65.898,
       "type": "A",
-      "intensity": 0.337,
+      "intensity": 0.966,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 71.968,
+      "time": 66.966,
       "type": "B",
-      "intensity": 0.305,
+      "intensity": 0.852,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 74.016,
+      "time": 68.383,
+      "type": "A",
+      "intensity": 0.933,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 69.497,
       "type": "B",
-      "intensity": 0.294,
+      "intensity": 0.9,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 75.712,
-      "type": "A",
-      "intensity": 0.31,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 77.387,
-      "type": "A",
-      "intensity": 0.366,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 79.477,
+      "time": 70.728,
       "type": "B",
-      "intensity": 0.32,
+      "intensity": 0.951,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 81.131,
+      "time": 72.841,
       "type": "B",
-      "intensity": 0.264,
+      "intensity": 0.952,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 84.053,
+      "time": 73.793,
       "type": "A",
-      "intensity": 0.376,
+      "intensity": 0.906,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 85.717,
+      "time": 74.652,
       "type": "A",
-      "intensity": 0.356,
+      "intensity": 0.965,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 88.203,
+      "time": 76.463,
       "type": "A",
-      "intensity": 0.304,
+      "intensity": 0.634,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 89.451,
+      "time": 77.857,
+      "type": "A",
+      "intensity": 0.631,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 78.878,
+      "type": "A",
+      "intensity": 0.717,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 80.666,
+      "type": "A",
+      "intensity": 0.914,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 81.34,
+      "type": "A",
+      "intensity": 0.909,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 82.547,
+      "type": "A",
+      "intensity": 0.817,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 85.682,
+      "type": "A",
+      "intensity": 0.782,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 87.562,
       "type": "B",
-      "intensity": 0.314,
+      "intensity": 0.81,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 92.341,
-      "type": "A",
-      "intensity": 0.295,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 93.579,
-      "type": "A",
-      "intensity": 0.272,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 95.232,
+      "time": 95.248,
       "type": "B",
-      "intensity": 0.3,
+      "intensity": 0.856,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 96.48,
+      "time": 103.724,
+      "type": "A",
+      "intensity": 0.852,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 106.255,
+      "type": "A",
+      "intensity": 0.949,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 107.764,
+      "type": "A",
+      "intensity": 0.93,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 108.878,
+      "type": "A",
+      "intensity": 0.991,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 109.482,
+      "type": "A",
+      "intensity": 0.96,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 113.662,
+      "type": "A",
+      "intensity": 0.95,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 114.846,
+      "type": "A",
+      "intensity": 0.974,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 116.796,
       "type": "B",
-      "intensity": 0.271,
+      "intensity": 0.856,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 98.965,
+      "time": 117.772,
+      "type": "A",
+      "intensity": 0.96,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 118.631,
       "type": "B",
-      "intensity": 0.272,
+      "intensity": 0.838,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 101.035,
-      "type": "A",
-      "intensity": 0.326,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 104.555,
+      "time": 121.324,
       "type": "B",
-      "intensity": 0.241,
+      "intensity": 0.847,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 106.624,
+      "time": 122.369,
       "type": "A",
-      "intensity": 0.181,
+      "intensity": 0.831,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 108.853,
-      "type": "A",
-      "intensity": 0.292,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 115.093,
-      "type": "A",
-      "intensity": 0.283,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 116.747,
+      "time": 123.832,
       "type": "B",
-      "intensity": 0.286,
+      "intensity": 0.86,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 119.659,
+      "time": 124.552,
       "type": "A",
-      "intensity": 0.22,
+      "intensity": 0.925,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 122.965,
+      "time": 126.038,
       "type": "B",
-      "intensity": 0.281,
+      "intensity": 0.85,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 124.203,
+      "time": 127.292,
       "type": "A",
-      "intensity": 0.289,
+      "intensity": 0.969,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 125.835,
+      "time": 129.776,
       "type": "B",
-      "intensity": 0.377,
+      "intensity": 0.86,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 127.093,
+      "time": 130.38,
       "type": "A",
-      "intensity": 0.311,
+      "intensity": 0.941,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 130.379,
-      "type": "A",
-      "intensity": 0.325,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 131.232,
+      "time": 132.307,
       "type": "B",
-      "intensity": 0.313,
+      "intensity": 0.882,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 132.48,
+      "time": 133.259,
+      "type": "A",
+      "intensity": 0.946,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 135.605,
       "type": "B",
-      "intensity": 0.331,
+      "intensity": 0.907,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 133.675,
+      "time": 137.648,
+      "type": "A",
+      "intensity": 0.935,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 138.67,
+      "type": "A",
+      "intensity": 0.948,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 140.992,
       "type": "B",
-      "intensity": 0.268,
+      "intensity": 0.823,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 134.549,
+      "time": 142.245,
       "type": "A",
-      "intensity": 0.29,
+      "intensity": 0.995,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 135.787,
+      "time": 143.453,
       "type": "A",
-      "intensity": 0.318,
+      "intensity": 0.929,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 137.856,
+      "time": 144.289,
       "type": "A",
-      "intensity": 0.296,
+      "intensity": 0.982,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 139.093,
-      "type": "A_B",
-      "intensity": 0.332,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 141.173,
+      "time": 145.543,
       "type": "A",
-      "intensity": 0.312,
+      "intensity": 0.993,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 142.4,
+      "time": 146.959,
+      "type": "A",
+      "intensity": 1.0,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 148.84,
+      "type": "A",
+      "intensity": 0.746,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 149.629,
+      "type": "A",
+      "intensity": 0.679,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 150.698,
+      "type": "A",
+      "intensity": 0.805,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 153.6,
+      "type": "A",
+      "intensity": 0.999,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 154.204,
+      "type": "A",
+      "intensity": 0.934,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 155.225,
+      "type": "A",
+      "intensity": 0.912,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 158.128,
+      "type": "A",
+      "intensity": 0.977,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 159.173,
+      "type": "A",
+      "intensity": 0.989,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 159.985,
+      "type": "A",
+      "intensity": 0.942,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 160.821,
+      "type": "A",
+      "intensity": 0.925,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 161.681,
+      "type": "A",
+      "intensity": 0.919,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 163.538,
+      "type": "A",
+      "intensity": 0.989,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 164.978,
+      "type": "A",
+      "intensity": 0.974,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 166.626,
+      "type": "A",
+      "intensity": 0.966,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 167.416,
+      "type": "A",
+      "intensity": 0.922,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 171.595,
+      "type": "A",
+      "intensity": 0.969,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 172.431,
+      "type": "A",
+      "intensity": 0.972,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 173.732,
+      "type": "A",
+      "intensity": 0.981,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 174.452,
+      "type": "A",
+      "intensity": 0.948,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 176.1,
+      "type": "A",
+      "intensity": 0.949,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 178.004,
+      "type": "A",
+      "intensity": 0.938,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 179.606,
+      "type": "A",
+      "intensity": 0.989,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 181.534,
+      "type": "A",
+      "intensity": 0.91,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 182.416,
+      "type": "A",
+      "intensity": 0.959,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 183.507,
+      "type": "A",
+      "intensity": 0.946,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 184.854,
+      "type": "A",
+      "intensity": 0.996,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 186.688,
+      "type": "A",
+      "intensity": 0.942,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 187.989,
       "type": "B",
-      "intensity": 0.347,
+      "intensity": 0.87,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 144.885,
+      "time": 191.727,
       "type": "A",
-      "intensity": 0.325,
+      "intensity": 0.709,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 146.549,
+      "time": 192.308,
+      "type": "A",
+      "intensity": 0.988,
+      "travelTime": 0.0,
+      "rotateOnApproach": false,
+      "spawnRotationDegrees": 0.0
+    },
+    {
+      "time": 194.165,
       "type": "B",
-      "intensity": 0.329,
+      "intensity": 0.913,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 147.797,
+      "time": 198.322,
       "type": "B",
-      "intensity": 0.347,
+      "intensity": 0.928,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 149.024,
+      "time": 201.642,
       "type": "B",
-      "intensity": 0.358,
+      "intensity": 0.918,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
     },
     {
-      "time": 150.688,
-      "type": "A",
-      "intensity": 0.37,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 151.925,
+      "time": 203.314,
       "type": "B",
-      "intensity": 0.352,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 154.411,
-      "type": "A",
-      "intensity": 0.319,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 155.648,
-      "type": "A",
-      "intensity": 0.35,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 157.301,
-      "type": "B",
-      "intensity": 0.362,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 158.539,
-      "type": "A",
-      "intensity": 0.346,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 159.765,
-      "type": "B",
-      "intensity": 0.354,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 161.035,
-      "type": "A",
-      "intensity": 0.332,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 163.509,
-      "type": "A",
-      "intensity": 0.351,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 165.163,
-      "type": "A",
-      "intensity": 0.343,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 167.232,
-      "type": "B",
-      "intensity": 0.311,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 168.896,
-      "type": "A",
-      "intensity": 0.331,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 170.549,
-      "type": "A",
-      "intensity": 0.305,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 171.787,
-      "type": "A",
-      "intensity": 0.348,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 173.035,
-      "type": "B",
-      "intensity": 0.337,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 175.509,
-      "type": "A",
-      "intensity": 0.325,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 176.747,
-      "type": "A",
-      "intensity": 0.294,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 177.995,
-      "type": "A",
-      "intensity": 0.331,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 180.064,
-      "type": "A_B",
-      "intensity": 0.359,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 181.312,
-      "type": "A",
-      "intensity": 0.334,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 182.955,
-      "type": "B",
-      "intensity": 0.339,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 184.203,
-      "type": "B",
-      "intensity": 0.296,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 185.856,
-      "type": "B",
-      "intensity": 0.329,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 187.509,
-      "type": "A",
-      "intensity": 0.272,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 188.373,
-      "type": "B",
-      "intensity": 0.229,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 189.6,
-      "type": "A",
-      "intensity": 0.218,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 191.253,
-      "type": "B",
-      "intensity": 0.204,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 195.797,
-      "type": "A",
-      "intensity": 0.278,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 198.283,
-      "type": "B",
-      "intensity": 0.337,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 202.048,
-      "type": "A",
-      "intensity": 0.219,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 203.285,
-      "type": "A",
-      "intensity": 0.347,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 204.949,
-      "type": "A",
-      "intensity": 0.36,
-      "travelTime": 0.0,
-      "rotateOnApproach": false,
-      "spawnRotationDegrees": 0.0
-    },
-    {
-      "time": 205.803,
-      "type": "B",
-      "intensity": 0.266,
+      "intensity": 0.933,
       "travelTime": 0.0,
       "rotateOnApproach": false,
       "spawnRotationDegrees": 0.0
@@ -792,153 +850,169 @@
   "sections": [
     {
       "start": 0.0,
-      "end": 20.0,
-      "type": "calm",
-      "energy": 0.306
-    },
-    {
-      "start": 20.0,
-      "end": 24.0,
-      "type": "normal",
-      "energy": 0.588
-    },
-    {
-      "start": 24.0,
       "end": 28.0,
       "type": "calm",
-      "energy": 0.531
+      "energy": 0.197
     },
     {
       "start": 28.0,
       "end": 32.0,
       "type": "normal",
-      "energy": 0.61
+      "energy": 0.533
     },
     {
       "start": 32.0,
       "end": 36.0,
       "type": "calm",
-      "energy": 0.522
+      "energy": 0.363
     },
     {
       "start": 36.0,
       "end": 68.0,
       "type": "normal",
-      "energy": 0.724
+      "energy": 0.718
     },
     {
       "start": 68.0,
       "end": 72.0,
       "type": "chorus",
-      "energy": 0.814
+      "energy": 0.88
     },
     {
       "start": 72.0,
       "end": 76.0,
       "type": "normal",
-      "energy": 0.708
+      "energy": 0.796
     },
     {
       "start": 76.0,
-      "end": 80.0,
-      "type": "chaotic",
-      "energy": 0.938
-    },
-    {
-      "start": 80.0,
-      "end": 84.0,
+      "end": 92.0,
       "type": "chorus",
-      "energy": 0.825
+      "energy": 0.892
     },
     {
-      "start": 84.0,
-      "end": 88.0,
-      "type": "chaotic",
-      "energy": 1.0
+      "start": 92.0,
+      "end": 96.0,
+      "type": "normal",
+      "energy": 0.781
     },
     {
-      "start": 88.0,
+      "start": 96.0,
       "end": 100.0,
       "type": "chorus",
-      "energy": 0.824
+      "energy": 0.82
     },
     {
       "start": 100.0,
       "end": 104.0,
       "type": "normal",
-      "energy": 0.647
+      "energy": 0.576
     },
     {
       "start": 104.0,
       "end": 112.0,
       "type": "calm",
-      "energy": 0.562
+      "energy": 0.498
     },
     {
       "start": 112.0,
-      "end": 136.0,
+      "end": 132.0,
       "type": "normal",
-      "energy": 0.724
+      "energy": 0.705
+    },
+    {
+      "start": 132.0,
+      "end": 136.0,
+      "type": "chorus",
+      "energy": 0.819
     },
     {
       "start": 136.0,
+      "end": 140.0,
+      "type": "normal",
+      "energy": 0.795
+    },
+    {
+      "start": 140.0,
       "end": 144.0,
       "type": "chorus",
-      "energy": 0.806
+      "energy": 0.826
     },
     {
       "start": 144.0,
-      "end": 156.0,
+      "end": 152.0,
       "type": "chaotic",
-      "energy": 0.948
+      "energy": 0.993
+    },
+    {
+      "start": 152.0,
+      "end": 156.0,
+      "type": "chorus",
+      "energy": 0.971
     },
     {
       "start": 156.0,
+      "end": 160.0,
+      "type": "chaotic",
+      "energy": 1.0
+    },
+    {
+      "start": 160.0,
+      "end": 164.0,
+      "type": "chorus",
+      "energy": 0.976
+    },
+    {
+      "start": 164.0,
+      "end": 168.0,
+      "type": "chaotic",
+      "energy": 0.996
+    },
+    {
+      "start": 168.0,
       "end": 172.0,
       "type": "chorus",
-      "energy": 0.889
+      "energy": 0.924
     },
     {
       "start": 172.0,
-      "end": 176.0,
-      "type": "chaotic",
-      "energy": 0.953
-    },
-    {
-      "start": 176.0,
       "end": 180.0,
-      "type": "chorus",
-      "energy": 0.909
+      "type": "chaotic",
+      "energy": 1.0
     },
     {
       "start": 180.0,
-      "end": 184.0,
-      "type": "chaotic",
-      "energy": 0.909
-    },
-    {
-      "start": 184.0,
       "end": 188.0,
       "type": "chorus",
-      "energy": 0.901
+      "energy": 0.96
     },
     {
       "start": 188.0,
       "end": 196.0,
       "type": "calm",
-      "energy": 0.484
+      "energy": 0.419
     },
     {
       "start": 196.0,
-      "end": 204.0,
+      "end": 200.0,
       "type": "normal",
-      "energy": 0.589
+      "energy": 0.553
     },
     {
-      "start": 204.0,
+      "start": 200.0,
       "end": 211.754,
       "type": "calm",
-      "energy": 0.276
+      "energy": 0.34
     }
-  ]
+  ],
+  "demucs": {
+    "enabled": true,
+    "model": "htdemucs",
+    "stems": {
+      "vocals": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Library\\RhythmChartDemucsCache\\htdemucs\\Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]\\vocals.wav",
+      "drums": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Library\\RhythmChartDemucsCache\\htdemucs\\Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]\\drums.wav",
+      "bass": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Library\\RhythmChartDemucsCache\\htdemucs\\Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]\\bass.wav",
+      "other": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Library\\RhythmChartDemucsCache\\htdemucs\\Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]\\other.wav"
+    }
+  }
 }

@@ -1681,7 +1681,7 @@ MonoBehaviour:
   sfxVolume: 1
   autoStart: 0
   audioSource: {fileID: 808454727}
-  chartJson: {fileID: 4900000, guid: d10f071b0a01c6b4da4fa0f3fc6070bd, type: 3}
+  chartJson: {fileID: 4900000, guid: c9274110a085e294fae063bf130bbaf9, type: 3}
   autoAssignAudioClipFromChart: 1
   prefabSet: {fileID: 11400000, guid: 43e8e79b73037cd488eeb1622288cb4b, type: 2}
   spawnPoint: {fileID: 1676862784}
@@ -1907,7 +1907,7 @@ AudioSource:
   serializedVersion: 4
   OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: 205ded9fb6571a442bfb928c0fab8372, type: 3}
+  m_Resource: {fileID: 8300000, guid: 213c32ef428e14446aaeee33d9c5a9ec, type: 3}
   m_PlayOnAwake: 0
   m_Volume: 1
   m_Pitch: 1
