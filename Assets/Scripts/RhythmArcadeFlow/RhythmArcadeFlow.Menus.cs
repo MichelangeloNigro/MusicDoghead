@@ -10,14 +10,18 @@ using UnityEngine.Video;
 
 public partial class RhythmArcadeFlow
 {
-    private void ShowSelection(bool playlistMode)
+    private void ShowSelection(bool playlistMode, bool userMode = false)
     {
         RefreshSongCatalog();
+        if (userMode)
+            RefreshUserTracks();
         playlistTab = playlistMode;
+        userTracksTab = userMode;
         selectedSong = Mathf.Clamp(selectedSong, 0, Mathf.Max(0, songNames.Count - 1));
         selectedPlaylist = Mathf.Clamp(selectedPlaylist, 0, Mathf.Max(0, GetPlaylists().Count - 1));
+        selectedUserTrack = Mathf.Clamp(selectedUserTrack, 0, Mathf.Max(0, userTracks.Count - 1));
         RefreshDifficultyEntriesForCurrentSelection(GetSelectedDifficultyName());
-        ShowOnly(playlistMode ? ScreenState.PlaylistSelection : ScreenState.SingleSelection);
+        ShowOnly(playlistMode ? ScreenState.PlaylistSelection : userMode ? ScreenState.UserTrackSelection : ScreenState.SingleSelection);
         DrawSongSelection();
     }
 
@@ -31,10 +35,11 @@ public partial class RhythmArcadeFlow
         {
             case 0: targetState = ScreenState.SingleSelection; break;
             case 1: targetState = ScreenState.PlaylistSelection; break;
-            case 2: targetState = ScreenState.Options; break;
-            case 3: targetState = ScreenState.About; break;
-            case 4: targetState = ScreenState.HowToPlay; break;
-            case 5: targetState = ScreenState.Hidden; break;
+            case 2: targetState = ScreenState.UserTrackSelection; break;
+            case 3: targetState = ScreenState.Options; break;
+            case 4: targetState = ScreenState.About; break;
+            case 5: targetState = ScreenState.HowToPlay; break;
+            case 6: targetState = ScreenState.Hidden; break;
         }
 
         NavigateWithSubmit("main-wheel-active", targetState, () =>
@@ -43,10 +48,11 @@ public partial class RhythmArcadeFlow
             {
                 case 0: ShowSingleTrackSelection(); break;
                 case 1: ShowPlaylistSelection(); break;
-                case 2: ShowOptionsMenu(); break;
-                case 3: ShowAbout(); break;
-                case 4: ShowHowToPlay(); break;
-                case 5: ExitGame(); break;
+                case 2: ShowUserTrackSelection(); break;
+                case 3: ShowOptionsMenu(); break;
+                case 4: ShowAbout(); break;
+                case 5: ShowHowToPlay(); break;
+                case 6: ExitGame(); break;
             }
         });
     }
@@ -56,6 +62,7 @@ public partial class RhythmArcadeFlow
         DrawWheel("main-wheel", mainMenuItems, selectedMainItem, null);
         for (int i = 0; i < mainMenuItems.Length; i++)
             SetVisible(root != null ? root.Q<VisualElement>("main-menu-description-" + (i + 1)) : null, i == selectedMainItem);
+        SetText("main-menu-description", mainMenuDescriptions[Mathf.Clamp(selectedMainItem, 0, mainMenuDescriptions.Length - 1)]);
         SetText("main-menu-prompt", "UP / DOWN: CHOOSE    " + GetKeyDisplayName(GetConfirmKey()) + ": ENTER");
     }
 
@@ -80,7 +87,14 @@ public partial class RhythmArcadeFlow
         SetText("options-prompt", "UP / DOWN: CHOOSE    LEFT / RIGHT: VOLUME    " + GetKeyDisplayName(GetConfirmKey()) + ": APPLY    " + GetKeyDisplayName(GetBackKey()) + ": BACK");
     }
 
-    private void ShowAbout() { ShowOnly(ScreenState.About); SetText("about-prompt", GetKeyDisplayName(GetConfirmKey()) + " / " + GetKeyDisplayName(GetBackKey()) + ": BACK"); }
+    private void ShowAbout()
+    {
+        ShowOnly(ScreenState.About);
+        SetText("about-companion-url", string.IsNullOrWhiteSpace(GetCompanionUrl())
+            ? "PHONE COMPANION: OFFLINE"
+            : "PHONE COMPANION\n" + GetCompanionUrl());
+        SetText("about-prompt", GetKeyDisplayName(GetConfirmKey()) + " / " + GetKeyDisplayName(GetBackKey()) + ": BACK");
+    }
     private void ShowHowToPlay() { ShowOnly(ScreenState.HowToPlay); DrawHowToPlay(); }
 
     private void DrawHowToPlay()
@@ -122,6 +136,6 @@ public partial class RhythmArcadeFlow
         uiAnimator?.PulseElementByName(prefix + "-active");
     }
 
-    private string SelectionPrefix { get { return playlistTab ? "playlist" : "single"; } }
+    private string SelectionPrefix { get { return playlistTab ? "playlist" : userTracksTab ? "user" : "single"; } }
     private string SelectionElement(string suffix) { return SelectionPrefix + "-" + suffix; }
 }

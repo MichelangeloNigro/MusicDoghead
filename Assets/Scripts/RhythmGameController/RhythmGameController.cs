@@ -74,6 +74,7 @@ public partial class RhythmGameController : MonoBehaviour
     public RhythmChart LoadedChart => chart;
     public IReadOnlyList<RhythmObstacle> ActiveObstacles => activeObstacles;
     public int ActiveObstacleCount => activeObstacles.Count;
+    private RhythmTrackLineController TrackLineController;
     public float TimeUntilNextObstacle
     {
         get
@@ -87,6 +88,8 @@ public partial class RhythmGameController : MonoBehaviour
 
     private void Start()
     {
+        TrackLineController = FindObjectsByType<RhythmTrackLineController>()[0];
+
         if (scoreSystem == null)
             Debug.LogError("RhythmGameController requires a RhythmScoreSystem.", this);
 
@@ -107,6 +110,9 @@ public partial class RhythmGameController : MonoBehaviour
         UpdateCurrentSection(songTime);
         SpawnDueObstacles(songTime);
         UpdateActiveObstacles(songTime);
+        ProcessDebugAutoPerfectNotes(songTime);
+        if (!started)
+            return;
         HandleInput(songTime);
         if (!started)
             return;
@@ -140,6 +146,14 @@ public partial class RhythmGameController : MonoBehaviour
             if (songTime >= section.start && songTime <= section.end)
             {
                 CurrentSection = section;
+                switch (section.type)
+                {
+                    case "calm": TrackLineController.SetState(RhythmTrackLineState.Calm); break;
+                    case "normal": TrackLineController.SetState(RhythmTrackLineState.Vibrating); break;
+                    case "chorus": TrackLineController.SetState(RhythmTrackLineState.Excited); break;
+                    case "chaotic": TrackLineController.SetState(RhythmTrackLineState.Danger);break;
+
+                }
                 break;
             }
         }

@@ -1,0 +1,4 @@
+/* User-track-only overrides. Shared selection styling lives in RhythmArcadeStyles.uss. */
+
+.user-track-selection-screen {
+}

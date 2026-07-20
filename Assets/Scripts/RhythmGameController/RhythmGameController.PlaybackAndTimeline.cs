@@ -78,10 +78,12 @@ public partial class RhythmGameController
 
         audioSource.Stop();
         chartJson = newChart;
-        if (songClip != null)
-            audioSource.clip = songClip;
 
         LoadChart();
+        // An explicitly selected clip (including a runtime-loaded User Track MP3)
+        // must take precedence over editor-only chart-source auto detection.
+        if (songClip != null)
+            audioSource.clip = songClip;
         if (chart == null || audioSource.clip == null)
         {
             Debug.LogError("The selected chart or its AudioClip could not be loaded.", this);

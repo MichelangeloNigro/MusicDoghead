@@ -12,6 +12,7 @@ public partial class RhythmGameController
     public bool showRuntimeObstacleInputLabels = true;
     public bool debugFreestyle = true;
     public bool debugInputLock = false;
+    [HideInInspector] public bool debugAutoPerfectNotes = false;
     public float debugHitRadius = 0.35f;
     public Color debugSpawnColor = Color.gray;
     public Color debugHitColor = Color.cyan;
@@ -72,6 +73,25 @@ public partial class RhythmGameController
 
         nextEventIndex = chart.events.Count;
         DebugEndSongImmediately();
+    }
+
+    private void ProcessDebugAutoPerfectNotes(float songTime)
+    {
+        if (!debugAutoPerfectNotes)
+            return;
+
+        foreach (RhythmObstacle obstacle in activeObstacles.ToArray())
+        {
+            if (obstacle == null || obstacle.Resolved || songTime < obstacle.HitTime)
+                continue;
+
+            // Follow the same press and hit path as a perfectly timed player input.
+            InputPressed?.Invoke(obstacle.Type);
+            HitObstacle(obstacle, obstacle.HitTime);
+
+            if (!started)
+                return;
+        }
     }
 
     private void StopSongWithoutReset()

@@ -1,0 +1,87 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss?fileID=7433441132597879392&amp;guid=bcb55322034b4b0aa42cce97ab1e7179&amp;type=3#RhythmArcadeStyles"/>
+    <Style src="project://database/Assets/Resources/UI/Screens/UserTrackSelectionScreen.uss?fileID=7433441132597879392&amp;guid=5e53982ba0174f949d91cac691871ee1&amp;type=3#UserTrackSelectionScreen"/>
+    <ui:VisualElement name="user-track-selection-screen" class="screen vribon-screen page-root wheel-screen music-selection-screen user-track-selection-screen">
+        <ui:VisualElement name="page-transition-content" class="page-transition-content" style="flex-grow: 1;">
+            <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
+            <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
+            <ui:Label name="user-title" text="USER TRACKS" class="wheel-screen-title"/>
+            <ui:VisualElement name="user-tab-strip" class="selection-tab-strip skinnable-strip png-target">
+                <ui:Label name="user-mode-label" text="LOCAL TRACK" class="selection-tab selection-mode-label"/>
+                <ui:Label name="user-difficulty-help" text="LEFT / RIGHT: DIFFICULTY" class="selection-tab selection-difficulty-help"/>
+            </ui:VisualElement>
+            <ui:VisualElement name="user-connector-prev" picking-mode="Ignore" class="sketch-connector connector-prev sprite-backed png-target connector-target"/>
+            <ui:VisualElement name="user-connector-next" picking-mode="Ignore" class="sketch-connector connector-next sprite-backed png-target connector-target"/>
+            <ui:VisualElement name="user-connector-detail" picking-mode="Ignore" class="sketch-connector connector-detail sprite-backed png-target connector-target"/>
+            <ui:VisualElement name="user-connector-back" picking-mode="Ignore" class="sketch-connector connector-back sprite-backed png-target connector-target"/>
+            <ui:VisualElement name="user-wheel-cluster" class="wheel-cluster selection-wheel-cluster sketch-wheel">
+                <ui:VisualElement name="user-wheel-back" class="wheel-back sketch-balloon idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="user-wheel-back-bg" picking-mode="Ignore" class="ui-bg button-bg wheel-bg"/>
+                    <ui:Label name="user-wheel-back-text" text="BACK" picking-mode="Ignore" class="ui-text wheel-button-text"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="user-wheel-previous" class="wheel-balloon wheel-balloon-previous menu-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="user-wheel-previous-bg" picking-mode="Ignore" class="ui-bg button-bg wheel-bg"/>
+                    <ui:Label name="user-wheel-previous-text" text="PREVIOUS" picking-mode="Ignore" class="ui-text wheel-button-text"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="user-wheel-active" class="wheel-balloon wheel-balloon-active menu-entry active-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="user-wheel-active-bg" picking-mode="Ignore" class="ui-bg button-bg wheel-bg"/>
+                    <ui:Label name="user-wheel-active-text" text="TRACK" picking-mode="Ignore" class="ui-text wheel-button-text"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="user-wheel-next" class="wheel-balloon wheel-balloon-next menu-entry idle-target sprite-backed png-target ui-button skin-target">
+                    <ui:VisualElement name="user-wheel-next-bg" picking-mode="Ignore" class="ui-bg button-bg wheel-bg"/>
+                    <ui:Label name="user-wheel-next-text" text="NEXT" picking-mode="Ignore" class="ui-text wheel-button-text"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="user-context-card" class="selection-context-card sketch-panel idle-target sprite-backed png-target skin-target">
+                <ui:VisualElement name="user-context-bg" picking-mode="Ignore" class="ui-bg panel-bg"/>
+                <ui:Label name="user-song" text="TRACK" class="selected-song"/>
+                <ui:VisualElement name="user-difficulty-cycler" class="selection-difficulty-cycler sprite-backed png-target skin-target">
+                    <ui:Label name="user-difficulty-previous" text="&lt; HARD" class="selection-difficulty-side selection-difficulty-previous"/>
+                    <ui:Label name="user-difficulty" text="EASY" class="selected-difficulty"/>
+                    <ui:Label name="user-difficulty-next" text="MEDIUM &gt;" class="selection-difficulty-side selection-difficulty-next"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="user-level-ratings" class="selection-level-ratings">
+                    <ui:VisualElement name="user-level-easy" class="selection-level-rating">
+                        <ui:VisualElement name="user-level-easy-icon" class="level-icon sprite-backed png-target"><ui:Label text="E"/></ui:VisualElement>
+                        <ui:Label name="user-level-easy-score" text=": -/10" class="level-score"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="user-level-medium" class="selection-level-rating">
+                        <ui:VisualElement name="user-level-medium-icon" class="level-icon sprite-backed png-target"><ui:Label text="M"/></ui:VisualElement>
+                        <ui:Label name="user-level-medium-score" text=": -/10" class="level-score"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="user-level-hard" class="selection-level-rating">
+                        <ui:VisualElement name="user-level-hard-icon" class="level-icon sprite-backed png-target"><ui:Label text="H"/></ui:VisualElement>
+                        <ui:Label name="user-level-hard-score" text=": -/10" class="level-score"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:VisualElement name="user-rating" class="difficulty-rating">
+                    <ui:VisualElement name="user-difficulty-pip-1" class="difficulty-pip sprite-backed png-target"/>
+                    <ui:VisualElement name="user-difficulty-pip-2" class="difficulty-pip sprite-backed png-target"/>
+                    <ui:VisualElement name="user-difficulty-pip-3" class="difficulty-pip sprite-backed png-target"/>
+                    <ui:VisualElement name="user-difficulty-pip-4" class="difficulty-pip sprite-backed png-target"/>
+                    <ui:VisualElement name="user-difficulty-pip-5" class="difficulty-pip sprite-backed png-target"/>
+                    <ui:VisualElement name="user-difficulty-pip-6" class="difficulty-pip sprite-backed png-target"/>
+                    <ui:VisualElement name="user-difficulty-pip-7" class="difficulty-pip sprite-backed png-target"/>
+                    <ui:VisualElement name="user-difficulty-pip-8" class="difficulty-pip sprite-backed png-target"/>
+                    <ui:VisualElement name="user-difficulty-pip-9" class="difficulty-pip sprite-backed png-target"/>
+                    <ui:VisualElement name="user-difficulty-pip-10" class="difficulty-pip sprite-backed png-target"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="user-detail-panel" class="selection-right-panel sketch-panel idle-target sprite-backed png-target skin-target">
+                <ui:VisualElement name="user-detail-bg" picking-mode="Ignore" class="ui-bg panel-bg"/>
+                <ui:Label name="user-detail-title" text="LEADERBOARD" class="selection-detail-title"/>
+                <ui:VisualElement name="user-list" class="selection-list">
+                    <ui:Label name="user-score-row-1" text="NO SCORES YET" class="selection-item user-score-row static-row"/>
+                    <ui:Label name="user-score-row-2" text="" class="selection-item user-score-row static-row"/>
+                    <ui:Label name="user-score-row-3" text="" class="selection-item user-score-row static-row"/>
+                    <ui:Label name="user-score-row-4" text="" class="selection-item user-score-row static-row"/>
+                    <ui:Label name="user-score-row-5" text="" class="selection-item user-score-row static-row"/>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="user-prompt" text="UP / DOWN: SELECT    LEFT / RIGHT: DIFFICULTY    A: PLAY    B: BACK" class="wheel-prompt skinnable-strip png-target"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="user-menu-character-slot" picking-mode="Ignore" class="menu-character-slot character-stage page-menu-character-slot selection-character-slot sprite-backed png-target">
+            <ui:VisualElement name="user-menu-character-sprite" picking-mode="Ignore" class="menu-character-image menu-character-sprite page-menu-character-sprite"/>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

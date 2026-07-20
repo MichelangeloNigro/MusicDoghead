@@ -103,6 +103,7 @@ public partial class RhythmArcadeFlow
         mainMenuScreenTree ??= LoadScreenTree("MainMenuScreen");
         singleTrackSelectionScreenTree ??= LoadScreenTree("SingleTrackSelectionScreen");
         playlistSelectionScreenTree ??= LoadScreenTree("PlaylistSelectionScreen");
+        userTrackSelectionScreenTree ??= LoadScreenTree("UserTrackSelectionScreen");
         playlistTrackStartingScreenTree ??= LoadScreenTree("PlaylistTrackStartingScreen");
         optionsScreenTree ??= LoadScreenTree("OptionsScreen");
         aboutScreenTree ??= LoadScreenTree("AboutScreen");
@@ -134,6 +135,8 @@ public partial class RhythmArcadeFlow
                 return leaderboardScreenTree;
             case ScreenState.SingleSelection:
                 return singleTrackSelectionScreenTree;
+            case ScreenState.UserTrackSelection:
+                return userTrackSelectionScreenTree != null ? userTrackSelectionScreenTree : singleTrackSelectionScreenTree;
             case ScreenState.PlaylistSelection:
                 return playlistSelectionScreenTree;
             case ScreenState.TrackStarting:
@@ -205,6 +208,9 @@ public partial class RhythmArcadeFlow
                 DrawOptionsMenu();
                 break;
             case ScreenState.About:
+                SetText("about-companion-url", string.IsNullOrWhiteSpace(GetCompanionUrl())
+                    ? "PHONE COMPANION: OFFLINE"
+                    : "PHONE COMPANION\n" + GetCompanionUrl());
                 SetText("about-prompt", GetKeyDisplayName(GetConfirmKey()) + " / " + GetKeyDisplayName(GetBackKey()) + ": BACK");
                 break;
             case ScreenState.HowToPlay:
@@ -212,6 +218,7 @@ public partial class RhythmArcadeFlow
                 break;
             case ScreenState.SingleSelection:
             case ScreenState.PlaylistSelection:
+            case ScreenState.UserTrackSelection:
                 DrawSongSelection();
                 break;
             case ScreenState.TrackStarting:
@@ -446,6 +453,7 @@ public partial class RhythmArcadeFlow
             case ScreenState.NameEntry: return "name-screen";
             case ScreenState.Leaderboard: return "leaderboard-screen";
             case ScreenState.SingleSelection: return "single-selection-screen";
+            case ScreenState.UserTrackSelection: return "user-track-selection-screen";
             case ScreenState.PlaylistSelection: return "playlist-selection-screen";
             case ScreenState.TrackStarting: return "playlist-track-starting-screen";
             case ScreenState.Title: return "title-screen";

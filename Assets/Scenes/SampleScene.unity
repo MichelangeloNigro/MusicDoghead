@@ -196,9 +196,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmScoreDisplay
   scoreSystem: {fileID: 1430183087}
-  showDebugNumber: 0
+  showDebugNumber: 1
   debugScoreText: {fileID: 117080435}
-  showDebugPanel: 0
+  showDebugPanel: 1
   debugDetailsText: {fileID: 1835175623}
   debugCouponsText: {fileID: 221326955}
   couponImages:
@@ -943,6 +943,7 @@ GameObject:
   - component: {fileID: 479790474}
   - component: {fileID: 479790475}
   - component: {fileID: 479790476}
+  - component: {fileID: 479790477}
   m_Layer: 0
   m_Name: FlowManager
   m_TagString: Untagged
@@ -1080,6 +1081,7 @@ MonoBehaviour:
   characterRenderer: {fileID: 188745733}
   characterPresentation: {fileID: 188745735}
   chartLibrary: {fileID: 11400000, guid: 8f45925092ddfb74b809d750e1840b4f, type: 2}
+  companionServer: {fileID: 0}
   document: {fileID: 479790475}
   panelSettings: {fileID: 11400000, guid: 6033fbe055cdf7a47980066a90eb81c4, type: 2}
   sortingOrder: 5000
@@ -1090,6 +1092,7 @@ MonoBehaviour:
   mainMenuScreenTree: {fileID: 9197481963319205126, guid: ea9b6efbf5f244e3bd9adf83fcc55148, type: 3}
   singleTrackSelectionScreenTree: {fileID: 9197481963319205126, guid: c68fa48b2c5b4b988ee5c1462b4a6b74, type: 3}
   playlistSelectionScreenTree: {fileID: 9197481963319205126, guid: 78c03ef05e5c42d6a915eb6b232b8333, type: 3}
+  userTrackSelectionScreenTree: {fileID: 0}
   playlistTrackStartingScreenTree: {fileID: 9197481963319205126, guid: 6d1254fd4ec34c13ad55f050a3597622, type: 3}
   optionsScreenTree: {fileID: 9197481963319205126, guid: 48b8c4fe2b9f4a61a5fe3d8c8fe5711b, type: 3}
   aboutScreenTree: {fileID: 9197481963319205126, guid: e9adff88f02c4866a6fe519e4e78189b, type: 3}
@@ -1271,6 +1274,34 @@ MonoBehaviour:
   persistentCharacterSortingOffset: 1
   defaultPresetSeconds: 0.22
   resetRootWhenTransitionEnds: 1
+--- !u!114 &479790477
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 479790470}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa6d44a305774a38ad9cce697b42946a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CompanionServerManager
+  enableCompanionServer: 1
+  port: 8080
+  showDebugLogs: 1
+  webRootOverride: 
+  sleepingDogFramesPath: Assets/StreamingAssets/CompanionWeb/Sleeping
+  runningDogFramesPath: Assets/StreamingAssets/CompanionWeb/Running
+  dogAnimationFps: 10
+  dogFrameFilePattern: '*.png'
+  enableDogPngSequenceAnimation: 1
+  maxUploadMegabytes: 50
+  pythonExecutable: 
+  analyzerScriptPath: 
+  generationTimeoutMinutes: 30
+  enableYouTubeImport: 1
+  ytDlpExecutablePath: C:\Users\mnigro\AppData\Local\Microsoft\WinGet\Links\yt-dlp.exe
+  youtubeDownloadTimeoutMinutes: 15
 --- !u!1 &519420028
 GameObject:
   m_ObjectHideFlags: 0
@@ -1628,12 +1659,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0adb6fc2c37d096438bbeeac7c50a55d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::RhythmGameController
-  showDebugGizmos: 0
-  showHitWindowGizmo: 0
-  showObstacleDebugLabels: 0
+  showDebugGizmos: 1
+  showHitWindowGizmo: 1
+  showObstacleDebugLabels: 1
   showRuntimeObstacleInputLabels: 1
-  debugFreestyle: 0
-  debugInputLock: 0
+  debugFreestyle: 1
+  debugInputLock: 1
+  debugAutoPerfectNotes: 1
   debugHitRadius: 0.35
   debugSpawnColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   debugHitColor: {r: 0, g: 1, b: 1, a: 1}
@@ -2556,96 +2588,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 950360073}
   m_CullTransparentMesh: 1
---- !u!1 &964036135
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 964036136}
-  - component: {fileID: 964036137}
-  m_Layer: 0
-  m_Name: bg
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!4 &964036136
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 964036135}
-  serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -427.6039, y: -312.7806, z: -2.8603}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 1525613332}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1931382934 &964036137
-PanelRenderer:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 964036135}
-  m_Enabled: 1
-  m_CastShadows: 0
-  m_ReceiveShadows: 0
-  m_DynamicOccludee: 1
-  m_StaticShadowCaster: 0
-  m_MotionVectors: 1
-  m_LightProbeUsage: 0
-  m_ReflectionProbeUsage: 0
-  m_RayTracingMode: 0
-  m_RayTraceProcedural: 0
-  m_RayTracingAccelStructBuildFlagsOverride: 0
-  m_RayTracingAccelStructBuildFlags: 1
-  m_SmallMeshCulling: 1
-  m_ForceMeshLod: -1
-  m_MeshLodSelectionBias: 0
-  m_RenderingLayerMask: 1
-  m_RendererPriority: 0
-  m_Materials:
-  - {fileID: 0}
-  m_StaticBatchInfo:
-    firstSubMesh: 0
-    subMeshCount: 0
-  m_StaticBatchRoot: {fileID: 0}
-  m_ProbeAnchor: {fileID: 0}
-  m_LightProbeVolumeOverride: {fileID: 0}
-  m_ScaleInLightmap: 1
-  m_ReceiveGI: 1
-  m_PreserveUVs: 0
-  m_IgnoreNormalsForChartDetection: 0
-  m_ImportantGI: 0
-  m_StitchLightmapSeams: 1
-  m_SelectedEditorRenderState: 3
-  m_MinimumChartSize: 4
-  m_AutoUVMaxDistance: 0.5
-  m_AutoUVMaxAngle: 89
-  m_LightmapParameters: {fileID: 0}
-  m_GlobalIlluminationMeshLod: 0
-  m_SortingLayerID: 0
-  m_SortingLayer: 0
-  m_SortingOrder: 0
-  m_MaskInteraction: 0
-  serializedVersion: 1
-  m_PanelSettings: {fileID: 11400000, guid: 6033fbe055cdf7a47980066a90eb81c4, type: 2}
-  sourceAsset: {fileID: 9197481963319205126, guid: 519bdb0297010a442bc1b8ff4e83d6cf, type: 3}
-  m_ParentUI: {fileID: 0}
-  m_WorldSpaceSizeMode: 1
-  m_WorldSpaceWidth: 1920
-  m_WorldSpaceHeight: 1080
-  m_PivotReferenceSize: 0
-  m_Pivot: 0
-  m_Position: 0
 --- !u!1 &1008360397
 GameObject:
   m_ObjectHideFlags: 0
@@ -2693,26 +2635,28 @@ MonoBehaviour:
   debugEnabled: 1
   toggleDebugKey: 291
   applyEveryFrame: 0
-  showSceneGizmos: 0
-  showHitWindowGizmo: 0
-  showSelectedObstacleLabels: 0
+  showSceneGizmos: 1
+  showHitWindowGizmo: 1
+  showSelectedObstacleLabels: 1
   showObstacleInputLabels: 1
   labelCamera: {fileID: 519420031}
   obstacleInputLabelFontSize: 18
   obstacleInputLabelColor: {r: 1, g: 1, b: 1, a: 1}
   obstacleInputLabelOffset: {x: 0, y: 0}
   showCameraChangeCountdown: 1
+  showCameraZoomLevel: 1
   cameraCountdownPosition: {x: 16, y: 16}
   cameraCountdownFontSize: 18
   cameraCountdownColor: {r: 1, g: 1, b: 1, a: 1}
-  showScoreNumber: 0
-  showScoreDebugPanel: 0
-  recordScoreDebugEntries: 0
-  consoleLogs: 0
-  logGameplayEvents: 0
-  logScoreDebug: 0
-  logFreestyle: 0
-  logInputLock: 0
+  autoPerfectNotes: 1
+  showScoreNumber: 1
+  showScoreDebugPanel: 1
+  recordScoreDebugEntries: 1
+  consoleLogs: 1
+  logGameplayEvents: 1
+  logScoreDebug: 1
+  logFreestyle: 1
+  logInputLock: 1
   gameController: {fileID: 625848573}
   scoreSystem: {fileID: 1430183087}
   scoreDisplay: {fileID: 37847668}
@@ -3180,8 +3124,8 @@ MonoBehaviour:
   badTimingMultiplier: 0.5
   currentSectionType: normal
   currentSectionEnergy: 0.5
-  enableScoreDebug: 0
-  logScoreDebugToConsole: 0
+  enableScoreDebug: 1
+  logScoreDebugToConsole: 1
   maxDebugEntries: 200
   goodBaseScore: 30
   perfectBaseScore: 50
@@ -3300,7 +3244,6 @@ Transform:
   - {fileID: 1430183088}
   - {fileID: 625848574}
   - {fileID: 1008360398}
-  - {fileID: 964036136}
   - {fileID: 479790471}
   - {fileID: 920631325}
   - {fileID: 1392042613}

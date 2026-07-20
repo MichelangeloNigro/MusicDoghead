@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
@@ -12,15 +13,16 @@ public partial class RhythmChartTool
 
         if (!useCustomObstaclePool || forceAllEditableValues)
         {
-            allowA = true;
-            allowB = true;
-            allowAB = difficulty == "hard";
-            allowUp = difficulty != "easy";
-            allowDown = difficulty != "easy";
-            allowAUp = false;
-            allowADown = false;
-            allowBUp = false;
-            allowBDown = false;
+            string[] allowed = RhythmChartGenerationDefaults.GetAllowedTypesForDifficulty(difficulty);
+            allowA = allowed.Contains("A");
+            allowB = allowed.Contains("B");
+            allowAB = allowed.Contains("A_B");
+            allowUp = allowed.Contains("UP");
+            allowDown = allowed.Contains("DOWN");
+            allowAUp = allowed.Contains("A_UP");
+            allowADown = allowed.Contains("A_DOWN");
+            allowBUp = allowed.Contains("B_UP");
+            allowBDown = allowed.Contains("B_DOWN");
         }
 
         if (!overrideDensity || forceAllEditableValues)
@@ -75,9 +77,10 @@ public partial class RhythmChartTool
             overrideRotationVariation = false;
             useAccurateTempoSearch = false;
             useHighQualityBeatAnalysis = false;
-            useStudioAccuracyMode = false;
-            useDemucsVocalSeparation = false;
-            demucsModel = "htdemucs";
+            RhythmChartGenerationDefaults.AnalyzerOptions analyzerDefaults = RhythmChartGenerationDefaults.GetDefaultAnalyzerOptions();
+            useStudioAccuracyMode = analyzerDefaults.studioAccuracy;
+            useDemucsVocalSeparation = analyzerDefaults.useDemucs;
+            demucsModel = analyzerDefaults.demucsModel;
             demucsDevice = string.Empty;
             forceDemucsRefresh = false;
         }
@@ -88,9 +91,9 @@ public partial class RhythmChartTool
         string difficulty = difficulties[Mathf.Clamp(difficultyIndex, 0, difficulties.Length - 1)];
         switch (difficulty)
         {
-            case "easy": return "Easy: A/B only, wide spacing, strongest beat snapping, no surprise travel or rotation.";
-            case "medium": return "Medium: adds Up/Down, stays mostly on the main beat, and avoids combo/rotation spam.";
-            case "hard": return "Hard: denser beat-grid chart with occasional A+B and light variation, but no impossible complex-combo spam.";
+            case "easy": return "Easy: A/B/A+B, wide spacing, strongest beat snapping, no surprise travel or rotation.";
+            case "medium": return "Medium: A/B/A+B plus Up/Down, mostly on the main beat.";
+            case "hard": return "Hard: all supported single and combo inputs on a denser beat grid.";
             default: return string.Empty;
         }
     }

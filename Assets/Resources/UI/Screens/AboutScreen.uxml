@@ -9,6 +9,7 @@
             <ui:VisualElement name="about-text-panel" class="about-text-balloon sketch-panel idle-target sprite-backed png-target skin-target">
                 <ui:VisualElement name="about-text-bg" picking-mode="Ignore" class="ui-bg panel-bg"/>
                 <ui:Label name="about-text" text="DOGBEAT" class="about-text"/>
+                <ui:Label name="about-companion-url" text="PHONE COMPANION: STARTING..." class="about-companion-url"/>
             </ui:VisualElement>
             <ui:Label name="about-prompt" text="A / B: BACK" class="wheel-prompt"/>
         </ui:VisualElement>

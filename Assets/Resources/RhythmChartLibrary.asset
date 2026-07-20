@@ -21,7 +21,7 @@ MonoBehaviour:
   - songName: 'Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]'
     difficulty: medium
     difficultyRating: 6
-    chart: {fileID: 4900000, guid: 87bfa991f3bfd844b82ecc045ac560f9, type: 3}
+    chart: {fileID: 4900000, guid: d10f071b0a01c6b4da4fa0f3fc6070bd, type: 3}
     song: {fileID: 8300000, guid: 205ded9fb6571a442bfb928c0fab8372, type: 3}
   - songName: 'Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]'
     difficulty: hard

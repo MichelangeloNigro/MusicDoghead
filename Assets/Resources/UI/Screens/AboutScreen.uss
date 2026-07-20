@@ -1,1 +1,9 @@
 /* Layout is centralized in Assets/Resources/UI/RhythmArcadeStyles.uss. */
+
+.about-companion-url {
+    margin-top: 24px;
+    font-size: 24px;
+    color: rgb(30, 30, 30);
+    -unity-text-align: middle-center;
+    white-space: normal;
+}

@@ -13,14 +13,16 @@ public partial class RhythmArcadeFlow
     private void HandleSongSelection(bool up, bool down, bool left, bool right, bool confirm, bool back)
     {
         List<RhythmPlaylist> playlists = GetPlaylists();
-        int itemCount = playlistTab ? playlists.Count : songNames.Count;
+        int itemCount = playlistTab ? playlists.Count : userTracksTab ? userTracks.Count : songNames.Count;
         if (back) { NavigateWithBack(SelectionElement("wheel-back"), ScreenState.MainMenu, ShowMainMenu); return; }
         if (itemCount == 0) { if (confirm || left || right) Invalid(SelectionElement("wheel-active")); return; }
 
         if (up || down)
         {
             string previousDifficulty = GetSelectedDifficultyName();
-            if (playlistTab) selectedPlaylist = Mod(selectedPlaylist + (down ? 1 : -1), itemCount); else selectedSong = Mod(selectedSong + (down ? 1 : -1), itemCount);
+            if (playlistTab) selectedPlaylist = Mod(selectedPlaylist + (down ? 1 : -1), itemCount);
+            else if (userTracksTab) selectedUserTrack = Mod(selectedUserTrack + (down ? 1 : -1), itemCount);
+            else selectedSong = Mod(selectedSong + (down ? 1 : -1), itemCount);
             RefreshDifficultyEntriesForCurrentSelection(previousDifficulty);
             DrawSongSelection();
             Cycle(SelectionElement("wheel-active"));
@@ -41,6 +43,7 @@ public partial class RhythmArcadeFlow
         NavigateWithSubmit(SelectionElement("wheel-active"), ScreenState.Hidden, () =>
         {
             if (playlistTab) StartSelectedPlaylist(selectedDifficultyName);
+            else if (userTracksTab) StartSelectedUserTrack(selectedEntry);
             else StartSelectedChart(selectedEntry);
         });
     }
@@ -50,12 +53,23 @@ public partial class RhythmArcadeFlow
         List<RhythmPlaylist> playlists = GetPlaylists();
         RefreshDifficultyEntriesForCurrentSelection(GetSelectedDifficultyName());
         string prefix = SelectionPrefix;
-        SetText(prefix + "-title", playlistTab ? "PLAYLISTS" : "SINGLE TRACKS");
-        SetText(prefix + "-mode-label", playlistTab ? "PLAY PLAYLIST" : "PLAY SINGLE");
+        SetText(prefix + "-title", playlistTab ? "PLAYLISTS" : userTracksTab ? "USER TRACKS" : "SINGLE TRACKS");
+        SetText(prefix + "-mode-label", playlistTab ? "PLAY PLAYLIST" : userTracksTab ? "LOCAL TRACK" : "PLAY SINGLE");
         SetText(prefix + "-difficulty-help", "LEFT / RIGHT: DIFFICULTY");
         SetDifficultyCyclerLabels(prefix);
 
-        if (!playlistTab)
+        if (userTracksTab)
+        {
+            UserTrackRecord track = userTracks.Count == 0 ? null : userTracks[Mathf.Clamp(selectedUserTrack, 0, userTracks.Count - 1)];
+            DrawWheel(prefix + "-wheel", userTracks.Select(x => x.DisplayName).ToList(), selectedUserTrack, "BACK");
+            SetText(prefix + "-song", track == null ? "NO VALID USER TRACKS FOUND" : track.DisplayName);
+            SetText(prefix + "-difficulty", GetSelectedDifficultyLabel());
+            SetDifficultyRating(prefix, GetCurrentDifficultyRating());
+            DrawUserTrackLevelRatings(prefix, track, GetSelectedDifficultyName());
+            SetText(prefix + "-detail-title", track == null ? "USER TRACKS" : "UPLOADED BY " + UserTrackUploader(track).ToUpperInvariant());
+            DrawCompactLeaderboard(prefix + "-list", track?.LeaderboardName, GetSelectedDifficultyName(), prefix + "-score-row");
+        }
+        else if (!playlistTab)
         {
             DrawWheel(prefix + "-wheel", songNames, selectedSong, "BACK");
             string songName = songNames.Count == 0 ? string.Empty : songNames[Mathf.Clamp(selectedSong, 0, songNames.Count - 1)];
@@ -64,7 +78,7 @@ public partial class RhythmArcadeFlow
             SetDifficultyRating(prefix, GetCurrentDifficultyRating());
             DrawLevelRatings(prefix, songName, GetSelectedDifficultyName());
             SetText(prefix + "-detail-title", "LEADERBOARD");
-            DrawCompactLeaderboard(prefix + "-list", songName, prefix + "-score-row");
+            DrawCompactLeaderboard(prefix + "-list", songName, GetSelectedDifficultyName(), prefix + "-score-row");
         }
         else
         {
@@ -105,23 +119,23 @@ public partial class RhythmArcadeFlow
         }
         SetStaticRows(songs, "playlist-song-row", songRows);
         if (playlist == null) SetStaticRows(leaderboard, "playlist-score-row", new List<string> { "NO PLAYLIST SELECTED" });
-        else PopulateCompactLeaderboard(leaderboard, "PLAYLIST:" + playlist.name, "playlist-score-row");
+        else PopulateCompactLeaderboard(leaderboard, "PLAYLIST:" + playlist.name, GetSelectedDifficultyName(), "playlist-score-row");
     }
 
-    private void DrawCompactLeaderboard(string containerName, string leaderboardName, string rowPrefix)
+    private void DrawCompactLeaderboard(string containerName, string leaderboardName, string difficulty, string rowPrefix)
     {
         VisualElement container = root != null ? root.Q<VisualElement>(containerName) : null;
-        if (container != null) PopulateCompactLeaderboard(container, leaderboardName, rowPrefix);
+        if (container != null) PopulateCompactLeaderboard(container, leaderboardName, difficulty, rowPrefix);
     }
 
-    private static void PopulateCompactLeaderboard(VisualElement container, string leaderboardName, string rowPrefix)
+    private static void PopulateCompactLeaderboard(VisualElement container, string leaderboardName, string difficulty, string rowPrefix)
     {
         if (container == null) return;
         List<string> rows = new List<string>();
         if (string.IsNullOrWhiteSpace(leaderboardName)) rows.Add("NO SONG SELECTED");
         else
         {
-            List<ScoreEntry> scores = LoadScores(leaderboardName);
+            List<ScoreEntry> scores = LoadScores(leaderboardName, difficulty);
             if (scores.Count == 0) rows.Add("NO SCORES YET");
             else for (int i = 0; i < Mathf.Min(5, scores.Count); i++) rows.Add(string.Format("{0}.  {1}    {2:N0}", i + 1, scores[i].name, scores[i].score));
         }
@@ -129,6 +143,13 @@ public partial class RhythmArcadeFlow
     }
 
     private void DrawLevelRatings(string prefix, string songName, string active) { List<RhythmChartLibraryEntry> entries = string.IsNullOrWhiteSpace(songName) ? new List<RhythmChartLibraryEntry>() : GetEntriesForSong(songName); DrawLevelRating(prefix, "easy", entries, active); DrawLevelRating(prefix, "medium", entries, active); DrawLevelRating(prefix, "hard", entries, active); }
+    private void DrawUserTrackLevelRatings(string prefix, UserTrackRecord track, string active)
+    {
+        IReadOnlyList<RhythmChartLibraryEntry> entries = track?.difficulties ?? (IReadOnlyList<RhythmChartLibraryEntry>)Array.Empty<RhythmChartLibraryEntry>();
+        DrawLevelRating(prefix, "easy", entries, active);
+        DrawLevelRating(prefix, "medium", entries, active);
+        DrawLevelRating(prefix, "hard", entries, active);
+    }
     private void DrawLevelRating(string prefix, string difficulty, IReadOnlyList<RhythmChartLibraryEntry> entries, string active)
     {
         RhythmChartLibraryEntry entry = entries.Where(x => string.Equals(x.difficulty, difficulty, StringComparison.OrdinalIgnoreCase)).OrderByDescending(x => x.difficultyRating).FirstOrDefault();
@@ -148,7 +169,11 @@ public partial class RhythmArcadeFlow
 
     private void RefreshDifficultyEntriesForCurrentSelection(string preferred = null)
     {
-        difficultyEntries = playlistTab ? (GetPlaylists().Count == 0 ? new List<RhythmChartLibraryEntry>() : GetDifficultyEntriesForPlaylist(GetPlaylists()[Mathf.Clamp(selectedPlaylist, 0, GetPlaylists().Count - 1)])) : (songNames.Count == 0 ? new List<RhythmChartLibraryEntry>() : GetEntriesForSong(songNames[Mathf.Clamp(selectedSong, 0, songNames.Count - 1)]));
+        difficultyEntries = playlistTab
+            ? (GetPlaylists().Count == 0 ? new List<RhythmChartLibraryEntry>() : GetDifficultyEntriesForPlaylist(GetPlaylists()[Mathf.Clamp(selectedPlaylist, 0, GetPlaylists().Count - 1)]))
+            : userTracksTab
+                ? (userTracks.Count == 0 ? new List<RhythmChartLibraryEntry>() : userTracks[Mathf.Clamp(selectedUserTrack, 0, userTracks.Count - 1)].difficulties.OrderBy(x => DifficultyOrder(x.difficulty)).ToList())
+                : (songNames.Count == 0 ? new List<RhythmChartLibraryEntry>() : GetEntriesForSong(songNames[Mathf.Clamp(selectedSong, 0, songNames.Count - 1)]));
         if (difficultyEntries.Count == 0) { selectedDifficulty = 0; return; }
         int preferredIndex = string.IsNullOrWhiteSpace(preferred) ? -1 : difficultyEntries.FindIndex(x => string.Equals(x.difficulty, preferred, StringComparison.OrdinalIgnoreCase));
         selectedDifficulty = preferredIndex >= 0 ? preferredIndex : Mathf.Clamp(selectedDifficulty, 0, difficultyEntries.Count - 1);
@@ -187,6 +212,11 @@ public partial class RhythmArcadeFlow
     {
         List<RhythmPlaylist> playlists = GetPlaylists();
         if (selectedPlaylist < 0 || selectedPlaylist >= playlists.Count) return;
+        activeTrackIsUser = false;
+        resultIsUserTrack = false;
+        activeUserTrack = null;
+        ReleaseRuntimeUserAudio();
+        ReleaseRuntimeUserChart();
         playlistQueue.Clear();
         foreach (string song in playlists[selectedPlaylist].songNames)
         {
@@ -211,6 +241,7 @@ public partial class RhythmArcadeFlow
         playlistTrackScores.Add(new PlaylistTrackScore
         {
             songName = GetEntrySongName(completedEntry),
+            difficulty = completedEntry?.difficulty ?? "easy",
             score = scoreSystem != null ? scoreSystem.hiddenScore : 0
         });
 
@@ -282,14 +313,24 @@ public partial class RhythmArcadeFlow
         if (evolutionSystem != null) evolutionSystem.PlaylistSessionActive = false;
     }
 
-    private void StartSelectedChart(RhythmChartLibraryEntry entry) { CancelPlaylistSession(); StartChartEntry(entry, true); }
-    private void StartChartEntry(RhythmChartLibraryEntry entry, bool resetEvolution)
+    private void StartSelectedChart(RhythmChartLibraryEntry entry)
     {
-        if (entry == null || entry.chart == null || gameController == null) { Invalid(SelectionElement("wheel-active")); return; }
+        activeTrackIsUser = false;
+        resultIsUserTrack = false;
+        activeUserTrack = null;
+        ReleaseRuntimeUserAudio();
+        ReleaseRuntimeUserChart();
+        CancelPlaylistSession();
+        StartChartEntry(entry, true);
+    }
+    private bool StartChartEntry(RhythmChartLibraryEntry entry, bool resetEvolution)
+    {
+        if (entry == null || entry.chart == null || gameController == null) { Invalid(SelectionElement("wheel-active")); return false; }
+        SetCompanionActiveTrack(entry);
         SetGameplayUiHidden(false);
         ShowOnly(ScreenState.Hidden);
         if (!gameController.PrepareChart(entry.chart, entry.song))
-            return;
+            return false;
         if (resetEvolution)
         {
             TryResetEvolution();
@@ -299,10 +340,10 @@ public partial class RhythmArcadeFlow
             if (gameplayDelay > 0f)
             {
                 StartCoroutine(StartChartAfterDelay(entry, gameplayDelay));
-                return;
+                return true;
             }
         }
-        gameController.StartPreparedChart();
+        return gameController.StartPreparedChart();
     }
 
     private IEnumerator StartChartAfterDelay(RhythmChartLibraryEntry entry, float delay)

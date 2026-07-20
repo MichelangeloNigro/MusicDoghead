@@ -9,6 +9,7 @@ public class RhythmDebugManagerEditor : Editor
     private bool gameViewOpen = true;
     private bool scoreOpen = true;
     private bool cameraOpen = true;
+    private bool automationOpen = true;
     private bool logsOpen = false;
     private bool refsOpen = false;
 
@@ -97,6 +98,15 @@ public class RhythmDebugManagerEditor : Editor
             }
         }
 
+        DrawSection("Gameplay Automation", ref automationOpen, () =>
+        {
+            Field("autoPerfectNotes", "Auto-Perfect Notes");
+            EditorGUILayout.HelpBox(
+                "While Debug Enabled is on, each note is resolved as Perfect at its real hit time. The song continues normally so you can watch scoring, forms, and animations progress.",
+                MessageType.None
+            );
+        });
+
         DrawSection("Scene / Gizmo Debug", ref sceneOpen, () =>
         {
             Field("showSceneGizmos", "Show Scene Gizmos");
@@ -123,6 +133,7 @@ public class RhythmDebugManagerEditor : Editor
         DrawSection("Camera Debug", ref cameraOpen, () =>
         {
             Field("showCameraChangeCountdown", "Show Camera Countdown");
+            Field("showCameraZoomLevel", "Show Relative Zoom Level");
             Field("cameraCountdownPosition", "Screen Position");
             Field("cameraCountdownFontSize", "Font Size");
             Field("cameraCountdownColor", "Text Color");

@@ -31,7 +31,7 @@ public partial class RhythmArcadeFlow
         if (!confirm) return;
         Submit("pause-item-" + (selectedPauseItem + 1));
         if (selectedPauseItem == 0) ResumePausedGameplay(true);
-        else if (selectedPauseItem == 1) { ResumePausedGameplay(false); if (gameController != null) gameController.EditorStop(); CancelPlaylistSession(); ShowSingleTrackSelection(); }
+        else if (selectedPauseItem == 1) { ResumePausedGameplay(false); if (gameController != null) gameController.EditorStop(); CancelPlaylistSession(); if (activeTrackIsUser) ShowUserTrackSelection(); else ShowSingleTrackSelection(); }
         else if (selectedPauseItem == 3) ExitGame();
     }
 
@@ -74,7 +74,16 @@ public partial class RhythmArcadeFlow
     }
 
     private void SetMasterVolume(float value) { value = Mathf.Clamp01(value); AudioListener.volume = value; if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(value); PlayerPrefs.SetFloat("MusicDoghead.MasterVolume", value); PlayerPrefs.Save(); }
-    private void RestoreLeaderboards() { foreach (string name in songNames.Concat(GetPlaylists().Select(p => "PLAYLIST:" + p.name)).Distinct()) PlayerPrefs.DeleteKey(LeaderboardKey(name)); PlayerPrefs.Save(); }
+    private void RestoreLeaderboards()
+    {
+        foreach (string name in songNames.Concat(GetPlaylists().Select(p => "PLAYLIST:" + p.name)).Concat(userTracks.Select(t => t.LeaderboardName)).Distinct())
+        {
+            foreach (string difficulty in new[] { "easy", "medium", "hard" })
+                PlayerPrefs.DeleteKey(LeaderboardKey(name, difficulty));
+            PlayerPrefs.DeleteKey(LegacyLeaderboardKey(name));
+        }
+        PlayerPrefs.Save();
+    }
     private static void ExitGame()
     {
         Application.Quit();
@@ -313,6 +322,9 @@ public partial class RhythmArcadeFlow
         if (characterRenderer == null && evolutionSystem != null) characterRenderer = evolutionSystem.GetComponentInChildren<SpriteRenderer>();
         if (characterRenderer == null) characterRenderer = FindAnyObjectByType<SpriteRenderer>();
         if (chartLibrary == null) chartLibrary = Resources.Load<RhythmChartLibrary>("RhythmChartLibrary");
+        if (companionServer == null) companionServer = GetComponent<CompanionServerManager>();
+        if (companionServer == null) companionServer = gameObject.AddComponent<CompanionServerManager>();
+        companionServer.Bind(this);
     }
 
     private void AnimateResultCharacter()
@@ -394,15 +406,16 @@ public partial class RhythmArcadeFlow
     private static int Mod(int value, int count) { return count <= 0 ? 0 : (value % count + count) % count; }
     private static int DifficultyOrder(string value) { switch ((value ?? string.Empty).ToLowerInvariant()) { case "easy": return 0; case "medium": return 1; case "hard": return 2; default: return 3; } }
     private static string StripDifficultySuffix(string value) { if (string.IsNullOrWhiteSpace(value)) return string.Empty; string result = value.Trim(); foreach (string suffix in new[] { "_easy", "_medium", "_hard", " easy", " medium", " hard" }) if (result.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return result.Substring(0, result.Length - suffix.Length).Trim(); return result; }
-    private static string LeaderboardKey(string song) { string safe = string.IsNullOrWhiteSpace(song) ? "UNKNOWN" : song.Replace("/", "_").Replace("\\", "_"); return "MusicDoghead.Leaderboard." + safe; }
-    private static List<ScoreEntry> LoadScores(string song) { string json = PlayerPrefs.GetString(LeaderboardKey(song), string.Empty); if (string.IsNullOrEmpty(json)) return new List<ScoreEntry>(); try { ScoreTable table = JsonUtility.FromJson<ScoreTable>(json); return table != null && table.entries != null ? table.entries : new List<ScoreEntry>(); } catch { return new List<ScoreEntry>(); } }
-    private static bool SaveScore(string song, string playerName, int score)
+    private static string LegacyLeaderboardKey(string song) { string safe = string.IsNullOrWhiteSpace(song) ? "UNKNOWN" : song.Replace("/", "_").Replace("\\", "_"); return "MusicDoghead.Leaderboard." + safe; }
+    private static string LeaderboardKey(string song, string difficulty) { return LegacyLeaderboardKey(song) + "." + RhythmChartGenerationDefaults.NormalizeDifficulty(difficulty); }
+    private static List<ScoreEntry> LoadScores(string song, string difficulty) { string json = PlayerPrefs.GetString(LeaderboardKey(song, difficulty), string.Empty); if (string.IsNullOrEmpty(json)) return new List<ScoreEntry>(); try { ScoreTable table = JsonUtility.FromJson<ScoreTable>(json); return table != null && table.entries != null ? table.entries : new List<ScoreEntry>(); } catch { return new List<ScoreEntry>(); } }
+    private static bool SaveScore(string song, string difficulty, string playerName, int score)
     {
-        List<ScoreEntry> scores = LoadScores(song);
+        List<ScoreEntry> scores = LoadScores(song, difficulty);
         int previousBest = scores.Count > 0 ? scores.Max(x => x.score) : -1;
         scores.Add(new ScoreEntry { name = string.IsNullOrWhiteSpace(playerName) ? "AAAAA" : playerName, score = score });
         scores = scores.OrderByDescending(x => x.score).ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase).Take(5).ToList();
-        PlayerPrefs.SetString(LeaderboardKey(song), JsonUtility.ToJson(new ScoreTable { entries = scores }));
+        PlayerPrefs.SetString(LeaderboardKey(song, difficulty), JsonUtility.ToJson(new ScoreTable { entries = scores }));
         PlayerPrefs.Save();
         return score > previousBest;
     }

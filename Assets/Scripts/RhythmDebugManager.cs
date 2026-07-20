@@ -24,9 +24,15 @@ public class RhythmDebugManager : MonoBehaviour
 
     [Header("Camera Debug")]
     public bool showCameraChangeCountdown = true;
+    [Tooltip("Shows section zoom relative to the active camera angle. Zero is the angle's authored zoom; positive is zoomed out and negative is zoomed in.")]
+    public bool showCameraZoomLevel = true;
     public Vector2 cameraCountdownPosition = Vector2.zero;
     [Min(8)] public int cameraCountdownFontSize = 18;
     public Color cameraCountdownColor = Color.white;
+
+    [Header("Gameplay Automation")]
+    [Tooltip("Automatically resolves each obstacle as Perfect when it reaches its hit time, allowing the song and progression to be watched without input.")]
+    public bool autoPerfectNotes = false;
 
     [Header("Score Debug")]
     public bool showScoreNumber = false;
@@ -86,8 +92,7 @@ public class RhythmDebugManager : MonoBehaviour
 
     private void OnGUI()
     {
-        // Show camera countdown if enabled
-        if (!debugEnabled || !showCameraChangeCountdown || cameraDirector == null)
+        if (!debugEnabled || cameraDirector == null || (!showCameraChangeCountdown && !showCameraZoomLevel))
             return;
 
         GUIStyle style = new GUIStyle(GUI.skin.label)
@@ -97,11 +102,25 @@ public class RhythmDebugManager : MonoBehaviour
         };
         style.normal.textColor = cameraCountdownColor;
         
-        GUI.Label(
-            new Rect(cameraCountdownPosition.x, cameraCountdownPosition.y, 420f, 30f),
-            cameraDirector.CameraChangeCountdownText,
-            style
-        );
+        float y = cameraCountdownPosition.y;
+        if (showCameraChangeCountdown)
+        {
+            GUI.Label(
+                new Rect(cameraCountdownPosition.x, y, 520f, 30f),
+                cameraDirector.CameraChangeCountdownText,
+                style
+            );
+            y += 22f;
+        }
+
+        if (showCameraZoomLevel)
+        {
+            GUI.Label(
+                new Rect(cameraCountdownPosition.x, y, 520f, 30f),
+                cameraDirector.CameraZoomDebugText,
+                style
+            );
+        }
     }
 
     private void OnValidate()
@@ -200,6 +219,7 @@ public class RhythmDebugManager : MonoBehaviour
         controller.showObstacleDebugLabels = active && showSelectedObstacleLabels;
         controller.debugFreestyle = active && consoleLogs && logFreestyle;
         controller.debugInputLock = active && consoleLogs && logInputLock;
+        controller.debugAutoPerfectNotes = active && autoPerfectNotes;
         controller.SetRuntimeObstacleLabelsVisible(active && showObstacleInputLabels);
     }
 

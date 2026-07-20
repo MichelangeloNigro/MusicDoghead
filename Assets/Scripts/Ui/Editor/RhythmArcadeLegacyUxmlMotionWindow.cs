@@ -18,7 +18,7 @@ public class RhythmArcadeLegacyUxmlMotionWindow : EditorWindow
 
     private readonly string[] screenResourceNames =
     {
-        "TitleScreen", "MainMenuScreen", "SingleTrackSelectionScreen", "PlaylistSelectionScreen",
+        "TitleScreen", "MainMenuScreen", "SingleTrackSelectionScreen", "PlaylistSelectionScreen", "UserTrackSelectionScreen",
         "OptionsScreen", "AboutScreen", "HowToPlayScreen", "PauseScreen",
         "ClearScreen", "GameOverScreen", "NameEntryScreen", "LeaderboardScreen"
     };

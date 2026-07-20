@@ -42,15 +42,20 @@ public partial class RhythmArcadeFlow
             finalScore = baseScore;
             resultSongName = activePlaylistName;
             resultLeaderboardName = "PLAYLIST:" + activePlaylistName;
+            resultDifficulty = playlistTrackScores.FirstOrDefault()?.difficulty ?? companionActiveEntry?.difficulty ?? "easy";
             resultIsPlaylist = true;
+            resultIsUserTrack = false;
             awaitingPlaylistResult = false;
         }
         else
         {
             finalScore = scoreSystem != null ? scoreSystem.hiddenScore : formBonus;
             baseScore = Mathf.Max(0, finalScore - formBonus);
-            resultSongName = resultLeaderboardName = GetCurrentSongName();
+            resultSongName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.DisplayName : GetCurrentSongName();
+            resultLeaderboardName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.LeaderboardName : resultSongName;
+            resultDifficulty = companionActiveEntry?.difficulty ?? "easy";
             resultIsPlaylist = false;
+            resultIsUserTrack = activeTrackIsUser;
             playlistTrackScores.Clear();
         }
         playlistQueue.Clear();
@@ -65,7 +70,10 @@ public partial class RhythmArcadeFlow
         CancelPlaylistSession();
         finalScore = baseScore = scoreSystem != null ? scoreSystem.hiddenScore : 0;
         formBonus = 0;
-        resultSongName = GetCurrentSongName();
+        resultSongName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.DisplayName : GetCurrentSongName();
+        resultLeaderboardName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.LeaderboardName : resultSongName;
+        resultDifficulty = companionActiveEntry?.difficulty ?? "easy";
+        resultIsUserTrack = activeTrackIsUser;
         StopGameplayForGameOver();
         ShowOnly(ScreenState.GameOver);
         ConfigureResult(true, baseScore, formBonus, finalScore);
@@ -82,7 +90,10 @@ public partial class RhythmArcadeFlow
         SetText("bonus-score", gameOver || playlistResult ? string.Empty : string.Format("+ FORM BONUS  {0:N0}", bonus));
         SetText("final-score", gameOver ? string.Empty : string.Format(playlistResult ? "PLAYLIST TOTAL  {0:N0}" : "TOTAL  {0:N0}", total));
         SetText("result-dialogue", FormatResultText(gameOver ? gameOverDialogue : clearDialogue, basePoints, bonus, total));
-        SetText("result-prompt", FormatControlPrompt(gameOver ? gameOverPrompt : clearPrompt));
+        string prompt = gameOver && resultIsUserTrack
+            ? GetKeyDisplayName(GetConfirmKey()) + ": USER TRACKS"
+            : FormatControlPrompt(gameOver ? gameOverPrompt : clearPrompt);
+        SetText("result-prompt", prompt);
         ApplyCharacterSprite(gameOver);
     }
 
@@ -146,8 +157,8 @@ public partial class RhythmArcadeFlow
         {
             selectedNameSlot++;
             string playerName = new string(nameCharacterIndices.Select(i => alphabet[i]).ToArray());
-            foreach (PlaylistTrackScore track in playlistTrackScores) SaveScore(track.songName, playerName, track.score);
-            if (SaveScore(resultLeaderboardName, playerName, finalScore)) StartHighScoreCelebration(); else ShowLeaderboard();
+            foreach (PlaylistTrackScore track in playlistTrackScores) SaveScore(track.songName, track.difficulty, playerName, track.score);
+            if (SaveScore(resultLeaderboardName, resultDifficulty, playerName, finalScore)) StartHighScoreCelebration(); else ShowLeaderboard();
         });
     }
 
@@ -192,11 +203,11 @@ public partial class RhythmArcadeFlow
     private void DrawLeaderboardContents()
     {
         RefreshCharacterSprite();
-        SetText("leaderboard-song", resultSongName);
-        SetText("leaderboard-prompt", GetKeyDisplayName(GetConfirmKey()) + (resultIsPlaylist ? ": PLAYLIST SELECT" : ": MUSIC SELECT"));
+        SetText("leaderboard-song", resultSongName + "  •  " + RhythmChartGenerationDefaults.NormalizeDifficulty(resultDifficulty).ToUpperInvariant());
+        SetText("leaderboard-prompt", GetKeyDisplayName(GetConfirmKey()) + (resultIsPlaylist ? ": PLAYLIST SELECT" : resultIsUserTrack ? ": USER TRACKS" : ": MUSIC SELECT"));
         if (leaderboardRows == null) return;
 
-        List<ScoreEntry> scores = LoadScores(resultLeaderboardName);
+        List<ScoreEntry> scores = LoadScores(resultLeaderboardName, resultDifficulty);
         for (int i = 0; i < 5; i++)
         {
             ScoreEntry entry = i < scores.Count ? scores[i] : new ScoreEntry { name = "-----", score = 0 };
@@ -240,9 +251,10 @@ public partial class RhythmArcadeFlow
         ShowLeaderboard();
     }
 
-    public void ShowSongSelection() { if (playlistTab) ShowPlaylistSelection(); else ShowSingleTrackSelection(); }
+    public void ShowSongSelection() { if (playlistTab) ShowPlaylistSelection(); else if (userTracksTab) ShowUserTrackSelection(); else ShowSingleTrackSelection(); }
     public void ShowSingleTrackSelection() { ShowSelection(false); }
     public void ShowPlaylistSelection() { ShowSelection(true); }
+    public void ShowUserTrackSelection() { ShowSelection(false, true); }
     private void ShowTitleScreen() { ShowOnly(ScreenState.Title); }
     public void ShowMainMenu() { selectedMainItem = Mathf.Clamp(selectedMainItem, 0, mainMenuItems.Length - 1); ShowOnly(ScreenState.MainMenu); DrawMainMenu(); }
 }

@@ -21,6 +21,7 @@ public static class RhythmArcadeSceneSetup
         PanelRenderer panelRenderer = host.GetComponent<PanelRenderer>() ?? host.AddComponent<PanelRenderer>();
         UiToolkitSpriteAnimator animator = host.GetComponent<UiToolkitSpriteAnimator>() ?? host.AddComponent<UiToolkitSpriteAnimator>();
         UiToolkitPageTransitionAnimator pageAnimator = host.GetComponent<UiToolkitPageTransitionAnimator>() ?? host.AddComponent<UiToolkitPageTransitionAnimator>();
+        CompanionServerManager companionServer = host.GetComponent<CompanionServerManager>() ?? host.AddComponent<CompanionServerManager>();
 
         UIDocument oldDocument = host.GetComponent<UIDocument>();
         if (oldDocument != null)
@@ -38,12 +39,14 @@ public static class RhythmArcadeSceneSetup
         SetObject(flowObject, "panelSettings", settings);
         SetObject(flowObject, "uiAnimator", animator);
         SetObject(flowObject, "pageTransitionAnimator", pageAnimator);
+        SetObject(flowObject, "companionServer", companionServer);
         SetBool(flowObject, "loadScreenAssetsFromResources", true);
         SetString(flowObject, "screenResourceFolder", "UI/Screens");
         SetObject(flowObject, "titleScreenTree", LoadScreen("TitleScreen"));
         SetObject(flowObject, "mainMenuScreenTree", LoadScreen("MainMenuScreen"));
         SetObject(flowObject, "singleTrackSelectionScreenTree", LoadScreen("SingleTrackSelectionScreen"));
         SetObject(flowObject, "playlistSelectionScreenTree", LoadScreen("PlaylistSelectionScreen"));
+        SetObject(flowObject, "userTrackSelectionScreenTree", LoadScreen("UserTrackSelectionScreen"));
         SetObject(flowObject, "playlistTrackStartingScreenTree", LoadScreen("PlaylistTrackStartingScreen"));
         SetObject(flowObject, "optionsScreenTree", LoadScreen("OptionsScreen"));
         SetObject(flowObject, "aboutScreenTree", LoadScreen("AboutScreen"));
@@ -74,6 +77,7 @@ public static class RhythmArcadeSceneSetup
         EditorUtility.SetDirty(panelRenderer);
         EditorUtility.SetDirty(animator);
         EditorUtility.SetDirty(pageAnimator);
+        EditorUtility.SetDirty(companionServer);
         EditorSceneManager.MarkSceneDirty(host.scene);
         Debug.Log("Rhythm Arcade UI repaired: independent screen UXML assets are assigned to a PanelRenderer. UI Designer handles element/per-page character animation; Page Transitions handles screen and route-specific character transitions. UIDocument is disabled if it exists.");
     }

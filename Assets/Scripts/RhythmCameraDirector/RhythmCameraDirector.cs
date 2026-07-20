@@ -176,6 +176,24 @@ public partial class RhythmCameraDirector : MonoBehaviour
         }
     }
 
+    /// <summary>
+    /// Section zoom relative to the active angle's authored zoom. Zero means the
+    /// angle is shown exactly as authored; positive is wider, negative is closer.
+    /// </summary>
+    public float RelativeSectionZoom => currentSectionZoom - 1f;
+    public float TargetRelativeSectionZoom => GetTargetSectionZoom(GetCurrentSectionType()) - 1f;
+
+    public string CameraZoomDebugText
+    {
+        get
+        {
+            float currentPercent = RelativeSectionZoom * 100f;
+            float targetPercent = TargetRelativeSectionZoom * 100f;
+            string direction = currentPercent > 0.05f ? "OUT" : currentPercent < -0.05f ? "IN" : "BASE";
+            return $"Zoom: {currentPercent:+0.0;-0.0;0.0}% ({direction})  Target: {targetPercent:+0.0;-0.0;0.0}%";
+        }
+    }
+
     private void Awake()
     {
         controlledCamera = GetComponent<Camera>();

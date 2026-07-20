@@ -322,6 +322,7 @@ public partial class RhythmChartTool
 
     private StringBuilder BuildArguments(string scriptPath, string fullInputPath, string outputPath, string difficulty)
     {
+        RhythmChartGenerationDefaults.AnalyzerOptions analyzerDefaults = RhythmChartGenerationDefaults.GetDefaultAnalyzerOptions();
         StringBuilder arguments = new StringBuilder();
         arguments.Append("-u ");
         arguments.Append("\"").Append(scriptPath).Append("\"");
@@ -335,9 +336,9 @@ public partial class RhythmChartTool
         arguments.Append(" --tempo-search-mode ").Append(tempoSearchMode);
         if (useStudioAccuracyMode)
         {
-            arguments.Append(" --beat-tightness 300");
-            arguments.Append(" --tempo-scan-step 0.1");
-            arguments.Append(" --phase-scan-step 0.002");
+            arguments.Append(" --beat-tightness ").Append(F(analyzerDefaults.beatTightness));
+            arguments.Append(" --tempo-scan-step ").Append(F(analyzerDefaults.tempoScanStep));
+            arguments.Append(" --phase-scan-step ").Append(F(analyzerDefaults.phaseScanStep));
         }
 
         if (useDemucsVocalSeparation)
@@ -355,8 +356,10 @@ public partial class RhythmChartTool
         float controllerTravelTime = targetController != null ? targetController.travelTime : 2.8f;
         arguments.Append(" --default-travel-time ").Append(F(controllerTravelTime));
 
-        if (useCustomObstaclePool)
-            arguments.Append(" --allowed-types \"").Append(BuildAllowedTypes()).Append("\"");
+        string allowedTypes = useCustomObstaclePool
+            ? BuildAllowedTypes()
+            : RhythmChartGenerationDefaults.GetAllowedTypesCsv(difficulty);
+        arguments.Append(" --allowed-types \"").Append(allowedTypes).Append("\"");
         if (overrideDensity)
             arguments.Append(" --density ").Append(F(density));
         if (overrideMinSpacing)

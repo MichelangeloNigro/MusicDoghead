@@ -9,14 +9,15 @@ using UnityEngine.UIElements;
 using UnityEngine.Video;
 
 [DisallowMultipleComponent]
+[RequireComponent(typeof(CompanionServerManager))]
 [DefaultExecutionOrder(-1000)]
 public partial class RhythmArcadeFlow : MonoBehaviour
 {
-    private enum ScreenState { Hidden, Clear, GameOver, NameEntry, HighScoreCinematic, Leaderboard, SingleSelection, PlaylistSelection, TrackStarting, Title, Pause, MainMenu, Options, About, HowToPlay }
+    private enum ScreenState { Hidden, Clear, GameOver, NameEntry, HighScoreCinematic, Leaderboard, SingleSelection, PlaylistSelection, UserTrackSelection, TrackStarting, Title, Pause, MainMenu, Options, About, HowToPlay }
 
     [Serializable] private class ScoreEntry { public string name; public int score; }
     [Serializable] private class ScoreTable { public List<ScoreEntry> entries = new List<ScoreEntry>(); }
-    private class PlaylistTrackScore { public string songName; public int score; }
+    private class PlaylistTrackScore { public string songName; public string difficulty; public int score; }
     public enum HighScoreCelebrationMode { None, Video, InEngineEvent }
 
     private const string DefaultNameCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-";
@@ -28,6 +29,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private SpriteRenderer characterRenderer;
     [SerializeField] private RhythmCharacterPresentation characterPresentation;
     [SerializeField] private RhythmChartLibrary chartLibrary;
+    [SerializeField] private CompanionServerManager companionServer;
 
     [Header("UI Toolkit Panel Renderer")]
     [Tooltip("Runtime UI host. Uses Unity 6 PanelRenderer. Each independent screen UXML is assigned as the PanelRenderer Source Asset.")]
@@ -44,6 +46,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private VisualTreeAsset mainMenuScreenTree;
     [SerializeField] private VisualTreeAsset singleTrackSelectionScreenTree;
     [SerializeField] private VisualTreeAsset playlistSelectionScreenTree;
+    [SerializeField] private VisualTreeAsset userTrackSelectionScreenTree;
     [SerializeField] private VisualTreeAsset playlistTrackStartingScreenTree;
     [SerializeField] private VisualTreeAsset optionsScreenTree;
     [SerializeField] private VisualTreeAsset aboutScreenTree;
@@ -99,17 +102,27 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private int[] nameCharacterIndices;
     private ScreenState state = ScreenState.Hidden;
     private float stateEnteredAt, inputEnabledAt, timeScaleBeforePause = 1f;
-    private int finalScore, baseScore, formBonus, selectedNameSlot, selectedSong, selectedDifficulty, selectedPlaylist, selectedPauseItem, selectedMainItem, selectedOptionsItem;
+    private int finalScore, baseScore, formBonus, selectedNameSlot, selectedSong, selectedDifficulty, selectedPlaylist, selectedUserTrack, selectedPauseItem, selectedMainItem, selectedOptionsItem;
     private RhythmFinalForm resultFinalForm = RhythmFinalForm.Rabbit;
-    private bool playlistTab, awaitingPlaylistResult, resultIsPlaylist, subscribed;
+    private bool playlistTab, userTracksTab, activeTrackIsUser, resultIsUserTrack, awaitingPlaylistResult, resultIsPlaylist, subscribed;
     private readonly List<RhythmChartLibraryEntry> playlistQueue = new List<RhythmChartLibraryEntry>();
     private int playlistTrackIndex = -1;
     private Coroutine playlistTransition;
-    private string resultSongName = "UNKNOWN SONG", resultLeaderboardName = "UNKNOWN SONG", activePlaylistName = string.Empty, playlistStartingSongName = string.Empty;
+    private string resultSongName = "UNKNOWN SONG", resultLeaderboardName = "UNKNOWN SONG", resultDifficulty = "easy", activePlaylistName = string.Empty, playlistStartingSongName = string.Empty;
     private readonly List<PlaylistTrackScore> playlistTrackScores = new List<PlaylistTrackScore>();
 
     private readonly string[] pauseItems = { "CONTINUE", "BACK TO SONG SELECTION", "VOLUME", "EXIT" };
-    private readonly string[] mainMenuItems = { "PLAY SINGLE", "PLAY PLAYLIST", "OPTIONS", "ABOUT", "HOW TO PLAY", "EXIT" };
+    private readonly string[] mainMenuItems = { "PLAY SINGLE", "PLAY PLAYLIST", "USER TRACKS", "OPTIONS", "ABOUT", "HOW TO PLAY", "EXIT" };
+    private readonly string[] mainMenuDescriptions =
+    {
+        "PICK ONE BUILT-IN TRACK. LEFT / RIGHT CHANGES DIFFICULTY.",
+        "PLAY A CURATED SET OF BUILT-IN TRACKS.",
+        "PLAY TRACKS STORED LOCALLY IN YOUR USER TRACKS FOLDER.",
+        "CHANGE AUDIO AND GAME SETTINGS.",
+        "LEARN MORE ABOUT MUSIC DOGHEAD.",
+        "VIEW THE CONTROLS AND OBSTACLE TYPES.",
+        "EXIT THE GAME."
+    };
     private readonly string[] optionsItems = { "VOLUME", "RESTORE LEADERBOARDS" };
     private VisualTreeAsset currentScreenTree;
     private bool panelReloadCallbackRegistered;
@@ -129,6 +142,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
         AutoFindReferences();
         BuildDocument();
         RefreshSongCatalog();
+        RefreshUserTracks();
         nameCharacterIndices = new int[Mathf.Max(1, nameSlotCount)];
         AudioListener.volume = PlayerPrefs.GetFloat("MusicDoghead.MasterVolume", 1f);
         if (showTitleScreenOnAwake) ShowTitleScreen();
@@ -140,6 +154,11 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private void OnDisable() { UnsubscribeEvents(); ResumePausedGameplay(false); SetGameplayUiHidden(false); }
     private void OnDestroy()
     {
+        if (userTrackLoadRoutine != null)
+            StopCoroutine(userTrackLoadRoutine);
+        ReleaseUserTrackChartAssets();
+        ReleaseRuntimeUserAudio();
+        ReleaseRuntimeUserChart();
         if (panelReloadCallbackRegistered && document != null)
             document.UnregisterUIReloadCallback(HandlePanelReload);
     }
@@ -169,19 +188,25 @@ public partial class RhythmArcadeFlow : MonoBehaviour
             case ScreenState.About: case ScreenState.HowToPlay: if (confirm || back) NavigateWithBack(state == ScreenState.About ? "about-prompt" : "howto-prompt", ScreenState.MainMenu, ShowMainMenu); break;
             case ScreenState.HighScoreCinematic: UpdateHighScoreCelebration(confirm); break;
             case ScreenState.Clear: if (confirm) NavigateWithSubmit("result-prompt", ScreenState.NameEntry, ShowNameEntry); break;
-            case ScreenState.GameOver: if (confirm) NavigateWithSubmit("result-prompt", ScreenState.SingleSelection, ShowSingleTrackSelection); break;
+            case ScreenState.GameOver:
+                if (confirm)
+                {
+                    ScreenState target = resultIsUserTrack ? ScreenState.UserTrackSelection : ScreenState.SingleSelection;
+                    NavigateWithSubmit("result-prompt", target, resultIsUserTrack ? ShowUserTrackSelection : ShowSingleTrackSelection);
+                }
+                break;
             case ScreenState.NameEntry: HandleNameInput(up, down, confirm, back); break;
             case ScreenState.Leaderboard:
                 if (confirm)
                 {
-                    ScreenState selectionState = resultIsPlaylist ? ScreenState.PlaylistSelection : ScreenState.SingleSelection;
+                    ScreenState selectionState = resultIsPlaylist ? ScreenState.PlaylistSelection : resultIsUserTrack ? ScreenState.UserTrackSelection : ScreenState.SingleSelection;
                     NavigateWithSubmit("leaderboard-prompt", selectionState, () =>
                     {
-                        if (resultIsPlaylist) ShowPlaylistSelection(); else ShowSingleTrackSelection();
+                        if (resultIsPlaylist) ShowPlaylistSelection(); else if (resultIsUserTrack) ShowUserTrackSelection(); else ShowSingleTrackSelection();
                     });
                 }
                 break;
-            case ScreenState.SingleSelection: case ScreenState.PlaylistSelection: HandleSongSelection(up, down, left, right, confirm, back); break;
+            case ScreenState.SingleSelection: case ScreenState.PlaylistSelection: case ScreenState.UserTrackSelection: HandleSongSelection(up, down, left, right, confirm, back); break;
         }
     }
 }

@@ -49,9 +49,9 @@ public partial class RhythmChartTool : EditorWindow
     private float firstBeatTime;
     private bool useHighQualityBeatAnalysis;
     private bool useAccurateTempoSearch;
-    private bool useStudioAccuracyMode;
-    private bool useDemucsVocalSeparation;
-    private string demucsModel = "htdemucs";
+    private bool useStudioAccuracyMode = true;
+    private bool useDemucsVocalSeparation = true;
+    private string demucsModel = RhythmChartGenerationDefaults.DefaultDemucsModel;
     private string demucsDevice = string.Empty;
     private bool forceDemucsRefresh;
 

@@ -14,6 +14,7 @@ public class RhythmArcadePageTransitionWindow : EditorWindow
         "main-menu-screen",
         "single-selection-screen",
         "playlist-selection-screen",
+        "user-track-selection-screen",
         "options-screen",
         "about-screen",
         "howto-screen",

@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090b12">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'">
+  <title>Dogbeat Companion</title>
+  <link rel="stylesheet" href="/companion.css?v=3">
+</head>
+<body>
+  <header class="topbar">
+    <button id="menuButton" class="icon-button" type="button" aria-label="Open menu" aria-expanded="false">☰</button>
+    <div>
+      <div class="eyebrow">DOGBEAT</div>
+      <div id="pageTitle" class="page-title">HOME</div>
+    </div>
+    <span id="connectionDot" class="connection-dot offline" title="Disconnected"></span>
+  </header>
+
+  <div id="menuShade" class="menu-shade"></div>
+  <aside id="sideMenu" class="side-menu" aria-hidden="true">
+    <div class="menu-user">
+      <span>CONNECTED AS</span>
+      <strong id="menuUsername">-----</strong>
+    </div>
+    <nav>
+      <button data-page="home">Home</button>
+      <button data-page="scores">My Scores</button>
+      <button data-page="uploads">My Uploads</button>
+      <button data-page="leaderboard">Leaderboard</button>
+      <button data-page="upload">Upload Music</button>
+      <button data-page="settings">Settings</button>
+    </nav>
+  </aside>
+
+  <main>
+    <section id="page-home" class="page active">
+      <article class="hero-card">
+        <div id="dog" class="dog sleeping" role="img" aria-label="Dog sleeping">
+          <img id="dogFrame" class="dog-frame hidden" alt="" draggable="false">
+          <span class="dog-body"></span><span class="dog-head"></span><span class="dog-ear"></span>
+          <span class="dog-leg leg-one"></span><span class="dog-leg leg-two"></span><span class="dog-tail"></span>
+          <span class="sleep-z">Z</span>
+        </div>
+        <div id="nothingPlaying" class="empty-message">
+          <h1>No song playing</h1>
+          <p>The dog is waiting for the next track.</p>
+        </div>
+        <div id="nowPlaying" class="now-playing hidden">
+          <div class="eyebrow">NOW PLAYING</div>
+          <h1 id="trackTitle">—</h1>
+          <p id="trackArtist" class="muted"></p>
+          <span id="difficulty" class="pill">—</span>
+          <div class="progress"><span id="playbackFill"></span></div>
+          <div class="time-row"><span id="playbackTime">0:00</span><span id="duration">0:00</span></div>
+        </div>
+      </article>
+
+      <div id="liveStats" class="stats-grid hidden">
+        <article><span>SCORE</span><strong id="score">0</strong></article>
+        <article><span>COMBO</span><strong id="combo">0</strong></article>
+        <article><span>RANK</span><strong id="rank">—</strong></article>
+      </div>
+
+      <article class="panel volume-panel">
+        <div><span class="eyebrow">PHONE AUDIO</span><strong id="volumeValue">100%</strong></div>
+        <button id="listenButton" class="primary listen-button" type="button">Listen on phone</button>
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Phone music volume">
+        <small id="audioStatus">Spectator audio may have a small network delay and does not affect Unity's volume.</small>
+        <audio id="spectatorAudio" preload="metadata" playsinline></audio>
+      </article>
+    </section>
+
+    <section id="page-scores" class="page">
+      <div class="section-heading"><div><span class="eyebrow">PLAYER</span><h1 id="scoresUsername">-----</h1></div></div>
+      <div id="scoresList" class="card-list"></div>
+    </section>
+
+    <section id="page-uploads" class="page">
+      <div class="section-heading"><div><span class="eyebrow">LIBRARY</span><h1>My Uploads</h1></div></div>
+      <div id="uploadsList" class="card-list"></div>
+    </section>
+
+    <section id="page-leaderboard" class="page">
+      <label class="field-label" for="trackSelect">TRACK</label>
+      <select id="trackSelect"></select>
+      <div class="difficulty-buttons" aria-label="Difficulty">
+        <button data-difficulty="easy">Easy</button>
+        <button data-difficulty="medium">Medium</button>
+        <button data-difficulty="hard">Hard</button>
+      </div>
+      <div id="leaderboardList" class="leaderboard-list"></div>
+    </section>
+
+    <section id="page-upload" class="page">
+      <form id="uploadForm" class="panel upload-panel">
+        <span class="eyebrow">USER TRACK GENERATOR</span>
+        <h1>Upload Music</h1>
+        <p class="notice">Upload an MP3 and the arcade will analyze it into a playable User Track.</p>
+        <label class="field-label" for="mp3Input">MP3 FILE</label>
+        <input id="mp3Input" name="file" type="file" accept="audio/mpeg,.mp3" required>
+        <label class="field-label" for="uploadTitle">TITLE (OPTIONAL)</label>
+        <input id="uploadTitle" name="title" type="text" maxlength="80" placeholder="Defaults to the filename">
+        <label class="field-label" for="uploadArtist">ARTIST (OPTIONAL)</label>
+        <input id="uploadArtist" name="artist" type="text" maxlength="80" placeholder="Artist name">
+        <label class="field-label" for="uploadDifficulty">DIFFICULTY</label>
+        <select id="uploadDifficulty" name="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="all">All</option></select>
+        <button id="uploadButton" class="primary" type="submit">Upload and Generate</button>
+        <div id="uploadProgress" class="upload-progress hidden" aria-live="polite">
+          <div class="upload-progress-track"><span id="uploadProgressFill"></span></div>
+          <strong id="uploadStatus">Preparing upload…</strong>
+          <small id="uploadError"></small>
+        </div>
+        <small>Only upload music you own or have permission to use. Maximum size is configured by the arcade.</small>
+        <div class="youtube-placeholder">
+          <span class="eyebrow">YOUTUBE IMPORT</span>
+          <p class="legal-notice">Only import music you own or have permission to use.</p>
+          <p id="youtubeCapability" class="muted">Checking whether YouTube import is available…</p>
+          <label class="field-label" for="youtubeInput">YOUTUBE LINK</label>
+          <input id="youtubeInput" type="url" placeholder="https://www.youtube.com/watch?v=…" disabled>
+          <label class="field-label" for="youtubeTitle">TITLE (OPTIONAL)</label>
+          <input id="youtubeTitle" type="text" maxlength="80" placeholder="Uses the video title if empty" disabled>
+          <label class="field-label" for="youtubeArtist">ARTIST (OPTIONAL)</label>
+          <input id="youtubeArtist" type="text" maxlength="80" placeholder="Uses the channel name if empty" disabled>
+          <label class="field-label" for="youtubeDifficulty">DIFFICULTY</label>
+          <select id="youtubeDifficulty" disabled><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="all">All</option></select>
+          <button id="youtubeButton" class="primary" type="button" disabled>Import and Generate</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="page-settings" class="page">
+      <article class="panel settings-panel">
+        <span class="eyebrow">IDENTITY</span>
+        <label class="field-label" for="settingsUsername">5-LETTER USERNAME</label>
+        <div class="inline-form">
+          <input id="settingsUsername" type="text" maxlength="5" inputmode="text" autocomplete="off">
+          <button id="saveUsername" class="primary" type="button">Save</button>
+        </div>
+        <p id="settingsError" class="form-error"></p>
+        <dl class="details">
+          <div><dt>DEVICE ID</dt><dd id="deviceId">—</dd></div>
+          <div><dt>PHONE CONNECTION</dt><dd id="connectionStatus">Offline</dd></div>
+          <div><dt>GAME SCREEN</dt><dd id="gameScreen">—</dd></div>
+        </dl>
+      </article>
+    </section>
+  </main>
+
+  <div id="setup" class="setup-overlay" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <form id="setupForm" class="setup-card">
+      <span class="eyebrow">WELCOME TO DOGBEAT</span>
+      <h1 id="setupTitle">Choose your arcade name</h1>
+      <p>Use exactly five letters or numbers. This connects phone scores to the in-game leaderboard.</p>
+      <input id="setupUsername" class="name-input" type="text" maxlength="5" inputmode="text" autocomplete="off" placeholder="ABCDE" autofocus>
+      <p id="setupError" class="form-error"></p>
+      <button class="primary" type="submit">Connect</button>
+    </form>
+  </div>
+
+  <script src="/companion.js?v=3" defer></script>
+</body>
+</html>

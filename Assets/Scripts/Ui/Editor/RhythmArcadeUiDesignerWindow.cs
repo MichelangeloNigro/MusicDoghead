@@ -24,6 +24,7 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
         "MainMenuScreen",
         "SingleTrackSelectionScreen",
         "PlaylistSelectionScreen",
+        "UserTrackSelectionScreen",
         "OptionsScreen",
         "AboutScreen",
         "HowToPlayScreen",
