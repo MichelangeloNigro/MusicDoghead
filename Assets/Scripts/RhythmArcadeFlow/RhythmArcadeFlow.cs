@@ -145,7 +145,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private int finalScore, baseScore, formBonus, selectedNameSlot, selectedSong, selectedDifficulty, selectedPlaylist, selectedUserTrack, selectedPauseItem, selectedMainItem, selectedOptionsItem;
     private int resultGlobalBest, resultPersonalBest, resultPersonalRank = -1, resultCurrentRank = -1;
     private RhythmFinalForm resultFinalForm = RhythmFinalForm.Rabbit;
-    private bool playlistTab, userTracksTab, activeTrackIsUser, resultIsUserTrack, awaitingPlaylistResult, resultIsPlaylist, subscribed, resultIsGlobalBest, resultIsPersonalBest, resultHasRegisteredPlayer, highScoreCelebrationActive;
+    private bool playlistTab, userTracksTab, activeTrackIsUser, resultIsUserTrack, awaitingPlaylistResult, resultIsPlaylist, resultWasGameOver, subscribed, resultIsGlobalBest, resultIsPersonalBest, resultHasRegisteredPlayer, highScoreCelebrationActive;
     private bool awaitingRestoreLeaderboardPassword;
     private string restoreLeaderboardPasswordBuffer = string.Empty;
     private float restoreLeaderboardPasswordStartedAt;
@@ -201,7 +201,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     }
 
     private void OnEnable() { AutoFindReferences(); RegisterPanelReloadCallback(); SubscribeEvents(); }
-    private void OnDisable() { UnsubscribeEvents(); ResumePausedGameplay(false); SetGameplayUiHidden(false); }
+    private void OnDisable() { CompleteRunHistory(RunEndReason.Aborted); UnsubscribeEvents(); ResumePausedGameplay(false); SetGameplayUiHidden(false); }
     private void OnDestroy()
     {
         StopHighScoreProfileVisual();

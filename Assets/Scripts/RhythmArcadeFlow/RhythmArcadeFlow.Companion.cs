@@ -42,6 +42,8 @@ public partial class RhythmArcadeFlow
             ? CompanionUserTrackId(activeUserTrack)
             : CompanionBuiltInTrackId(GetEntrySongName(entry), entry);
         companionServer.RecordTrackStarted(trackId, entry.difficulty);
+        string trackTitle = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.DisplayName : GetEntrySongName(entry);
+        BeginRunHistory(trackId, trackTitle, entry.difficulty);
     }
 
     private CompanionGameState BuildCompanionGameState()

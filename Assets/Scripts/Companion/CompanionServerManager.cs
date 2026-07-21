@@ -130,6 +130,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         streamingCompanionAudioRoot = SafeRoot(Path.Combine(Application.streamingAssetsPath, "CompanionAudio"));
         defaultAnalyzerScript = Path.Combine(projectRoot, "Tools", "analyze_song.py");
         LoadUsers();
+        InitializeProfileProgress();
         RefreshAnimationCatalog();
         LoadTrackStats();
         EnsureFreshJoinToken();
@@ -1699,7 +1700,10 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                         trackTitle = track.title,
                         difficulty = leaderboard.difficulty,
                         score = entry.score,
-                        rankPosition = entry.position
+                        rankPosition = entry.position,
+                        timestampUtc = entry.timestampUtc,
+                        isGlobalRecord = entry.position == 1,
+                        isLeaderboardScore = true
                     });
                 }
             }
@@ -1739,9 +1743,11 @@ public sealed partial class CompanionServerManager : MonoBehaviour
 
                 string[] discoveredDifficulties = new[] { "easy", "medium", "hard" }
                     .Where(x => !string.IsNullOrEmpty(FindFile(folder, "chart_" + x + ".json"))).ToArray();
+                string uploadId = string.IsNullOrWhiteSpace(metadata.id) ? Path.GetFileName(folder) : metadata.id.Trim();
+                CompanionTrackStatsRecord stats = GetTrackStats(uploadId);
                 uploads.Add(new CompanionUploadRecord
                 {
-                    id = string.IsNullOrWhiteSpace(metadata.id) ? Path.GetFileName(folder) : metadata.id.Trim(),
+                    id = uploadId,
                     title = string.IsNullOrWhiteSpace(metadata.title) ? Path.GetFileName(folder) : metadata.title.Trim(),
                     artist = metadata.artist?.Trim() ?? string.Empty,
                     sourceType = metadata.sourceType?.Trim() ?? string.Empty,
@@ -1749,7 +1755,13 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                         ? metadata.availableDifficulties
                         : discoveredDifficulties,
                     duration = Math.Max(0f, metadata.duration),
-                    dateAdded = metadata.dateAdded?.Trim() ?? string.Empty
+                    dateAdded = metadata.dateAdded?.Trim() ?? string.Empty,
+                    sourceUrl = metadata.sourceUrl?.Trim() ?? string.Empty,
+                    plays = stats?.totalTimesPlayed ?? 0,
+                    likes = stats?.likesTotal ?? 0,
+                    generationStatus = "ready",
+                    audioAvailable = !string.IsNullOrEmpty(audio),
+                    chartAvailable = hasChart
                 });
             }
         }
@@ -1781,6 +1793,10 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 avatarFile = user.avatarFile,
                 selectedSkinId = user.selectedSkinId,
                 selectedHighscoreAnimationId = user.selectedHighscoreAnimationId,
+                selectedTitleId = user.selectedTitleId,
+                featuredAchievementId = user.featuredAchievementId,
+                unlockedTitleIds = user.unlockedTitleIds != null ? new List<string>(user.unlockedTitleIds) : new List<string>(),
+                unlockedAchievementIds = user.unlockedAchievementIds != null ? new List<string>(user.unlockedAchievementIds) : new List<string>(),
                 createdAt = user.createdAt,
                 updatedAt = user.updatedAt
             };
@@ -1806,6 +1822,8 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             {
                 user.createdAt = string.IsNullOrWhiteSpace(user.createdAt) ? user.firstSeen : user.createdAt;
                 user.updatedAt = string.IsNullOrWhiteSpace(user.updatedAt) ? user.lastSeen : user.updatedAt;
+                user.unlockedTitleIds ??= new List<string>();
+                user.unlockedAchievementIds ??= new List<string>();
             }
         }
     }
@@ -2183,12 +2201,76 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 json = owner.GetProfile(request.Query("deviceId"), out status);
                 await WriteResponse(stream, status, "application/json", json);
             }
+            else if (request.method == "GET" && request.path == "/api/profile/summary")
+            {
+                json = owner.GetProfileSummary(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/profile/public")
+            {
+                json = owner.GetPublicProfile(request.Query("username"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/profiles/search")
+            {
+                json = owner.SearchPublicProfiles(request.Query("q"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/profile/public-avatar")
+            {
+                if (owner.TryGetPublicProfileAvatarPng(request.Query("username"), out byte[] avatar))
+                    await WriteResponse(stream, 200, "image/png", avatar, "public, max-age=300");
+                else
+                    await WriteResponse(stream, 404, "text/plain; charset=utf-8", "Avatar not found.");
+            }
+            else if (request.method == "GET" && request.path == "/api/profile/scores")
+            {
+                json = owner.GetProfileScores(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/profile/uploads")
+            {
+                json = owner.GetProfileUploads(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/profile/achievements")
+            {
+                json = owner.GetProfileAchievements(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/profile/featured-achievement")
+            {
+                json = owner.SelectFeaturedAchievement(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/profile/titles")
+            {
+                json = owner.GetProfileTitles(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/profile/title")
+            {
+                json = owner.SelectProfileTitle(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/profile/animations")
+            {
+                json = owner.GetProfileAnimations(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
             else if (request.method == "GET" && request.path == "/api/profile/avatar")
             {
                 if (owner.TryGetProfileAvatarPng(request.Query("deviceId"), out byte[] avatar))
                     await WriteResponse(stream, 200, "image/png", avatar, "private, max-age=300");
                 else
                     await WriteResponse(stream, 404, "text/plain; charset=utf-8", "Avatar not found.");
+            }
+            else if (request.method == "GET" && request.path == "/api/profile/icon")
+            {
+                if (owner.TryGetProfileIcon(request.Query("kind"), request.Query("id"), out byte[] icon))
+                    await WriteResponse(stream, 200, "image/png", icon, "public, max-age=86400");
+                else
+                    await WriteResponse(stream, 404, "text/plain; charset=utf-8", "Profile icon not found.");
             }
             else if (request.method == "POST" && request.path == "/api/profile/avatar")
             {

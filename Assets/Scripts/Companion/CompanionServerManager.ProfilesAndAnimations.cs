@@ -14,7 +14,6 @@ public sealed partial class CompanionServerManager
         new() { id = "standing", label = "Standing / ready", description = "Used when a song is selected but not playing.", displayedWhere = "Companion Home while browsing tracks", triggeredBy = "dogState standing", currentlyUsed = true, userVisible = true, normalUploadOption = true },
         new() { id = "running", label = "Running / gameplay", description = "Used while gameplay is active.", displayedWhere = "Companion Home during gameplay", triggeredBy = "dogState running", currentlyUsed = true, userVisible = true, normalUploadOption = true },
         new() { id = "highscore", label = "High Score", description = "Generic High Score screen presentation animation.", displayedWhere = "Arcade High Score screen", triggeredBy = "High Score screen presentation fallback", currentlyUsed = true, userVisible = true, normalUploadOption = true },
-        new() { id = "victory", label = "Victory", description = "Generic result or victory presentation animation.", displayedWhere = "Arcade High Score / result presentation", triggeredBy = "Result or High Score presentation fallback", currentlyUsed = true, userVisible = true, normalUploadOption = true },
         new() { id = "personal_best", label = "Personal Best", description = "Used when a registered active player beats their own saved best.", displayedWhere = "Arcade High Score screen", triggeredBy = "registered result with personal best", currentlyUsed = true, userVisible = true, normalUploadOption = true },
         new() { id = "global_record", label = "Global Record", description = "Used when the current run beats the global high score for the track and difficulty.", displayedWhere = "Arcade High Score screen", triggeredBy = "new global high score", currentlyUsed = true, userVisible = true, normalUploadOption = true }
     };
@@ -53,14 +52,18 @@ public sealed partial class CompanionServerManager
 
     private CompanionProfileResponse BuildProfileResponse(CompanionUserRecord user)
     {
+        PlayerTitleDefinition title = Titles.FirstOrDefault(x => IdEquals(x.id, user.selectedTitleId));
         return new CompanionProfileResponse
         {
             success = true,
-            deviceId = user.deviceId,
             username = user.username,
             avatarUrl = BuildAvatarUrl(user.deviceId, user.avatarFile),
             selectedSkinId = user.selectedSkinId ?? string.Empty,
             selectedHighscoreAnimationId = user.selectedHighscoreAnimationId ?? string.Empty,
+            selectedTitleId = title?.id ?? string.Empty,
+            selectedTitle = title?.displayName ?? string.Empty,
+            featuredAchievementId = user.featuredAchievementId ?? string.Empty,
+            featuredAchievementIconUrl = BuildProfileIconUrl(Achievements.FirstOrDefault(x => IdEquals(x.id, user.featuredAchievementId))),
             createdAt = user.createdAt ?? string.Empty,
             updatedAt = user.updatedAt ?? string.Empty
         };

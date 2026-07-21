@@ -125,6 +125,10 @@ public partial class RhythmScoreSystem : MonoBehaviour
     public int hiddenScore;
     public int clearStreak;
     public int highestStreak;
+    public int runPerfectCount { get; private set; }
+    public int runGoodCount { get; private set; }
+    public int runBadCount { get; private set; }
+    public int runMissCount { get; private set; }
 
     public event Action OnScoreChanged;
     public event Action<int[]> OnCouponsChanged;
@@ -153,6 +157,10 @@ public partial class RhythmScoreSystem : MonoBehaviour
         hiddenScore = 0;
         clearStreak = 0;
         highestStreak = 0;
+        runPerfectCount = 0;
+        runGoodCount = 0;
+        runBadCount = 0;
+        runMissCount = 0;
         freestyleCharge = 0;
         queenLifeMultiplierCharges = 0;
         musicEnergy = 0f;

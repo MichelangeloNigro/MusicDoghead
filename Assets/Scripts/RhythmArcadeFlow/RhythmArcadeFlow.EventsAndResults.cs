@@ -34,7 +34,9 @@ public partial class RhythmArcadeFlow
         // with a second clear interpreted as a normal single track.
         if (resultIsPlaylist && !awaitingPlaylistResult) return;
 
+        CompleteRunHistory(RunEndReason.Cleared);
         ResetHighScoreResultState();
+        resultWasGameOver = false;
         resultFinalForm = evolutionSystem != null ? evolutionSystem.CurrentForm : RhythmFinalForm.Rabbit;
         formBonus = Mathf.Max(0, appliedFormBonus);
         if (awaitingPlaylistResult)
@@ -72,7 +74,9 @@ public partial class RhythmArcadeFlow
 
     private void HandleGameOver()
     {
+        CompleteRunHistory(RunEndReason.Failed);
         ResetHighScoreResultState();
+        resultWasGameOver = true;
         resultFinalForm = evolutionSystem != null ? evolutionSystem.CurrentForm : RhythmFinalForm.Worm;
         CancelPlaylistSession();
         finalScore = baseScore = scoreSystem != null ? scoreSystem.hiddenScore : 0;
@@ -198,9 +202,14 @@ public partial class RhythmArcadeFlow
             selectedNameSlot++;
             string playerName = new string(nameCharacterIndices.Select(i => alphabet[i]).ToArray());
             resultHasRegisteredPlayer = registeredPlayerBeforeSave;
-            foreach (PlaylistTrackScore track in playlistTrackScores)
-                SaveScore(track.trackId, track.difficulty, playerName, track.score, track.legacyLeaderboardName, resultHasRegisteredPlayer);
-            ScoreSaveResult saved = SaveScore(resultLeaderboardName, resultDifficulty, playerName, finalScore, resultLegacyLeaderboardName, resultHasRegisteredPlayer);
+            ScoreSaveResult saved = default;
+            if (!resultWasGameOver)
+            {
+                foreach (PlaylistTrackScore track in playlistTrackScores)
+                    SaveScore(track.trackId, track.difficulty, playerName, track.score, track.legacyLeaderboardName, resultHasRegisteredPlayer);
+                saved = SaveScore(resultLeaderboardName, resultDifficulty, playerName, finalScore, resultLegacyLeaderboardName, resultHasRegisteredPlayer);
+                MarkLastRunAsLeaderboardScore();
+            }
             resultPlayerName = playerName;
             resultIsGlobalBest = saved.isGlobalBest;
             resultIsPersonalBest = resultHasRegisteredPlayer && saved.isPersonalBest;
@@ -209,7 +218,7 @@ public partial class RhythmArcadeFlow
             resultPersonalBest = saved.personalBest;
             resultPersonalRank = saved.personalRank;
             resultCurrentRank = saved.currentRank;
-            if (resultHasRegisteredPlayer) StartHighScoreCelebration();
+            if (resultHasRegisteredPlayer && !resultWasGameOver) StartHighScoreCelebration();
             else ShowLeaderboard();
         });
     }
@@ -274,7 +283,7 @@ public partial class RhythmArcadeFlow
             if (score != null) score.text = entry.score.ToString("N0");
             VisualElement row = root != null ? root.Q<VisualElement>("leaderboard-row-" + (i + 1)) : null;
             if (row != null)
-                row.EnableInClassList("new-score-row", string.Equals(entry.name, GetSubmittedName(), StringComparison.OrdinalIgnoreCase) && entry.score == finalScore);
+                row.EnableInClassList("new-score-row", !resultWasGameOver && string.Equals(entry.name, GetSubmittedName(), StringComparison.OrdinalIgnoreCase) && entry.score == finalScore);
         }
     }
 
@@ -371,10 +380,10 @@ public partial class RhythmArcadeFlow
         }
 
         string[] preferredStates = resultIsGlobalBest
-            ? new[] { "global_record", "highscore", "victory" }
+            ? new[] { "global_record", "highscore" }
             : resultIsPersonalBest
-                ? new[] { "personal_best", "highscore", "victory" }
-                : new[] { "highscore", "victory" };
+                ? new[] { "personal_best", "highscore" }
+                : new[] { "highscore" };
         if (!companionServer.TryGetActivePlayerPresentationAnimation(preferredStates, out byte[][] frames, out int fps))
         {
             SetVisible(presentation, false);

@@ -114,6 +114,17 @@ public sealed class CompanionScoreRecord
     public string difficulty = string.Empty;
     public int score;
     public int rankPosition;
+    public string timestampUtc = string.Empty;
+    public string endReason = string.Empty;
+    public float progressNormalized;
+    public int maxCombo;
+    public int perfectCount;
+    public int goodCount;
+    public int badCount;
+    public int missCount;
+    public bool isGlobalRecord;
+    public bool isPersonalBest;
+    public bool isLeaderboardScore;
 }
 
 [Serializable]
@@ -133,6 +144,12 @@ public sealed class CompanionUploadRecord
     public string[] availableDifficulties = Array.Empty<string>();
     public float duration;
     public string dateAdded = string.Empty;
+    public string sourceUrl = string.Empty;
+    public int plays;
+    public int likes;
+    public string generationStatus = "ready";
+    public bool audioAvailable;
+    public bool chartAvailable;
 }
 
 [Serializable]
@@ -163,6 +180,10 @@ public sealed class CompanionUserRecord
     public string avatarFile = string.Empty;
     public string selectedSkinId = string.Empty;
     public string selectedHighscoreAnimationId = string.Empty;
+    public string selectedTitleId = string.Empty;
+    public string featuredAchievementId = string.Empty;
+    public List<string> unlockedTitleIds = new();
+    public List<string> unlockedAchievementIds = new();
     public string createdAt = string.Empty;
     public string updatedAt = string.Empty;
 }
@@ -201,13 +222,160 @@ public sealed class CompanionSuccessResponse
 public sealed class CompanionProfileResponse
 {
     public bool success = true;
-    public string deviceId = string.Empty;
     public string username = string.Empty;
     public string avatarUrl = string.Empty;
     public string selectedSkinId = string.Empty;
     public string selectedHighscoreAnimationId = string.Empty;
+    public string selectedTitleId = string.Empty;
+    public string selectedTitle = string.Empty;
+    public string featuredAchievementId = string.Empty;
+    public string featuredAchievementIconUrl = string.Empty;
     public string createdAt = string.Empty;
     public string updatedAt = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionProfileSelectionRequest
+{
+    public string deviceId = string.Empty;
+    public string id = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionUnlockDefinitionInfo
+{
+    public string id = string.Empty;
+    public string displayName = string.Empty;
+    public string description = string.Empty;
+    public string iconUrl = string.Empty;
+    public string color = string.Empty;
+    public bool unlocked;
+    public bool selected;
+    public int sortOrder;
+}
+
+[Serializable]
+public sealed class CompanionUnlockDefinitionsResponse
+{
+    public int unlockedCount;
+    public int totalCount;
+    public List<CompanionUnlockDefinitionInfo> items = new();
+}
+
+[Serializable]
+public sealed class CompanionProfileSummaryResponse
+{
+    public string username = string.Empty;
+    public string avatarUrl = string.Empty;
+    public string selectedTitleId = string.Empty;
+    public string selectedTitle = string.Empty;
+    public string featuredAchievementId = string.Empty;
+    public string featuredAchievementName = string.Empty;
+    public string featuredAchievementIconUrl = string.Empty;
+    public int achievementsCollected;
+    public int totalAchievements;
+    public int totalPlays;
+    public int totalClears;
+    public int totalFails;
+    public int totalQuits;
+    public int totalUploadedTracks;
+    public int playableUploadedTracks;
+    public int totalLikesReceived;
+    public int bestGlobalRank = -1;
+    public CompanionScoreRecord latestScore;
+    public string selectedSkinId = string.Empty;
+    public string selectedSkinName = string.Empty;
+    public string updatedAt = string.Empty;
+    public bool hasWeeklyChallengeData;
+    public int weeklyChallengeRank = -1;
+    public int weeklyChallengeBestScore;
+}
+
+[Serializable]
+public sealed class CompanionPublicAchievementInfo
+{
+    public string id = string.Empty;
+    public string displayName = string.Empty;
+    public string description = string.Empty;
+    public string iconUrl = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionPublicScoreSummary
+{
+    public int leaderboardScores;
+    public int tracksWithScores;
+    public int globalRecordsHeld;
+    public int bestGlobalRank = -1;
+}
+
+[Serializable]
+public sealed class CompanionPublicBestScoreInfo
+{
+    public string trackId = string.Empty;
+    public string trackTitle = string.Empty;
+    public string difficulty = string.Empty;
+    public int score;
+    public int rankPosition = -1;
+}
+
+[Serializable]
+public sealed class CompanionPublicUploadInfo
+{
+    public string id = string.Empty;
+    public string title = string.Empty;
+    public string artist = string.Empty;
+    public string[] availableDifficulties = Array.Empty<string>();
+    public float duration;
+    public string dateAdded = string.Empty;
+    public int plays;
+    public int likes;
+}
+
+[Serializable]
+public sealed class CompanionPublicProfileResponse
+{
+    public string username = string.Empty;
+    public bool hasAvatar;
+    public string avatarUrl = string.Empty;
+    public string selectedTitle = string.Empty;
+    public CompanionPublicAchievementInfo featuredAchievement;
+    public int totalPlays;
+    public int totalClears;
+    public int achievementsCollected;
+    public int totalAchievements;
+    public List<CompanionPublicAchievementInfo> visibleAchievements = new();
+    public CompanionPublicScoreSummary scoreSummary = new();
+    public List<CompanionPublicBestScoreInfo> bestScores = new();
+    public int uploadCount;
+    public List<CompanionPublicUploadInfo> publicUploads = new();
+}
+
+[Serializable]
+public sealed class CompanionPlayerSearchResult
+{
+    public string username = string.Empty;
+    public bool hasAvatar;
+    public string avatarUrl = string.Empty;
+    public string selectedTitle = string.Empty;
+    public CompanionPublicAchievementInfo featuredAchievement;
+    public int totalPlays;
+    public int achievementsCollected;
+    public int totalAchievements;
+}
+
+[Serializable]
+public sealed class CompanionPlayerSearchResponse
+{
+    public string query = string.Empty;
+    public List<CompanionPlayerSearchResult> results = new();
+}
+
+[Serializable]
+public sealed class CompanionRunHistoryResponse
+{
+    public string username = string.Empty;
+    public List<CompanionScoreRecord> attempts = new();
 }
 
 [Serializable]

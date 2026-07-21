@@ -29,7 +29,9 @@
     dogAnimationFrame: 0,
     dogFailedStates: new Set(),
     leaderboardView: localStorage.getItem(storage.leaderboardView) || 'all',
-    animationStates: []
+    animationStates: [],
+    profileAttempts: [],
+    scoreFilter: 'all'
   };
   localStorage.setItem(storage.device, app.deviceId);
 
@@ -211,7 +213,7 @@
       const data = await api('/api/animation-states');
       app.animationStates = Array.isArray(data.states) && data.states.length ? data.states : fallback;
     } catch (_) { app.animationStates = fallback; }
-    app.animationStates = app.animationStates.filter(state => state && state.id !== 'victory');
+    app.animationStates = app.animationStates.filter(Boolean);
     renderAnimationStateUi();
   }
   function renderAnimationStateUi() {
@@ -336,7 +338,12 @@
   }
   function renderLeaderboardRows(target, entries, emptyText) {
     target.innerHTML = entries.length
-      ? entries.map(entry => `<div class="rank-row ${entry.username === app.username ? 'me' : ''}"><strong>#${entry.position}</strong><span>${escapeHtml(entry.username)}</span><span class="points">${Number(entry.score).toLocaleString()}</span></div>`).join('')
+      ? entries.map(entry => {
+        const username = String(entry.username || '').toUpperCase();
+        const tag = validUsername(username) ? 'button' : 'div';
+        const profile = validUsername(username) ? ` data-public-profile="${escapeHtml(username)}" type="button" aria-label="Open ${escapeHtml(username)} public profile"` : '';
+        return `<${tag} class="rank-row ${username === app.username ? 'me' : ''}"${profile}><strong>#${entry.position}</strong><span>${escapeHtml(username || '-----')}</span><span class="points">${Number(entry.score).toLocaleString()}</span></${tag}>`;
+      }).join('')
       : emptyCard(emptyText || 'No scores yet.');
   }
 
@@ -440,6 +447,10 @@
   function escapeHtml(value) {
     const node = document.createElement('span'); node.textContent = value == null ? '' : String(value); return node.innerHTML;
   }
+  function safeExternalUrl(value) {
+    try { const url = new URL(value); return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : ''; }
+    catch (_) { return ''; }
+  }
   async function renderScores() {
     const target = $('scoresList');
     if (!app.isRegistered) { target.innerHTML = emptyCard('Register a 5-character username in Settings to view personal scores.'); return; }
@@ -485,14 +496,184 @@
       return;
     }
     try {
-      app.profile = await api('/api/profile');
+      const [profile, summary, uploads, scores, achievements, titles] = await Promise.all([
+        api('/api/profile'), api('/api/profile/summary'), api('/api/profile/uploads'),
+        api('/api/profile/scores'), api('/api/profile/achievements'), api('/api/profile/titles')
+      ]);
+      app.profile = profile;
       app.selectedSkinId = app.profile.selectedSkinId || app.selectedSkinId;
       $('profileUsername').textContent = app.profile.username || app.username;
       $('profileUpdated').textContent = app.profile.updatedAt ? `Updated ${new Date(app.profile.updatedAt).toLocaleString()}` : 'Profile ready';
       setProfileAvatar(app.profile.avatarUrl || '');
+      renderProfileSummary(summary);
+      renderProfileUploads(uploads.uploads || []);
+      app.profileAttempts = scores.attempts || [];
+      renderProfileScores();
+      renderAchievements(achievements);
+      renderTitles(titles);
     } catch (error) {
       $('profileUpdated').textContent = error.message;
       setProfileAvatar('');
+    }
+  }
+
+  function renderProfileSummary(summary) {
+    const title = summary.selectedTitle || '';
+    $('profileSelectedTitle').textContent = title;
+    $('profileSelectedTitle').classList.toggle('hidden', !title);
+    $('profileFeaturedAchievement').classList.toggle('hidden', !summary.featuredAchievementId);
+    $('profileFeaturedAchievement').title = summary.featuredAchievementName || 'Featured achievement';
+    $('profileFeaturedAchievement').innerHTML = summary.featuredAchievementIconUrl
+      ? `<img src="${escapeHtml(summary.featuredAchievementIconUrl)}" alt="">` : '&#9733;';
+    const stats = [
+      ['Achievements', `${summary.achievementsCollected || 0} / ${summary.totalAchievements || 0}`],
+      ['Total plays', summary.totalPlays || 0], ['Clears', summary.totalClears || 0],
+      ['Fails', summary.totalFails || 0], ['Quits', summary.totalQuits || 0],
+      ['Uploads', summary.totalUploadedTracks || 0], ['Playable uploads', summary.playableUploadedTracks || 0],
+      ['Likes received', summary.totalLikesReceived || 0],
+      ['Best global rank', Number(summary.bestGlobalRank) > 0 ? `#${summary.bestGlobalRank}` : '--'],
+      ['Animation skin', summary.selectedSkinName || 'Default']
+    ];
+    if (summary.latestScore) stats.push(['Latest score', `${Number(summary.latestScore.score || 0).toLocaleString()} / ${summary.latestScore.trackTitle || 'Unknown track'}`]);
+    if (summary.hasWeeklyChallengeData) {
+      stats.push(['Weekly rank', Number(summary.weeklyChallengeRank) > 0 ? `#${summary.weeklyChallengeRank}` : '--']);
+      stats.push(['Weekly best', Number(summary.weeklyChallengeBestScore || 0).toLocaleString()]);
+    }
+    $('profileSummaryStats').innerHTML = stats.map(([label, value]) => `<article class="panel"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></article>`).join('');
+  }
+
+  function renderProfileUploads(uploads) {
+    $('profileUploadsList').innerHTML = uploads.length ? uploads.map(track => {
+      const safeSource = safeExternalUrl(track.sourceUrl);
+      const source = safeSource ? `<a class="text-link" href="${escapeHtml(safeSource)}" target="_blank" rel="noopener noreferrer">Open source</a>` : '';
+      return `<article><h3>${escapeHtml(track.title)}</h3><p>${escapeHtml(track.artist || 'Unknown artist')}</p><div class="card-meta"><span>${escapeHtml((track.availableDifficulties || []).join(' / ').toUpperCase() || 'NO DIFFICULTIES')}</span><span>${escapeHtml(track.sourceType || 'upload')}</span><span>${escapeHtml(track.dateAdded ? new Date(track.dateAdded).toLocaleDateString() : 'Unknown date')}</span><span>${Number(track.plays || 0)} plays</span><span>${Number(track.likes || 0)} likes</span><span>${escapeHtml(track.generationStatus || 'ready')}</span><span>${track.audioAvailable && track.chartAvailable ? 'Files ready' : 'Files unavailable'}</span>${source}</div><details><summary>Open track info</summary><p>${escapeHtml(track.title)} / ${escapeHtml(track.artist || 'Unknown artist')} / ${escapeHtml((track.availableDifficulties || []).join(', ') || 'No generated charts')}</p></details></article>`;
+    }).join('') : emptyCard('You have no uploaded tracks yet.');
+  }
+
+  function filteredProfileScores() {
+    let attempts = [...(app.profileAttempts || [])];
+    if (app.scoreFilter === 'cleared') attempts = attempts.filter(x => x.endReason === 'Cleared');
+    if (app.scoreFilter === 'unfinished') attempts = attempts.filter(x => x.endReason === 'Failed' || x.endReason === 'Quit');
+    if (app.scoreFilter === 'best') {
+      const best = new Map();
+      attempts.forEach(x => { const key = `${x.trackId}|${x.difficulty}`; if (!best.has(key) || Number(x.score) > Number(best.get(key).score)) best.set(key, x); });
+      attempts = [...best.values()];
+    }
+    return attempts;
+  }
+
+  function renderProfileScores() {
+    const attempts = filteredProfileScores();
+    $('profileScoresList').innerHTML = attempts.length ? attempts.map(run => `<article><h3>${escapeHtml(run.trackTitle || run.trackId || 'Unknown track')}</h3><div class="card-meta"><span>${escapeHtml((run.difficulty || '').toUpperCase())}</span><strong>${Number(run.score || 0).toLocaleString()} PTS</strong><span>${escapeHtml(run.endReason || 'Aborted')} / ${Math.round(Number(run.progressNormalized || 0) * 100)}%</span><span>${run.rankPosition > 0 ? `Rank #${run.rankPosition}` : 'No leaderboard rank'}</span><span>${escapeHtml(run.timestampUtc ? new Date(run.timestampUtc).toLocaleString() : 'Unknown time')}</span></div><div class="run-details"><span>Max combo ${Number(run.maxCombo || 0)}</span><span>P ${Number(run.perfectCount || 0)}</span><span>G ${Number(run.goodCount || 0)}</span><span>B ${Number(run.badCount || 0)}</span><span>M ${Number(run.missCount || 0)}</span>${run.isGlobalRecord ? '<b>Global record</b>' : run.isPersonalBest ? '<b>Personal best</b>' : ''}</div></article>`).join('') : emptyCard('No attempts match this filter.');
+  }
+
+  function renderAchievements(data) {
+    const items = data.items || [];
+    $('achievementGrid').innerHTML = items.length ? items.map(item => `<article class="achievement-card ${item.unlocked ? 'unlocked' : 'locked'} ${item.selected ? 'selected' : ''}"><div class="achievement-icon">${item.iconUrl ? `<img src="${escapeHtml(item.iconUrl)}" alt="">` : '&#9733;'}</div><h3>${escapeHtml(item.displayName)}</h3><p>${escapeHtml(item.description)}</p><button class="primary" data-feature-achievement="${escapeHtml(item.id)}" type="button" ${item.unlocked ? '' : 'disabled'}>${item.selected ? 'Featured' : item.unlocked ? 'Feature' : 'Locked'}</button></article>`).join('') : emptyCard('No achievement definitions are configured.');
+  }
+
+  function renderTitles(data) {
+    const items = data.items || [];
+    $('titleList').innerHTML = items.length ? items.map(item => `<article class="title-card ${item.unlocked ? 'unlocked' : 'locked'} ${item.selected ? 'selected' : ''}"><div><h3 style="color:${escapeHtml(item.color || 'inherit')}">${escapeHtml(item.displayName)}</h3><p>${escapeHtml(item.description)}</p></div><button class="primary" data-select-title="${escapeHtml(item.id)}" type="button" ${item.unlocked ? '' : 'disabled'}>${item.selected ? 'Selected' : item.unlocked ? 'Select' : 'Locked'}</button></article>`).join('') : emptyCard('No title definitions are configured.');
+  }
+
+  function showPlayerSearch() {
+    $('playerSearchView').classList.remove('hidden');
+    $('publicProfileView').classList.add('hidden');
+    $('pageTitle').textContent = 'PLAYER SEARCH';
+  }
+
+  function publicAvatarHtml(profile, compact = false) {
+    const username = String(profile.username || '-----');
+    const avatar = profile.hasAvatar && profile.avatarUrl
+      ? `<img src="${escapeHtml(profile.avatarUrl)}" alt="${escapeHtml(username)} avatar">`
+      : `<span>${escapeHtml(username[0] || '?')}</span>`;
+    const featured = profile.featuredAchievement;
+    const featuredHtml = featured
+      ? `<span class="${compact ? 'compact-featured-achievement' : 'profile-card-featured-achievement'}" title="${escapeHtml(featured.displayName || 'Featured achievement')}">${featured.iconUrl ? `<img src="${escapeHtml(featured.iconUrl)}" alt="">` : '&#9733;'}</span>`
+      : '';
+    return `<span class="${compact ? 'compact-profile-avatar-wrap' : 'profile-card-avatar-wrap'}"><span class="${compact ? 'compact-profile-avatar' : 'profile-card-avatar'}">${avatar}</span>${featuredHtml}</span>`;
+  }
+
+  async function searchPlayers(event) {
+    if (event) event.preventDefault();
+    const q = $('playerSearchInput').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
+    $('playerSearchInput').value = q;
+    if (!q) { $('playerSearchStatus').textContent = 'Enter one to five letters or numbers.'; return; }
+    $('playerSearchButton').disabled = true;
+    $('playerSearchStatus').textContent = 'Searching players…';
+    $('playerSearchResults').innerHTML = emptyCard('Searching…');
+    try {
+      const data = await api('/api/profiles/search', { query: { q } });
+      const results = data.results || [];
+      $('playerSearchStatus').textContent = `${results.length} player${results.length === 1 ? '' : 's'} found.`;
+      $('playerSearchResults').innerHTML = results.length ? results.map(player => {
+        const title = player.selectedTitle ? `<span class="compact-profile-title">${escapeHtml(player.selectedTitle)}</span>` : '';
+        return `<button class="profile-search-row" data-public-profile="${escapeHtml(player.username)}" type="button">${publicAvatarHtml(player, true)}<span class="profile-search-identity"><strong>${escapeHtml(player.username)}</strong>${title}<small>${Number(player.totalPlays || 0).toLocaleString()} plays · ${Number(player.achievementsCollected || 0)} / ${Number(player.totalAchievements || 0)} achievements</small></span><span class="profile-search-chevron" aria-hidden="true">›</span></button>`;
+      }).join('') : emptyCard(`No public profiles match ${q}.`);
+    } catch (error) {
+      $('playerSearchStatus').textContent = error.message;
+      $('playerSearchResults').innerHTML = emptyCard(error.message);
+    } finally { $('playerSearchButton').disabled = false; }
+  }
+
+  function renderPublicProfile(profile) {
+    const username = String(profile.username || '-----');
+    $('publicProfileUsername').textContent = username;
+    $('publicProfileAvatarFallback').textContent = username[0] || '?';
+    const avatar = $('publicProfileAvatar');
+    const fallback = $('publicProfileAvatarFallback');
+    if (profile.hasAvatar && profile.avatarUrl) {
+      avatar.onload = () => { avatar.classList.remove('hidden'); fallback.classList.add('hidden'); };
+      avatar.onerror = () => { avatar.classList.add('hidden'); fallback.classList.remove('hidden'); };
+      avatar.src = profile.avatarUrl;
+    } else {
+      avatar.classList.add('hidden'); avatar.removeAttribute('src'); fallback.classList.remove('hidden');
+    }
+    const title = profile.selectedTitle || '';
+    $('publicProfileSelectedTitle').textContent = title;
+    $('publicProfileSelectedTitle').classList.toggle('hidden', !title);
+    const featured = profile.featuredAchievement;
+    $('publicProfileFeaturedAchievement').classList.toggle('hidden', !featured);
+    $('publicProfileFeaturedAchievement').title = featured ? featured.displayName || 'Featured achievement' : '';
+    $('publicProfileFeaturedAchievement').innerHTML = featured && featured.iconUrl ? `<img src="${escapeHtml(featured.iconUrl)}" alt="">` : '&#9733;';
+
+    const stats = [
+      ['Total plays', profile.totalPlays || 0], ['Total clears', profile.totalClears || 0],
+      ['Uploaded tracks', profile.uploadCount || 0],
+      ['Achievements', `${profile.achievementsCollected || 0} / ${profile.totalAchievements || 0}`]
+    ];
+    $('publicProfileStats').innerHTML = stats.map(([label, value]) => `<article class="panel"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></article>`).join('');
+
+    const achievements = profile.visibleAchievements || [];
+    $('publicProfileAchievements').innerHTML = achievements.length ? achievements.map(item => `<article class="achievement-card unlocked"><div class="achievement-icon">${item.iconUrl ? `<img src="${escapeHtml(item.iconUrl)}" alt="">` : '&#9733;'}</div><h3>${escapeHtml(item.displayName)}</h3><p>${escapeHtml(item.description)}</p></article>`).join('') : emptyCard('No visible achievements collected yet.');
+
+    const summary = profile.scoreSummary || {};
+    const scoreStats = [
+      ['Leaderboard scores', summary.leaderboardScores || 0], ['Tracks scored', summary.tracksWithScores || 0],
+      ['Global records held', summary.globalRecordsHeld || 0], ['Best global rank', Number(summary.bestGlobalRank) > 0 ? `#${summary.bestGlobalRank}` : '--']
+    ];
+    $('publicProfileScoreSummary').innerHTML = scoreStats.map(([label, value]) => `<article class="panel"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></article>`).join('');
+    const scores = profile.bestScores || [];
+    $('publicProfileBestScores').innerHTML = scores.length ? scores.map(score => `<article><h3>${escapeHtml(score.trackTitle || score.trackId || 'Unknown track')}</h3><div class="card-meta"><span>${escapeHtml((score.difficulty || '').toUpperCase())}</span><strong>${Number(score.score || 0).toLocaleString()} PTS</strong><span>${Number(score.rankPosition) > 0 ? `Rank #${Number(score.rankPosition)}` : 'Unranked'}</span></div></article>`).join('') : emptyCard('No public leaderboard scores yet.');
+    const uploads = profile.publicUploads || [];
+    $('publicProfileUploads').innerHTML = uploads.length ? uploads.map(track => `<article><h3>${escapeHtml(track.title || 'Untitled track')}</h3><p>${escapeHtml(track.artist || 'Unknown artist')}</p><div class="card-meta"><span>${escapeHtml((track.availableDifficulties || []).join(' / ').toUpperCase())}</span><span>${formatTime(track.duration)}</span><span>${Number(track.plays || 0).toLocaleString()} plays</span><span>${Number(track.likes || 0).toLocaleString()} likes</span></div></article>`).join('') : emptyCard('This player has no public uploaded tracks.');
+  }
+
+  async function openPublicProfile(username) {
+    const safeUsername = String(username || '').trim().toUpperCase();
+    if (!validUsername(safeUsername)) return;
+    showPage('players');
+    $('playerSearchView').classList.add('hidden');
+    $('publicProfileView').classList.remove('hidden');
+    $('pageTitle').textContent = 'PUBLIC PROFILE';
+    $('publicProfileUsername').textContent = safeUsername;
+    $('publicProfileStats').innerHTML = emptyCard('Loading public profile…');
+    ['publicProfileAchievements','publicProfileScoreSummary','publicProfileBestScores','publicProfileUploads'].forEach(id => { $(id).innerHTML = ''; });
+    try { renderPublicProfile(await api('/api/profile/public', { query: { username: safeUsername } })); }
+    catch (error) {
+      $('publicProfileStats').innerHTML = emptyCard(error.message);
+      $('publicProfileAchievements').innerHTML = '';
     }
   }
 
@@ -512,6 +693,7 @@
     $('selectedAnimationInfo').textContent = selected
       ? `${selected.displayName || selected.id} · ${selected.author || 'Unknown author'} · ${(selected.states || []).map(state => state.id).join(', ') || 'no states'}`
       : 'No PNG animation skin is available. The CSS dog will be used.';
+    $('animationSkinList').innerHTML = skins.length ? skins.map(skin => `<article class="animation-state-card"><strong>${escapeHtml(skin.displayName || skin.id)}</strong><small>${escapeHtml((skin.states || []).map(state => `${state.id}: ${state.frameCount} frame${state.frameCount === 1 ? '' : 's'}`).join(' / ') || 'No states')}</small></article>`).join('') : emptyCard('No animation skins are available.');
   }
 
   async function submitAvatar(event) {
@@ -707,7 +889,7 @@
   function showPage(name) {
     document.querySelectorAll('.page').forEach(page => page.classList.toggle('active', page.id === `page-${name}`));
     document.querySelectorAll('nav button').forEach(button => button.classList.toggle('active', button.dataset.page === name));
-    $('pageTitle').textContent = ({ home:'HOME', profile:'PROFILE', scores:'MY SCORES', uploads:'MY UPLOADS', leaderboard:'LEADERBOARD', upload:'UPLOAD MUSIC', settings:'SETTINGS' })[name] || name.toUpperCase();
+    $('pageTitle').textContent = ({ home:'HOME', profile:'PROFILE', players:'PLAYER SEARCH', scores:'MY SCORES', uploads:'MY UPLOADS', leaderboard:'LEADERBOARD', upload:'UPLOAD MUSIC', settings:'SETTINGS' })[name] || name.toUpperCase();
     closeMenu();
     if (name === 'scores') renderScores();
     if (name === 'profile') { loadProfile(); loadAnimationStates(); loadDogAnimations(); }
@@ -724,12 +906,54 @@
   $('menuButton').addEventListener('click', toggleMenu);
   $('headerProfile').addEventListener('click', () => showPage('profile'));
   $('menuShade').addEventListener('click', closeMenu);
-  document.querySelectorAll('nav button').forEach(button => button.addEventListener('click', () => showPage(button.dataset.page)));
+  document.querySelectorAll('nav button').forEach(button => button.addEventListener('click', () => {
+    showPage(button.dataset.page);
+    if (button.dataset.page === 'players') showPlayerSearch();
+  }));
+  document.addEventListener('click', event => {
+    const target = event.target.closest('[data-public-profile]');
+    if (target) openPublicProfile(target.dataset.publicProfile);
+  });
+  $('playerSearchInput').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); });
+  $('playerSearchForm').addEventListener('submit', searchPlayers);
+  $('publicProfileBack').addEventListener('click', showPlayerSearch);
   document.querySelectorAll('[data-home-tab]').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('[data-home-tab]').forEach(item => item.classList.toggle('active', item === button));
     document.querySelectorAll('.home-tab').forEach(tab => tab.classList.toggle('active', tab.id === `home-tab-${button.dataset.homeTab}`));
     loadCurrentContext();
   }));
+  document.querySelectorAll('[data-profile-tab]').forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('[data-profile-tab]').forEach(item => item.classList.toggle('active', item === button));
+    document.querySelectorAll('.profile-tab').forEach(tab => tab.classList.toggle('active', tab.id === `profile-tab-${button.dataset.profileTab}`));
+    if (button.dataset.profileTab === 'animation') { loadAnimationStates(); loadDogAnimations(); }
+  }));
+  document.querySelectorAll('[data-score-filter]').forEach(button => button.addEventListener('click', () => {
+    app.scoreFilter = button.dataset.scoreFilter;
+    document.querySelectorAll('[data-score-filter]').forEach(item => item.classList.toggle('active', item === button));
+    renderProfileScores();
+  }));
+  $('achievementGrid').addEventListener('click', async event => {
+    const button = event.target.closest('[data-feature-achievement]');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    try { await api('/api/profile/featured-achievement', { method: 'POST', body: { id: button.dataset.featureAchievement } }); await loadProfile(); }
+    catch (error) { button.textContent = error.message; }
+  });
+  $('titleList').addEventListener('click', async event => {
+    const button = event.target.closest('[data-select-title]');
+    if (!button || button.disabled) return;
+    button.disabled = true;
+    try { await api('/api/profile/title', { method: 'POST', body: { id: button.dataset.selectTitle } }); await loadProfile(); }
+    catch (error) { button.textContent = error.message; }
+  });
+  $('clearFeaturedAchievement').addEventListener('click', async () => {
+    try { await api('/api/profile/featured-achievement', { method: 'POST', body: { id: '' } }); await loadProfile(); }
+    catch (error) { $('clearFeaturedAchievement').textContent = error.message; }
+  });
+  $('clearSelectedTitle').addEventListener('click', async () => {
+    try { await api('/api/profile/title', { method: 'POST', body: { id: '' } }); await loadProfile(); }
+    catch (error) { $('clearSelectedTitle').textContent = error.message; }
+  });
   document.querySelectorAll('.difficulty-buttons button').forEach(button => button.addEventListener('click', () => {
     app.difficulty = button.dataset.difficulty;
     document.querySelectorAll('.difficulty-buttons button').forEach(item => item.classList.toggle('active', item === button));

@@ -239,6 +239,7 @@ public partial class RhythmArcadeFlow
     private void HandlePlaylistTrackEnded()
     {
         if (playlistTrackIndex < 0 || playlistQueue.Count == 0) return;
+        CompleteRunHistory(RunEndReason.Cleared);
         RhythmChartLibraryEntry completedEntry = playlistQueue[playlistTrackIndex];
         playlistTrackScores.Add(new PlaylistTrackScore
         {

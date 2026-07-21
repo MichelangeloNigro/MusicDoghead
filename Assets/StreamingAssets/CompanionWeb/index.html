@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b12">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'">
   <title>Dogbeat Companion</title>
-  <link rel="stylesheet" href="/companion.css?v=7">
+  <link rel="stylesheet" href="/companion.css?v=9">
 </head>
 <body>
   <header class="topbar">
@@ -30,8 +30,7 @@
     <nav>
       <button data-page="home">Home</button>
       <button data-page="profile">Profile</button>
-      <button data-page="scores">My Scores</button>
-      <button data-page="uploads">My Uploads</button>
+      <button data-page="players">Players</button>
       <button data-page="leaderboard">Leaderboard</button>
       <button data-page="upload">Upload Music</button>
       <button data-page="settings">Settings</button>
@@ -138,12 +137,23 @@
     </section>
 
     <section id="page-profile" class="page">
+      <div class="profile-tabs" role="tablist" aria-label="Profile sections">
+        <button class="active" data-profile-tab="home" type="button">Home</button>
+        <button data-profile-tab="uploads" type="button">My Uploads</button>
+        <button data-profile-tab="scores" type="button">My Scores</button>
+        <button data-profile-tab="achievements" type="button">Achievements</button>
+        <button data-profile-tab="titles" type="button">Titles</button>
+        <button data-profile-tab="animation" type="button">My Animation</button>
+      </div>
+      <div id="profile-tab-home" class="profile-tab active">
       <article class="panel profile-card">
-        <span class="eyebrow">PLAYER PROFILE</span>
-        <div class="profile-identity">
-          <div class="profile-avatar-large"><img id="profileAvatar" class="hidden" alt="Player avatar"><span id="profileAvatarFallback">?</span></div>
-          <div><h1 id="profileUsername">-----</h1><p id="profileUpdated" class="muted">No profile loaded</p></div>
+        <div class="profile-card-avatar-wrap">
+          <div class="profile-card-avatar"><img id="profileAvatar" class="hidden" alt="Player avatar"><span id="profileAvatarFallback">?</span></div>
+          <div id="profileFeaturedAchievement" class="profile-card-featured-achievement hidden" aria-label="Featured achievement">&#9733;</div>
         </div>
+        <h1 id="profileUsername" class="profile-card-name">-----</h1>
+        <p id="profileSelectedTitle" class="profile-card-title hidden"></p>
+        <p id="profileUpdated" class="muted">No profile loaded</p>
         <form id="avatarForm" class="profile-form">
           <label class="field-label" for="avatarInput">AVATAR (PNG / JPG, MAX 512×512 AFTER RESIZE)</label>
           <input id="avatarInput" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" required>
@@ -151,17 +161,43 @@
         </form>
         <p id="avatarStatus" class="form-error" aria-live="polite"></p>
       </article>
+      <div id="profileSummaryStats" class="profile-summary-grid"></div>
+      </div>
+
+      <div id="profile-tab-uploads" class="profile-tab"><div id="profileUploadsList" class="card-list"></div></div>
+      <div id="profile-tab-scores" class="profile-tab">
+        <div class="score-filters" role="group" aria-label="Score filters">
+          <button class="active" data-score-filter="all" type="button">All attempts</button>
+          <button data-score-filter="best" type="button">Best per track</button>
+          <button data-score-filter="cleared" type="button">Cleared only</button>
+          <button data-score-filter="unfinished" type="button">Failed / Quit</button>
+        </div>
+        <div id="profileScoresList" class="card-list"></div>
+      </div>
+      <div id="profile-tab-achievements" class="profile-tab">
+        <p class="notice">Choose one unlocked achievement to feature on your avatar.</p>
+        <button id="clearFeaturedAchievement" class="secondary compact-action" type="button">Clear featured achievement</button>
+        <div id="achievementGrid" class="achievement-grid"></div>
+      </div>
+      <div id="profile-tab-titles" class="profile-tab">
+        <p class="notice">Choose one unlocked title to show below your username.</p>
+        <button id="clearSelectedTitle" class="secondary compact-action" type="button">Clear selected title</button>
+        <div id="titleList" class="title-list"></div>
+      </div>
+
+      <div id="profile-tab-animation" class="profile-tab">
 
       <article class="panel profile-card">
         <span class="eyebrow">COMPANION ANIMATION SKIN</span>
         <label class="field-label" for="skinSelect">SELECTED SKIN</label>
         <div class="inline-form"><select id="skinSelect"></select><button id="selectSkinButton" class="primary" type="button">Select</button></div>
+        <div id="animationSkinList" class="animation-state-list"></div>
         <p id="selectedAnimationInfo" class="muted">Loading animation catalog…</p>
       </article>
 
       <article class="panel profile-card">
         <span class="eyebrow">PRIVATE CUSTOM ANIMATION</span>
-        <p class="notice">Custom frames are shown only in the companion and High Score presentation. They never replace the gameplay character.</p>
+        <p class="notice">Custom frames are shown only in the companion app and High Score presentation. They never replace the gameplay character.</p>
         <form id="animationUploadForm" class="profile-form">
           <label class="field-label" for="customSkinId">SKIN ID (OPTIONAL)</label>
           <input id="customSkinId" type="text" maxlength="48" placeholder="my-skin">
@@ -192,6 +228,50 @@
         <div id="animationStateList" class="animation-state-list"></div>
         <p class="muted">In Unity: select the GameObject with CompanionServerManager, open the component three-dot menu, then choose Rebuild Companion Animation Catalog. You can also use Tools / Dogbeat / Rebuild Companion Animation Catalog.</p>
       </article>
+      </div>
+    </section>
+
+    <section id="page-players" class="page">
+      <div id="playerSearchView">
+        <form id="playerSearchForm" class="panel player-search-panel">
+          <span class="eyebrow">PUBLIC PROFILES</span>
+          <h1>Find a Player</h1>
+          <label class="field-label" for="playerSearchInput">USERNAME</label>
+          <div class="inline-form">
+            <input id="playerSearchInput" type="search" maxlength="5" autocomplete="off" placeholder="ABCDE">
+            <button id="playerSearchButton" class="primary" type="submit">Search</button>
+          </div>
+          <p id="playerSearchStatus" class="muted" aria-live="polite">Search by one to five letters or numbers.</p>
+        </form>
+        <div id="playerSearchResults" class="player-search-results"></div>
+      </div>
+
+      <div id="publicProfileView" class="hidden">
+        <button id="publicProfileBack" class="secondary compact-action" type="button">Back to player search</button>
+        <article class="panel profile-card public-profile-card">
+          <div class="profile-card-avatar-wrap">
+            <div class="profile-card-avatar"><img id="publicProfileAvatar" class="hidden" alt="Player avatar"><span id="publicProfileAvatarFallback">?</span></div>
+            <div id="publicProfileFeaturedAchievement" class="profile-card-featured-achievement hidden" aria-label="Featured achievement">&#9733;</div>
+          </div>
+          <h1 id="publicProfileUsername" class="profile-card-name">-----</h1>
+          <p id="publicProfileSelectedTitle" class="profile-card-title hidden"></p>
+        </article>
+        <div id="publicProfileStats" class="profile-summary-grid"></div>
+        <section class="public-profile-section">
+          <h2>Achievements</h2>
+          <div id="publicProfileAchievements" class="achievement-grid"></div>
+        </section>
+        <section class="public-profile-section">
+          <h2>Score Summary</h2>
+          <div id="publicProfileScoreSummary" class="profile-summary-grid"></div>
+          <h2>Best Scores</h2>
+          <div id="publicProfileBestScores" class="card-list"></div>
+        </section>
+        <section class="public-profile-section">
+          <h2>Uploaded Tracks</h2>
+          <div id="publicProfileUploads" class="card-list"></div>
+        </section>
+      </div>
     </section>
 
     <section id="page-scores" class="page">
@@ -292,6 +372,6 @@
     </form>
   </div>
 
-  <script src="/companion.js?v=7" defer></script>
+  <script src="/companion.js?v=9" defer></script>
 </body>
 </html>

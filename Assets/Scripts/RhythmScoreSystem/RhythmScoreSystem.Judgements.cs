@@ -62,6 +62,13 @@ public partial class RhythmScoreSystem
     {
         switch (judgement)
         {
+            case RhythmJudgement.Perfect: runPerfectCount++; break;
+            case RhythmJudgement.Good: runGoodCount++; break;
+            case RhythmJudgement.Bad: runBadCount++; break;
+            case RhythmJudgement.Miss: runMissCount++; break;
+        }
+        switch (judgement)
+        {
             case RhythmJudgement.Perfect:
                 RegisterSuccess(true, obstacleType, timingDifference, perfectWindow, goodWindow, badWindow);
                 break;
@@ -93,6 +100,7 @@ public partial class RhythmScoreSystem
 
     public void RegisterWrongInput()
     {
+        runBadCount++;
         clearStreak = 0;
         freestyleCharge = 0;
         EnsureCouponGrowthCharges();
