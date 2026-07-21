@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const storage = { device: 'dogbeat.companion.deviceId', username: 'dogbeat.companion.username', volume: 'dogbeat.companion.phoneVolume' };
+  const storage = { device: 'dogbeat.companion.deviceId', username: 'dogbeat.companion.username', volume: 'dogbeat.companion.phoneVolume', leaderboardView: 'dogbeat.companion.leaderboardView' };
   const $ = id => document.getElementById(id);
   const storedVolume = Number(localStorage.getItem(storage.volume) ?? 1);
   const initialJoinToken = new URLSearchParams(location.search).get('join') || '';
@@ -24,13 +24,12 @@
     animationSkins: [],
     defaultSkinId: '',
     selectedSkinId: '',
-    legacySkinId: 'legacy_default_dog',
-    dogAnimations: { sleeping: [], selected: [], running: [] },
-    dogAnimationFps: 10,
     dogAnimationTimer: null,
     dogAnimationState: '',
     dogAnimationFrame: 0,
-    dogFailedStates: new Set()
+    dogFailedStates: new Set(),
+    leaderboardView: localStorage.getItem(storage.leaderboardView) || 'all',
+    animationStates: []
   };
   localStorage.setItem(storage.device, app.deviceId);
 
@@ -147,16 +146,26 @@
   function skinById(id) { return app.animationSkins.find(skin => skin.id === id); }
   function stateFromSkin(skin, stateId) { return skin && (skin.states || []).find(state => state.id === stateId); }
   function normalizeDogState(state) {
-    const value = String(state || '').toLowerCase();
-    if (value === 'selected') return 'standing';
-    return ['running', 'standing', 'sleeping'].includes(value) ? value : 'sleeping';
+    const value = String(state || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    return value || 'sleeping';
   }
   function hasUsableFrames(skin) {
     return Boolean(skin && Array.isArray(skin.states) && skin.states.some(state => Array.isArray(state.frames) && state.frames.length));
   }
+  function fallbackStatesFor(requested) {
+    const fallbacks = {
+      running: ['running', 'standing', 'sleeping'],
+      standing: ['standing', 'sleeping'],
+      sleeping: ['sleeping', 'standing'],
+      global_record: ['global_record', 'highscore', 'standing', 'sleeping'],
+      personal_best: ['personal_best', 'highscore', 'standing', 'sleeping'],
+      highscore: ['highscore', 'standing', 'sleeping']
+    };
+    return [...new Set(fallbacks[requested] || [requested, 'standing', 'sleeping'])];
+  }
   function resolveDogAnimation(requestedState) {
     const requested = normalizeDogState(requestedState);
-    const compatible = requested === 'running' ? ['running','standing','sleeping'] : requested === 'standing' ? ['standing','sleeping'] : ['sleeping','standing'];
+    const compatible = fallbackStatesFor(requested);
     const attempts = [];
     const seen = new Set();
     function addSkinStates(skin) {
@@ -166,7 +175,6 @@
     }
     addSkinStates(skinById(app.selectedSkinId));
     addSkinStates(skinById(app.defaultSkinId));
-    addSkinStates(skinById(app.legacySkinId));
     app.animationSkins.filter(skin => skin && skin.isDefault).forEach(addSkinStates);
     for (const [skin, stateId] of attempts) {
       const state = stateFromSkin(skin, stateId);
@@ -178,50 +186,9 @@
     return null;
   }
 
-  function buildLegacyDogSkin(config) {
-    if (!config || config.enabled === false || !config.animations) return null;
-    const sleeping = Array.isArray(config.animations.sleeping) ? config.animations.sleeping.filter(Boolean) : [];
-    const selected = Array.isArray(config.animations.selected) ? config.animations.selected.filter(Boolean) : [];
-    const standing = Array.isArray(config.animations.standing) ? config.animations.standing.filter(Boolean) : selected;
-    const running = Array.isArray(config.animations.running) ? config.animations.running.filter(Boolean) : [];
-    const any = sleeping.length || standing.length || running.length;
-    if (!any) return null;
-    const states = [];
-    const sleepingFrames = sleeping.length ? sleeping : (standing.length ? standing : running);
-    const standingFrames = standing.length ? standing : sleepingFrames;
-    const runningFrames = running.length ? running : standingFrames;
-    if (sleepingFrames.length) states.push({ id: 'sleeping', frames: sleepingFrames });
-    if (standingFrames.length) {
-      states.push({ id: 'standing', frames: standingFrames });
-      states.push({ id: 'selected', frames: standingFrames });
-    }
-    if (runningFrames.length) states.push({ id: 'running', frames: runningFrames });
-    return {
-      id: app.legacySkinId,
-      displayName: 'Default Dog',
-      author: 'Inspector',
-      fps: Math.max(1, Math.min(60, Number(config.fps) || 10)),
-      isDefault: true,
-      isPublic: true,
-      states
-    };
-  }
-
-  function mergeSkins(catalogSkins, legacySkin) {
-    const result = [];
-    const seen = new Set();
-    (catalogSkins || []).forEach(skin => {
-      if (!skin || !skin.id || seen.has(skin.id)) return;
-      result.push(skin);
-      seen.add(skin.id);
-    });
-    if (legacySkin && !seen.has(legacySkin.id)) result.push(legacySkin);
-    return result;
-  }
-
   function preloadDogFrames() {
     const seen = new Set();
-    [skinById(app.selectedSkinId), skinById(app.defaultSkinId), skinById(app.legacySkinId)]
+    [skinById(app.selectedSkinId), skinById(app.defaultSkinId)]
       .filter(Boolean)
       .forEach(skin => (skin.states || []).forEach(state => (state.frames || []).forEach(url => {
         if (!url || seen.has(url)) return;
@@ -231,25 +198,67 @@
       })));
   }
 
-  async function loadDogAnimations() {
-    let catalog = null;
-    let legacyConfig = null;
-    try { catalog = await api('/api/animation-catalog'); } catch (_) {}
-    try { legacyConfig = await api('/api/dog-animation-config'); } catch (_) {}
+  async function loadAnimationStates() {
+    const fallback = [
+      { id: 'sleeping', label: 'Sleeping / idle', description: 'Used when the arcade is idle and no song is selected.', displayedWhere: 'Companion Home idle state', triggeredBy: 'dogState sleeping', normalUploadOption: true, userVisible: true, currentlyUsed: true },
+      { id: 'standing', label: 'Standing / ready', description: 'Used when a song is selected but not playing.', displayedWhere: 'Companion Home while browsing tracks', triggeredBy: 'dogState standing', normalUploadOption: true, userVisible: true, currentlyUsed: true },
+      { id: 'running', label: 'Running / gameplay', description: 'Used while gameplay is active.', displayedWhere: 'Companion Home during gameplay', triggeredBy: 'dogState running', normalUploadOption: true, userVisible: true, currentlyUsed: true },
+      { id: 'highscore', label: 'High Score', description: 'Generic High Score screen presentation animation.', displayedWhere: 'Arcade High Score screen', triggeredBy: 'High Score screen presentation fallback', normalUploadOption: true, userVisible: true, currentlyUsed: true },
+      { id: 'personal_best', label: 'Personal Best', description: 'Used when a registered active player beats their own saved best.', displayedWhere: 'Arcade High Score screen', triggeredBy: 'registered result with personal best', normalUploadOption: true, userVisible: true, currentlyUsed: true },
+      { id: 'global_record', label: 'Global Record', description: 'Used when the current run beats the global high score.', displayedWhere: 'Arcade High Score screen', triggeredBy: 'new global high score', normalUploadOption: true, userVisible: true, currentlyUsed: true }
+    ];
+    try {
+      const data = await api('/api/animation-states');
+      app.animationStates = Array.isArray(data.states) && data.states.length ? data.states : fallback;
+    } catch (_) { app.animationStates = fallback; }
+    app.animationStates = app.animationStates.filter(state => state && state.id !== 'victory');
+    renderAnimationStateUi();
+  }
+  function renderAnimationStateUi() {
+    const select = $('customStatePreset');
+    if (select) {
+      const options = app.animationStates.filter(state => state.userVisible !== false);
+      select.replaceChildren(...options.map(state => {
+        const option = document.createElement('option');
+        option.value = state.id;
+        option.textContent = state.label || state.id;
+        return option;
+      }));
+    }
+    const list = $('animationStateList');
+    if (list) {
+      list.innerHTML = app.animationStates.map(state => `<article class="animation-state-card"><strong>${escapeHtml(state.label || state.id)}</strong><code>${escapeHtml(state.id)}</code><p>${escapeHtml(state.description || '')}</p><small><b>Where:</b> ${escapeHtml(state.displayedWhere || '—')}<br><b>Trigger:</b> ${escapeHtml(state.triggeredBy || '—')}<br><b>Status:</b> ${state.currentlyUsed ? 'Currently requested by the game/presentation flow' : 'Catalog-only state'}</small></article>`).join('');
+    }
+    updateCustomStateUi();
+  }
+  function updateCustomStateUi() {
+    const selected = app.animationStates.find(state => state.id === ($('customStatePreset') && $('customStatePreset').value));
+    $('customStateHelp').textContent = selected
+      ? `${selected.description} ${selected.displayedWhere ? 'Where: ' + selected.displayedWhere + '.' : ''}`
+      : 'Choose where these frames should appear.';
+  }
 
-    const catalogSkins = catalog && catalog.enabled !== false && Array.isArray(catalog.skins) ? catalog.skins : [];
-    const legacySkin = buildLegacyDogSkin(legacyConfig);
-    app.animationSkins = mergeSkins(catalogSkins, legacySkin);
-    const firstUsableSkin = app.animationSkins.find(hasUsableFrames);
-    app.defaultSkinId = catalog && catalog.defaultSkinId && skinById(catalog.defaultSkinId)
-      ? catalog.defaultSkinId
-      : legacySkin ? legacySkin.id : firstUsableSkin ? firstUsableSkin.id : '';
-    const requestedSkinId = catalog && catalog.selectedSkinId ? catalog.selectedSkinId : (app.profile && app.profile.selectedSkinId) || app.selectedSkinId;
-    app.selectedSkinId = skinById(requestedSkinId) ? requestedSkinId : app.defaultSkinId;
-    app.dogFailedStates.clear();
-    preloadDogFrames();
-    renderAnimationCatalog();
-    playDogSequence(app.state && app.state.dogState);
+  async function loadDogAnimations() {
+    try {
+      const catalog = await api('/api/animation-catalog');
+      app.animationSkins = catalog && catalog.enabled !== false && Array.isArray(catalog.skins) ? catalog.skins : [];
+      const firstUsableSkin = app.animationSkins.find(hasUsableFrames);
+      app.defaultSkinId = catalog && catalog.defaultSkinId && skinById(catalog.defaultSkinId)
+        ? catalog.defaultSkinId
+        : firstUsableSkin ? firstUsableSkin.id : '';
+      const requestedSkinId = catalog && catalog.selectedSkinId ? catalog.selectedSkinId : (app.profile && app.profile.selectedSkinId) || app.selectedSkinId;
+      app.selectedSkinId = skinById(requestedSkinId) ? requestedSkinId : app.defaultSkinId;
+      app.dogFailedStates.clear();
+      preloadDogFrames();
+      renderAnimationCatalog();
+      playDogSequence(app.state && app.state.dogState);
+    } catch (_) {
+      app.animationSkins = [];
+      app.defaultSkinId = '';
+      app.selectedSkinId = '';
+      useCssDog();
+      renderAnimationCatalog();
+    }
   }
   function renderState(state) {
     const previous = app.state;
@@ -270,7 +279,6 @@
     const dogState = normalizeDogState(state.dogState);
     $('dog').classList.toggle('running', dogState === 'running');
     $('dog').classList.toggle('standing', dogState === 'standing');
-    $('dog').classList.toggle('selected', dogState === 'standing');
     $('dog').classList.toggle('sleeping', dogState === 'sleeping');
     $('dog').setAttribute('aria-label', dogState === 'running' ? 'Dog running' : dogState === 'standing' ? 'Dog ready for selected track' : 'Dog sleeping');
     playDogSequence(dogState);
@@ -314,18 +322,35 @@
     try { renderCurrentContext(await api('/api/current-track-context')); }
     catch (_) {}
   }
+  function normalizeLeaderboardView(value) { return value === 'best_per_player' ? 'best_per_player' : 'all'; }
+  function entriesForLeaderboardView(entries, view) {
+    const list = Array.isArray(entries) ? entries.slice() : [];
+    if (normalizeLeaderboardView(view) !== 'best_per_player') return list;
+    const best = new Map();
+    list.forEach(entry => {
+      const key = String(entry.username || 'AAAAA').toUpperCase();
+      const current = best.get(key);
+      if (!current || Number(entry.score || 0) > Number(current.score || 0)) best.set(key, entry);
+    });
+    return Array.from(best.values()).sort((a, b) => Number(b.score || 0) - Number(a.score || 0) || String(a.username || '').localeCompare(String(b.username || ''))).map((entry, index) => ({ ...entry, position: index + 1 }));
+  }
+  function renderLeaderboardRows(target, entries, emptyText) {
+    target.innerHTML = entries.length
+      ? entries.map(entry => `<div class="rank-row ${entry.username === app.username ? 'me' : ''}"><strong>#${entry.position}</strong><span>${escapeHtml(entry.username)}</span><span class="points">${Number(entry.score).toLocaleString()}</span></div>`).join('')
+      : emptyCard(emptyText || 'No scores yet.');
+  }
+
   function renderCurrentContext(context) {
     app.isCurrentPlayer = Boolean(context.isActivePlayer);
     app.isRegistered = Boolean(context.isRegisteredUser);
     renderSession();
     const track = context.track;
-    const entries = Array.isArray(context.leaderboard) ? context.leaderboard : [];
+    const entries = entriesForLeaderboardView(context.leaderboard, app.leaderboardView);
     $('homePersonalBest').classList.toggle('hidden', !app.isRegistered || !track);
     $('historicalBest').textContent = Number(context.userBest || 0).toLocaleString();
     $('historicalRank').textContent = context.userRank > 0 ? `HISTORICAL RANK #${context.userRank}` : 'NO SAVED RANK';
-    $('homeLeaderboardList').innerHTML = !track ? emptyCard('No track selected.') : entries.length
-      ? entries.map(entry => `<div class="rank-row ${entry.username === app.username ? 'me' : ''}"><strong>#${entry.position}</strong><span>${escapeHtml(entry.username)}</span><span class="points">${Number(entry.score).toLocaleString()}</span></div>`).join('')
-      : emptyCard('No scores yet for this difficulty.');
+    if (!track) $('homeLeaderboardList').innerHTML = emptyCard('No track selected.');
+    else renderLeaderboardRows($('homeLeaderboardList'), entries, 'No scores yet for this difficulty.');
     if (!track) {
       $('infoTitle').textContent = 'No track selected';
       ['infoArtist','infoUploader','infoSourceType','infoSourcePlatform','infoDifficulty','infoDifficulties','infoDuration','infoDate','infoDifficultyPlays','infoTags','infoOriginalSource','infoOriginalTrackId'].forEach(id => { $(id).textContent = '—'; });
@@ -513,13 +538,6 @@
   async function selectSkin() {
     const skinId = $('skinSelect').value;
     if (!skinId) return;
-    if (skinId === app.legacySkinId) {
-      app.selectedSkinId = skinId;
-      renderAnimationCatalog();
-      playDogSequence(app.state && app.state.dogState);
-      $('selectedAnimationInfo').textContent = 'Using the default dog frames from the Unity Inspector.';
-      return;
-    }
     $('selectSkinButton').disabled = true;
     try {
       app.profile = await api('/api/profile/skin/select', { method: 'POST', body: { username: app.username, skinId } });
@@ -533,8 +551,8 @@
   async function submitAnimationState(event) {
     event.preventDefault();
     const files = Array.from($('customFrames').files || []);
-    const stateId = $('customStateId').value.trim();
-    if (!stateId || !files.length) { $('animationUploadStatus').textContent = 'Choose a state ID and one or more PNG frames.'; return; }
+    const stateId = String($('customStatePreset').value || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    if (!stateId || !app.animationStates.some(state => state.id === stateId) || !files.length) { $('animationUploadStatus').textContent = 'Choose one of the listed animations and one or more PNG frames.'; return; }
     if (files.some(file => !file.name.toLowerCase().endsWith('.png'))) { $('animationUploadStatus').textContent = 'Every frame must be a PNG.'; return; }
     const form = new FormData();
     form.append('deviceId', app.deviceId);
@@ -552,6 +570,7 @@
       if (!response.ok) throw new Error(data.error || `Animation upload failed (${response.status}).`);
       $('animationUploadStatus').textContent = 'Animation state saved. Select its skin above to use it.';
       await loadProfile();
+      await loadAnimationStates();
       await loadDogAnimations();
     } catch (error) { $('animationUploadStatus').textContent = error.message; }
     finally { $('animationUploadButton').disabled = false; }
@@ -681,8 +700,8 @@
     }
     target.innerHTML = emptyCard('Loading leaderboard…');
     try {
-      const data = await api('/api/leaderboard', { query: { trackId, difficulty: app.difficulty } });
-      target.innerHTML = data.entries.length ? data.entries.map(entry => `<div class="rank-row ${entry.username === app.username ? 'me' : ''}"><strong>#${entry.position}</strong><span>${escapeHtml(entry.username)}</span><span class="points">${Number(entry.score).toLocaleString()}</span></div>`).join('') : emptyCard('No scores yet.');
+      const data = await api('/api/leaderboard', { query: { trackId, difficulty: app.difficulty, view: app.leaderboardView } });
+      renderLeaderboardRows(target, data.entries || [], 'No scores yet.');
     } catch (error) { target.innerHTML = emptyCard(error.message); }
   }
   function showPage(name) {
@@ -691,7 +710,7 @@
     $('pageTitle').textContent = ({ home:'HOME', profile:'PROFILE', scores:'MY SCORES', uploads:'MY UPLOADS', leaderboard:'LEADERBOARD', upload:'UPLOAD MUSIC', settings:'SETTINGS' })[name] || name.toUpperCase();
     closeMenu();
     if (name === 'scores') renderScores();
-    if (name === 'profile') { loadProfile(); loadDogAnimations(); }
+    if (name === 'profile') { loadProfile(); loadAnimationStates(); loadDogAnimations(); }
     if (name === 'uploads') renderUploads();
     if (name === 'leaderboard') renderLeaderboard();
   }
@@ -718,6 +737,15 @@
   }));
   document.querySelector('[data-difficulty="medium"]').classList.add('active');
   $('trackSelect').addEventListener('change', renderLeaderboard);
+  ['homeLeaderboardView','leaderboardView'].forEach(id => $(id).addEventListener('change', event => {
+    app.leaderboardView = normalizeLeaderboardView(event.target.value);
+    localStorage.setItem(storage.leaderboardView, app.leaderboardView);
+    $('homeLeaderboardView').value = app.leaderboardView;
+    $('leaderboardView').value = app.leaderboardView;
+    loadCurrentContext();
+    renderLeaderboard();
+  }));
+  $('customStatePreset').addEventListener('change', updateCustomStateUi);
   $('likeButton').addEventListener('click', async () => {
     if (!app.isCurrentPlayer || !app.state || !app.state.trackId) return;
     try {
@@ -745,6 +773,8 @@
   $('volume').addEventListener('input', event => {
     app.phoneVolume = Number(event.target.value);
     $('spectatorAudio').volume = app.phoneVolume;
+    $('homeLeaderboardView').value = app.leaderboardView;
+    $('leaderboardView').value = app.leaderboardView;
     $('volumeValue').textContent = `${Math.round(app.phoneVolume * 100)}%`;
     localStorage.setItem(storage.volume, String(app.phoneVolume));
   });
@@ -768,12 +798,12 @@
   $('settingsUsername').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5); });
   $('setupForm').addEventListener('submit', async event => {
     event.preventDefault(); $('setupError').textContent = '';
-    try { await register($('setupUsername').value); await claimSessionIfPresent(); await refreshSession(); $('setup').classList.add('hidden'); openEvents(); await fallbackState(); await loadCurrentContext(); await loadTracks(); await loadCapabilities(); await loadProfile(); await loadDogAnimations(); }
+    try { await register($('setupUsername').value); await claimSessionIfPresent(); await refreshSession(); $('setup').classList.add('hidden'); openEvents(); await fallbackState(); await loadCurrentContext(); await loadTracks(); await loadCapabilities(); await loadProfile(); await loadAnimationStates(); await loadDogAnimations(); }
     catch (error) { $('setupError').textContent = error.message; setConnected(false); }
   });
   $('saveUsername').addEventListener('click', async () => {
     $('settingsError').textContent = '';
-    try { await register($('settingsUsername').value); await refreshSession(); await loadCurrentContext(); await loadProfile(); await loadDogAnimations(); $('settingsError').textContent = 'Username updated.'; }
+    try { await register($('settingsUsername').value); await refreshSession(); await loadCurrentContext(); await loadProfile(); await loadAnimationStates(); await loadDogAnimations(); $('settingsError').textContent = 'Username updated.'; }
     catch (error) { $('settingsError').textContent = error.message; }
   });
   $('uploadForm').addEventListener('submit', submitUpload);
@@ -787,6 +817,8 @@
     $('volume').value = app.phoneVolume;
     $('volumeValue').textContent = `${Math.round(app.phoneVolume * 100)}%`;
     $('spectatorAudio').volume = app.phoneVolume;
+    $('homeLeaderboardView').value = app.leaderboardView;
+    $('leaderboardView').value = app.leaderboardView;
     if (!validUsername(app.username)) {
       app.isRegistered = false;
       renderSession();
@@ -798,6 +830,7 @@
       await loadTracks();
       await loadCapabilities();
       await loadProfile();
+      await loadAnimationStates();
       await loadDogAnimations();
       return;
     }
@@ -814,6 +847,7 @@
       await loadTracks();
       await loadCapabilities();
       await loadProfile();
+      await loadAnimationStates();
       await loadDogAnimations();
     } catch (error) {
       $('setup').classList.remove('hidden'); $('setupError').textContent = `Cannot reach the game: ${error.message}`; setConnected(false);

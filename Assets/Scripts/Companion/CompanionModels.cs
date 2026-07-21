@@ -37,6 +37,9 @@ public sealed class CompanionLeaderboardEntry
     public int position;
     public string username = string.Empty;
     public int score;
+    public string timestampUtc = string.Empty;
+    public string runId = string.Empty;
+    public bool wasQrRegistered;
 }
 
 [Serializable]
@@ -98,6 +101,7 @@ public sealed class CompanionLeaderboardResponse
     public string trackId = string.Empty;
     public string trackTitle = string.Empty;
     public string difficulty = string.Empty;
+    public string view = "all";
     public List<CompanionLeaderboardEntry> entries = new();
     public int currentUserPosition = -1;
 }
@@ -243,6 +247,26 @@ public sealed class CompanionAnimationCatalogResponse
     public CompanionAnimationSkinInfo[] skins = Array.Empty<CompanionAnimationSkinInfo>();
 }
 
+
+[Serializable]
+public sealed class CompanionAnimationStateRegistryEntry
+{
+    public string id = string.Empty;
+    public string label = string.Empty;
+    public string description = string.Empty;
+    public string displayedWhere = string.Empty;
+    public string triggeredBy = string.Empty;
+    public bool currentlyUsed;
+    public bool userVisible;
+    public bool normalUploadOption;
+}
+
+[Serializable]
+public sealed class CompanionAnimationStateRegistryResponse
+{
+    public CompanionAnimationStateRegistryEntry[] states = Array.Empty<CompanionAnimationStateRegistryEntry>();
+}
+
 [Serializable]
 public sealed class CompanionSkinMetadata
 {
@@ -370,14 +394,6 @@ public sealed class CompanionCapabilitiesResponse
 }
 
 [Serializable]
-public sealed class CompanionDogAnimationFrames
-{
-    public string[] sleeping = Array.Empty<string>();
-    public string[] selected = Array.Empty<string>();
-    public string[] running = Array.Empty<string>();
-}
-
-[Serializable]
 public sealed class CompanionCurrentTrackContext
 {
     public string mode = "idle";
@@ -405,14 +421,6 @@ public sealed class CompanionCurrentTrackContext
     public string dogState = "sleeping";
     public bool downloadAllowed;
     public string sourceUrl = string.Empty;
-}
-
-[Serializable]
-public sealed class CompanionDogAnimationConfigResponse
-{
-    public bool enabled;
-    public int fps = 10;
-    public CompanionDogAnimationFrames animations = new();
 }
 
 [Serializable]

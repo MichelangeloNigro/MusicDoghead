@@ -36,22 +36,8 @@ public sealed partial class CompanionServerManager : MonoBehaviour
     [Tooltip("QR texture size in pixels. The QR itself is generated locally with no web service.")]
     [SerializeField, Range(192, 1024)] private int qrTextureSize = 384;
 
-    [Header("Default Companion Dog PNG Sequences")]
-    [Tooltip("Default fallback folder containing alphabetically sortable sleeping PNG frames. Used before the CSS placeholder. Use StreamingAssets or persistentDataPath for builds; Assets folders are Editor-only.")]
-    [SerializeField] private string sleepingDogFramesPath = string.Empty;
-    [Tooltip("Default fallback folder containing alphabetically sortable ready/waiting PNG frames shown while a track is selected. Used before the CSS placeholder.")]
-    [SerializeField] private string selectedDogFramesPath = string.Empty;
-    [Tooltip("Default fallback folder containing alphabetically sortable running PNG frames. Used before the CSS placeholder. Use StreamingAssets or persistentDataPath for builds; Assets folders are Editor-only.")]
-    [SerializeField] private string runningDogFramesPath = string.Empty;
-    [Tooltip("Playback rate used by the phone webpage for both PNG sequences.")]
-    [SerializeField, Range(1, 60)] private int dogAnimationFps = 10;
-    [Tooltip("PNG filename search pattern inside each configured folder. The default accepts every PNG in the folder.")]
-    [SerializeField] private string dogFrameFilePattern = "*.png";
-    [Tooltip("When disabled, the companion webpage always uses its CSS placeholder dog.")]
-    [SerializeField] private bool enableDogPngSequenceAnimation = true;
-
     [Header("Companion Profiles + Animation Catalog")]
-    [Tooltip("Optional public skin catalog root. Each child folder is a skin containing state folders of PNG frames. Leave empty to use StreamingAssets/CompanionWeb/AnimationCatalog.")]
+    [Tooltip("Public skin catalog root. Each child folder is a skin containing state folders of PNG frames. Leave empty to use StreamingAssets/CompanionWeb/AnimationCatalog. After changing files during Play Mode, use Tools/Dogbeat/Rebuild Companion Animation Catalog.")]
     [SerializeField] private string companionAnimationSourceRoot = string.Empty;
     [Tooltip("Maximum avatar request size. Accepted PNG/JPG images are normalized to avatar.png and clamped to 512x512.")]
     [SerializeField, Range(1, 10)] private int maxAvatarMegabytes = 2;
@@ -90,7 +76,6 @@ public sealed partial class CompanionServerManager : MonoBehaviour
     private LocalCompanionHttpServer server;
     private string persistentRoot;
     private string usersPath;
-    private string legacyUsersPath;
     private string companionProfilesRoot;
     private string companionAvatarsRoot;
     private string userTracksRoot;
@@ -108,10 +93,6 @@ public sealed partial class CompanionServerManager : MonoBehaviour
     private int joinTokenRevision;
     private int renderedQrRevision = -1;
     private Texture2D joinQrTexture;
-    private string[] sleepingDogFrameFiles = Array.Empty<string>();
-    private string[] selectedDogFrameFiles = Array.Empty<string>();
-    private string[] runningDogFrameFiles = Array.Empty<string>();
-    private string dogFrameCacheVersion = "0";
     private string cachedLanAddress = string.Empty;
 
     public bool IsRunning => server != null && server.IsRunning;
@@ -141,7 +122,6 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         persistentRoot = Application.persistentDataPath;
         companionProfilesRoot = SafeRoot(Path.Combine(persistentRoot, "CompanionProfiles"));
         usersPath = Path.Combine(companionProfilesRoot, "Profiles.json");
-        legacyUsersPath = Path.Combine(persistentRoot, "CompanionUsers.json");
         companionAvatarsRoot = companionProfilesRoot;
         userTracksRoot = Path.Combine(persistentRoot, "UserTracks");
         trackStatsPath = Path.Combine(persistentRoot, "TrackStats.json");
@@ -149,7 +129,6 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         builtInMusicRoot = SafeRoot(Path.Combine(Application.dataPath, "Music"));
         streamingCompanionAudioRoot = SafeRoot(Path.Combine(Application.streamingAssetsPath, "CompanionAudio"));
         defaultAnalyzerScript = Path.Combine(projectRoot, "Tools", "analyze_song.py");
-        RefreshDogAnimationFrames();
         LoadUsers();
         RefreshAnimationCatalog();
         LoadTrackStats();
@@ -864,7 +843,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         catch { return false; }
     }
 
-    internal string GetLeaderboard(string trackId, string difficulty, string deviceId, out int statusCode)
+    internal string GetLeaderboard(string trackId, string difficulty, string deviceId, string view, out int statusCode)
     {
         CompanionRuntimeSnapshot current = GetSnapshot();
         if (string.IsNullOrWhiteSpace(trackId))
@@ -886,12 +865,15 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             return ErrorJson("That difficulty is not available for this track.", out statusCode, 400);
 
         CompanionUserRecord user = GetRegisteredUser(deviceId);
+        string viewMode = NormalizeLeaderboardView(view);
+        List<CompanionLeaderboardEntry> entries = BuildLeaderboardView(selected.entries, viewMode);
         CompanionLeaderboardResponse response = new()
         {
             trackId = track.id,
             trackTitle = track.title,
             difficulty = selectedDifficulty,
-            entries = selected.entries ?? new List<CompanionLeaderboardEntry>(),
+            view = viewMode,
+            entries = entries,
             currentUserPosition = -1
         };
         if (user != null)
@@ -903,6 +885,38 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         }
         statusCode = 200;
         return JsonUtility.ToJson(response);
+    }
+
+
+    private static string NormalizeLeaderboardView(string view)
+    {
+        string value = (view ?? string.Empty).Trim().ToLowerInvariant().Replace('-', '_');
+        return value is "best" or "best_per_player" or "best_per_person" ? "best_per_player" : "all";
+    }
+
+    private static List<CompanionLeaderboardEntry> BuildLeaderboardView(IEnumerable<CompanionLeaderboardEntry> source, string view)
+    {
+        IEnumerable<CompanionLeaderboardEntry> entries = source ?? Enumerable.Empty<CompanionLeaderboardEntry>();
+        if (NormalizeLeaderboardView(view) == "best_per_player")
+        {
+            entries = entries
+                .GroupBy(x => string.IsNullOrWhiteSpace(x.username) ? "AAAAA" : x.username.Trim().ToUpperInvariant(), StringComparer.OrdinalIgnoreCase)
+                .Select(group => group.OrderByDescending(x => x.score).ThenBy(x => x.timestampUtc, StringComparer.Ordinal).First());
+        }
+        return entries
+            .OrderByDescending(x => x.score)
+            .ThenBy(x => x.timestampUtc, StringComparer.Ordinal)
+            .ThenBy(x => x.username, StringComparer.OrdinalIgnoreCase)
+            .Select((entry, index) => new CompanionLeaderboardEntry
+            {
+                position = index + 1,
+                username = entry.username ?? string.Empty,
+                score = entry.score,
+                timestampUtc = entry.timestampUtc ?? string.Empty,
+                runId = entry.runId ?? string.Empty,
+                wasQrRegistered = entry.wasQrRegistered
+            })
+            .ToList();
     }
 
     internal string SetVolume(string body, out int statusCode)
@@ -1081,105 +1095,14 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         });
     }
 
-    internal string GetDogAnimationConfig()
-    {
-        string[] sleeping = sleepingDogFrameFiles ?? Array.Empty<string>();
-        string[] selected = selectedDogFrameFiles ?? Array.Empty<string>();
-        string[] running = runningDogFrameFiles ?? Array.Empty<string>();
-        return JsonUtility.ToJson(new CompanionDogAnimationConfigResponse
-        {
-            enabled = enableDogPngSequenceAnimation && (sleeping.Length > 0 || selected.Length > 0 || running.Length > 0),
-            fps = Math.Clamp(dogAnimationFps, 1, 60),
-            animations = new CompanionDogAnimationFrames
-            {
-                sleeping = BuildDogFrameUrls("sleeping", sleeping.Length),
-                selected = BuildDogFrameUrls("selected", selected.Length),
-                running = BuildDogFrameUrls("running", running.Length)
-            }
-        });
-    }
-
-    internal bool TryGetDogFrame(string state, string indexText, out byte[] png)
-    {
-        png = Array.Empty<byte>();
-        if (!enableDogPngSequenceAnimation || !int.TryParse(indexText, NumberStyles.None, CultureInfo.InvariantCulture, out int index))
-            return false;
-        string[] frames = string.Equals(state, "sleeping", StringComparison.OrdinalIgnoreCase)
-            ? sleepingDogFrameFiles
-            : string.Equals(state, "selected", StringComparison.OrdinalIgnoreCase) ? selectedDogFrameFiles
-            : string.Equals(state, "running", StringComparison.OrdinalIgnoreCase) ? runningDogFrameFiles : null;
-        if (frames == null || index < 0 || index >= frames.Length)
-            return false;
-        string path = frames[index];
-        try
-        {
-            if (!string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
-                return false;
-            png = File.ReadAllBytes(path);
-            return png.Length > 0;
-        }
-        catch (Exception ex)
-        {
-            QueueLog("Could not read companion dog frame: " + ex.Message);
-            return false;
-        }
-    }
-
-    [ContextMenu("Refresh Companion Dog PNG Frames")]
-    private void RefreshDogAnimationFrames()
-    {
-        sleepingDogFrameFiles = ResolveDogFrameFiles(sleepingDogFramesPath, "sleeping");
-        selectedDogFrameFiles = ResolveDogFrameFiles(selectedDogFramesPath, "selected");
-        runningDogFrameFiles = ResolveDogFrameFiles(runningDogFramesPath, "running");
-        dogFrameCacheVersion = DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture);
-    }
-
-    private string[] ResolveDogFrameFiles(string configuredPath, string state)
-    {
-        if (!enableDogPngSequenceAnimation || string.IsNullOrWhiteSpace(configuredPath))
-            return Array.Empty<string>();
-        string folder = ResolveDogFramesFolder(configuredPath);
-        if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
-        {
-            Debug.LogWarning("Companion " + state + " dog frame folder is not accessible: " + configuredPath, this);
-            return Array.Empty<string>();
-        }
-        string pattern = dogFrameFilePattern?.Trim() ?? "*.png";
-        if (string.IsNullOrWhiteSpace(pattern) || !string.Equals(Path.GetFileName(pattern), pattern, StringComparison.Ordinal) ||
-            !string.Equals(Path.GetExtension(pattern), ".png", StringComparison.OrdinalIgnoreCase))
-        {
-            Debug.LogWarning("Invalid companion dog PNG pattern '" + pattern + "'. Falling back to *.png.", this);
-            pattern = "*.png";
-        }
-        try
-        {
-            return Directory.GetFiles(folder, pattern, SearchOption.TopDirectoryOnly)
-                .Where(IsSafeDogPngFile)
-                .OrderBy(path => Path.GetFileName(path), StringComparer.OrdinalIgnoreCase)
-                .ToArray();
-        }
-        catch (Exception ex)
-        {
-            Debug.LogWarning("Could not scan companion " + state + " dog frames: " + ex.Message, this);
-            return Array.Empty<string>();
-        }
-    }
-
-    private static bool IsSafeDogPngFile(string path)
+    private string ResolveCompanionCatalogFolder(string configuredPath)
     {
         try
         {
-            return string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase) &&
-                   (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0;
-        }
-        catch { return false; }
-    }
+            string value = (configuredPath ?? string.Empty).Trim().Replace('\\', '/');
+            if (string.IsNullOrWhiteSpace(value))
+                return string.Empty;
 
-    private string ResolveDogFramesFolder(string configuredPath)
-    {
-        try
-        {
-            string value = configuredPath.Trim().Replace('\\', '/');
             string candidate;
             if (Path.IsPathRooted(configuredPath))
                 candidate = Path.GetFullPath(configuredPath);
@@ -1195,7 +1118,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             {
                 if (!Application.isEditor)
                 {
-                    Debug.LogWarning("Companion dog frames under Assets are Editor-only. Copy them into StreamingAssets or persistentDataPath for builds.", this);
+                    Debug.LogWarning("Companion animation folders under Assets are Editor-only. Copy them into StreamingAssets or persistentDataPath for builds.", this);
                     return string.Empty;
                 }
                 candidate = Path.Combine(projectRoot, value);
@@ -1210,13 +1133,23 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             if (IsInsideRoot(candidate, streamingRoot) || IsInsideRoot(candidate, persistentDataRoot) ||
                 Application.isEditor && IsInsideRoot(candidate, editorAssetsRoot))
                 return candidate;
-            Debug.LogWarning("Companion dog frame folders must be inside StreamingAssets, persistentDataPath, or Assets while in the Editor.", this);
+            Debug.LogWarning("Companion animation catalog folders must be inside StreamingAssets, persistentDataPath, or Assets while in the Editor.", this);
         }
         catch (Exception ex)
         {
-            Debug.LogWarning("Invalid companion dog frame folder: " + ex.Message, this);
+            Debug.LogWarning("Invalid companion animation catalog folder: " + ex.Message, this);
         }
         return string.Empty;
+    }
+
+    private static bool IsSafePngFrameFile(string path)
+    {
+        try
+        {
+            return string.Equals(Path.GetExtension(path), ".png", StringComparison.OrdinalIgnoreCase) &&
+                   (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0;
+        }
+        catch { return false; }
     }
 
     private static string SafeRoot(string path)
@@ -1230,14 +1163,6 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         string full = Path.GetFullPath(path);
         return (full.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar) + Path.DirectorySeparatorChar)
             .StartsWith(root, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private string[] BuildDogFrameUrls(string state, int count)
-    {
-        string[] urls = new string[Math.Max(0, count)];
-        for (int i = 0; i < urls.Length; i++)
-            urls[i] = "/api/dog-frame?state=" + state + "&index=" + i.ToString(CultureInfo.InvariantCulture) + "&v=" + dogFrameCacheVersion;
-        return urls;
     }
 
     internal string AcceptYouTubeImport(string body, out int statusCode)
@@ -1868,9 +1793,8 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         {
             try
             {
-                string source = File.Exists(usersPath) ? usersPath : File.Exists(legacyUsersPath) ? legacyUsersPath : string.Empty;
-                if (!string.IsNullOrEmpty(source))
-                    userDatabase = JsonUtility.FromJson<CompanionUserDatabase>(File.ReadAllText(source)) ?? new CompanionUserDatabase();
+                if (File.Exists(usersPath))
+                    userDatabase = JsonUtility.FromJson<CompanionUserDatabase>(File.ReadAllText(usersPath)) ?? new CompanionUserDatabase();
             }
             catch (Exception ex)
             {
@@ -1878,14 +1802,11 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 Debug.LogWarning("Could not load CompanionUsers.json: " + ex.Message, this);
             }
             userDatabase.users ??= new List<CompanionUserRecord>();
-            bool migrated = !File.Exists(usersPath) && File.Exists(legacyUsersPath);
             foreach (CompanionUserRecord user in userDatabase.users.Where(x => x != null))
             {
                 user.createdAt = string.IsNullOrWhiteSpace(user.createdAt) ? user.firstSeen : user.createdAt;
                 user.updatedAt = string.IsNullOrWhiteSpace(user.updatedAt) ? user.lastSeen : user.updatedAt;
             }
-            if (migrated)
-                SaveUsersLocked();
         }
     }
 
@@ -2257,15 +2178,6 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 await WriteResponse(stream, 200, "application/json", owner.GetCurrentTrackContext(request.Query("deviceId")));
             else if (request.method == "GET" && request.path == "/api/capabilities")
                 await WriteResponse(stream, 200, "application/json", owner.GetCapabilities());
-            else if (request.method == "GET" && request.path == "/api/dog-animation-config")
-                await WriteResponse(stream, 200, "application/json", owner.GetDogAnimationConfig());
-            else if (request.method == "GET" && request.path == "/api/dog-frame")
-            {
-                if (owner.TryGetDogFrame(request.Query("state"), request.Query("index"), out byte[] png))
-                    await WriteResponse(stream, 200, "image/png", png, "private, max-age=86400");
-                else
-                    await WriteResponse(stream, 404, "text/plain; charset=utf-8", "Dog animation frame not found.");
-            }
             else if (request.method == "GET" && request.path == "/api/profile")
             {
                 json = owner.GetProfile(request.Query("deviceId"), out status);
@@ -2290,6 +2202,8 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             }
             else if (request.method == "GET" && request.path == "/api/animation-catalog")
                 await WriteResponse(stream, 200, "application/json", owner.GetAnimationCatalog(request.Query("deviceId")));
+            else if (request.method == "GET" && request.path == "/api/animation-states")
+                await WriteResponse(stream, 200, "application/json", owner.GetAnimationStates());
             else if (request.method == "GET" && request.path == "/api/animation-frame")
             {
                 if (owner.TryGetAnimationFrame(request.Query("deviceId"), request.Query("skinId"), request.Query("state"), request.Query("index"), out byte[] frame))
@@ -2349,7 +2263,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             }
             else if (request.method == "GET" && request.path == "/api/leaderboard")
             {
-                json = owner.GetLeaderboard(request.Query("trackId"), request.Query("difficulty"), request.Query("deviceId"), out status);
+                json = owner.GetLeaderboard(request.Query("trackId"), request.Query("difficulty"), request.Query("deviceId"), request.Query("view"), out status);
                 await WriteResponse(stream, status, "application/json", json);
             }
             else if (request.method == "POST" && request.path == "/api/volume")

@@ -97,7 +97,10 @@ public partial class RhythmGameController
     private void StopSongWithoutReset()
     {
         if (audioSource != null)
+        {
             audioSource.Stop();
+            ApplyAudioTime(0f);
+        }
 
         for (int i = activeObstacles.Count - 1; i >= 0; i--)
         {
@@ -106,7 +109,12 @@ public partial class RhythmGameController
         }
 
         activeObstacles.Clear();
+        nextEventIndex = 0;
+        LastResolvedSongTime = 0f;
+        CurrentSection = null;
+        runtimeStatePrepared = false;
         started = false;
+        SongStopped?.Invoke();
     }
 
     private void OnDrawGizmos()

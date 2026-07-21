@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b12">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'">
   <title>Dogbeat Companion</title>
-  <link rel="stylesheet" href="/companion.css?v=6">
+  <link rel="stylesheet" href="/companion.css?v=7">
 </head>
 <body>
   <header class="topbar">
@@ -109,6 +109,13 @@
           <span class="eyebrow">YOUR HISTORICAL BEST</span>
           <strong id="historicalBest">0</strong><span id="historicalRank">NO SAVED RANK</span>
         </article>
+        <article class="panel leaderboard-view-panel">
+          <label class="field-label" for="homeLeaderboardView">LEADERBOARD VIEW</label>
+          <select id="homeLeaderboardView">
+            <option value="all">All scores</option>
+            <option value="best_per_player">Best per player</option>
+          </select>
+        </article>
         <div id="homeLeaderboardList" class="leaderboard-list"></div>
       </div>
 
@@ -160,8 +167,16 @@
           <input id="customSkinId" type="text" maxlength="48" placeholder="my-skin">
           <label class="field-label" for="customSkinName">DISPLAY NAME (OPTIONAL)</label>
           <input id="customSkinName" type="text" maxlength="60" placeholder="My Skin">
-          <label class="field-label" for="customStateId">STATE ID</label>
-          <input id="customStateId" type="text" maxlength="48" required placeholder="sleeping, running, global_record…">
+          <label class="field-label" for="customStatePreset">ANIMATION TO REPLACE</label>
+          <select id="customStatePreset">
+            <option value="sleeping">Sleeping / idle</option>
+            <option value="standing">Standing / ready</option>
+            <option value="running">Running / gameplay</option>
+            <option value="highscore">High Score</option>
+            <option value="personal_best">Personal Best</option>
+            <option value="global_record">Global Record</option>
+          </select>
+          <p id="customStateHelp" class="muted animation-help">Choose where these frames should appear. The list is controlled by the arcade animation-state registry.</p>
           <label class="field-label" for="customAnimationFps">FPS</label>
           <input id="customAnimationFps" type="number" min="1" max="60" value="10">
           <label class="field-label" for="customFrames">PNG FRAMES</label>
@@ -169,6 +184,13 @@
           <button id="animationUploadButton" class="primary" type="submit">Upload Animation State</button>
         </form>
         <p id="animationUploadStatus" class="form-error" aria-live="polite"></p>
+      </article>
+
+      <article class="panel profile-card">
+        <span class="eyebrow">ANIMATION STATE GUIDE</span>
+        <p class="muted">Adding a folder only makes frames available. The animation appears only when the arcade or companion app requests that state.</p>
+        <div id="animationStateList" class="animation-state-list"></div>
+        <p class="muted">In Unity: select the GameObject with CompanionServerManager, open the component three-dot menu, then choose Rebuild Companion Animation Catalog. You can also use Tools / Dogbeat / Rebuild Companion Animation Catalog.</p>
       </article>
     </section>
 
@@ -190,6 +212,13 @@
         <button data-difficulty="medium">Medium</button>
         <button data-difficulty="hard">Hard</button>
       </div>
+      <article class="panel leaderboard-view-panel">
+        <label class="field-label" for="leaderboardView">LEADERBOARD VIEW</label>
+        <select id="leaderboardView">
+          <option value="all">All scores</option>
+          <option value="best_per_player">Best per player</option>
+        </select>
+      </article>
       <div id="leaderboardList" class="leaderboard-list"></div>
     </section>
 
@@ -263,6 +292,6 @@
     </form>
   </div>
 
-  <script src="/companion.js?v=6" defer></script>
+  <script src="/companion.js?v=7" defer></script>
 </body>
 </html>

@@ -15,7 +15,14 @@ public partial class RhythmArcadeFlow : MonoBehaviour
 {
     private enum ScreenState { Hidden, Clear, GameOver, NameEntry, HighScoreCinematic, Leaderboard, SingleSelection, PlaylistSelection, UserTrackSelection, TrackStarting, Title, Pause, MainMenu, Options, About, HowToPlay }
 
-    [Serializable] private class ScoreEntry { public string name; public int score; }
+    [Serializable] private class ScoreEntry
+    {
+        public string name;
+        public int score;
+        public string timestampUtc;
+        public string runId;
+        public bool wasQrRegistered;
+    }
     [Serializable] private class ScoreTable { public List<ScoreEntry> entries = new List<ScoreEntry>(); }
     private class PlaylistTrackScore { public string songName; public string trackId; public string legacyLeaderboardName; public string difficulty; public int score; }
     private readonly struct ScoreSaveResult
@@ -90,6 +97,14 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField, Range(3, 8)] private int nameSlotCount = 5;
     [SerializeField] private bool allowBackButtonInNameEntry = true;
 
+    [Header("Leaderboard Restore Protection")]
+    [Tooltip("Hidden admin code required before Restore Leaderboards actually deletes saved scores. Leave empty to disable restore.")]
+    [SerializeField] private string restoreLeaderboardPassword = string.Empty;
+    [Tooltip("When disabled, the hidden restore code ignores letter case.")]
+    [SerializeField] private bool restoreLeaderboardPasswordCaseSensitive = false;
+    [Tooltip("Seconds before the hidden restore-password prompt cancels itself.")]
+    [SerializeField, Range(5f, 120f)] private float restoreLeaderboardPasswordTimeoutSeconds = 20f;
+
     [Header("New #1 High Score Celebration")]
     [SerializeField] private HighScoreCelebrationMode highScoreCelebrationMode = HighScoreCelebrationMode.None;
     [SerializeField] private VideoPlayer highScoreVideoPlayer;
@@ -131,9 +146,14 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private int resultGlobalBest, resultPersonalBest, resultPersonalRank = -1, resultCurrentRank = -1;
     private RhythmFinalForm resultFinalForm = RhythmFinalForm.Rabbit;
     private bool playlistTab, userTracksTab, activeTrackIsUser, resultIsUserTrack, awaitingPlaylistResult, resultIsPlaylist, subscribed, resultIsGlobalBest, resultIsPersonalBest, resultHasRegisteredPlayer, highScoreCelebrationActive;
+    private bool awaitingRestoreLeaderboardPassword;
+    private string restoreLeaderboardPasswordBuffer = string.Empty;
+    private float restoreLeaderboardPasswordStartedAt;
     private readonly List<RhythmChartLibraryEntry> playlistQueue = new List<RhythmChartLibraryEntry>();
     private int playlistTrackIndex = -1;
     private Coroutine playlistTransition;
+    private Coroutine startChartDelayRoutine;
+    private int startChartRequestId;
     private string resultSongName = "UNKNOWN SONG", resultLeaderboardName = "UNKNOWN SONG", resultLegacyLeaderboardName = string.Empty, resultDifficulty = "easy", resultPlayerName = "AAAAA", resultGlobalBestName = "-----", activePlaylistName = string.Empty, playlistStartingSongName = string.Empty;
     private readonly List<PlaylistTrackScore> playlistTrackScores = new List<PlaylistTrackScore>();
     private Texture2D resultAvatarTexture;
@@ -147,9 +167,9 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     {
         "PICK ONE BUILT-IN TRACK. LEFT / RIGHT CHANGES DIFFICULTY.",
         "PLAY A CURATED SET OF BUILT-IN TRACKS.",
-        "PLAY TRACKS STORED LOCALLY IN YOUR USER TRACKS FOLDER.",
+        "PLAY TRACKS UPLOADED BY THE COMMUNITY.",
         "CHANGE AUDIO AND GAME SETTINGS.",
-        "LEARN MORE ABOUT MUSIC DOGHEAD.",
+        "LEARN MORE ABOUT DOGBEAT.",
         "VIEW THE CONTROLS AND OBSTACLE TYPES.",
         "EXIT THE GAME."
     };
@@ -210,6 +230,11 @@ public partial class RhythmArcadeFlow : MonoBehaviour
         AnimateResultCharacter();
         if (uiNavigationBusy) return;
         if (Time.unscaledTime < inputEnabledAt) return;
+        if (awaitingRestoreLeaderboardPassword)
+        {
+            HandleRestoreLeaderboardPasswordInput();
+            return;
+        }
         if (state == ScreenState.Clear && Time.unscaledTime - stateEnteredAt >= clearScreenSeconds) { ShowNameEntry(); return; }
         if ((state == ScreenState.HighScoreCinematic || state == ScreenState.Leaderboard || state == ScreenState.GameOver) &&
             companionServer != null && companionServer.HasActivePlayer &&

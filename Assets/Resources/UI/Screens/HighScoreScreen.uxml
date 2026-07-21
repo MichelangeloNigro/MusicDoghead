@@ -1,45 +1,38 @@
 <ui:UXML xmlns:ui="UnityEngine.UIElements" editor-extension-mode="False">
-    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss" />
-    <Style src="project://database/Assets/Resources/UI/Screens/HighScoreScreen.uss" />
-
+    <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss?fileID=7433441132597879392&amp;guid=bcb55322034b4b0aa42cce97ab1e7179&amp;type=3#RhythmArcadeStyles"/>
+    <Style src="project://database/Assets/Resources/UI/Screens/HighScoreScreen.uss?fileID=7433441132597879392&amp;guid=39699b92261a4d8fb042fd924536c641&amp;type=3#HighScoreScreen"/>
     <ui:VisualElement name="high-score-screen" class="screen vribon-screen page-root high-score-screen">
-        <ui:VisualElement class="screen-edge edge-top" picking-mode="Ignore" />
-        <ui:VisualElement class="screen-edge edge-bottom" picking-mode="Ignore" />
-
-        <ui:Label name="highscore-title" text="HIGH SCORE" class="highscore-title large-title idle-target motion-floating" />
+        <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
+        <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
+        <ui:Label name="highscore-title" text="HIGH SCORE" class="highscore-title large-title idle-target motion-floating"/>
         <ui:VisualElement class="highscore-track-line">
-            <ui:Label name="highscore-track" text="TRACK TITLE" class="highscore-track" />
-            <ui:Label name="highscore-difficulty" text="MEDIUM" class="highscore-difficulty" />
+            <ui:Label name="highscore-track" text="TRACK TITLE" class="highscore-track"/>
+            <ui:Label name="highscore-difficulty" text="MEDIUM" class="highscore-difficulty"/>
         </ui:VisualElement>
-
-        <ui:VisualElement name="highscore-global-panel" class="highscore-global-panel sketch-panel sprite-backed png-target skin-target idle-target motion-wobble">
-            <ui:VisualElement class="ui-bg panel-bg" picking-mode="Ignore" />
-            <ui:Label text="GLOBAL BEST" class="highscore-global-caption" />
-            <ui:Label name="highscore-global-score" text="000,000" class="highscore-global-score" />
-            <ui:Label name="highscore-global-name" text="AAAAA" class="highscore-global-name" />
+        <ui:VisualElement name="highscore-global-panel" class="highscore-global-panel sketch-panel sprite-backed png-target skin-target idle-target motion-wobble" style="width: 659px; height: 492px;">
+            <ui:VisualElement picking-mode="Ignore" class="ui-bg panel-bg"/>
+            <ui:Label text="GLOBAL BEST" class="highscore-global-caption"/>
+            <ui:Label name="highscore-global-score" text="000,000" class="highscore-global-score"/>
+            <ui:Label name="highscore-global-name" text="AAAAA" class="highscore-global-name"/>
         </ui:VisualElement>
-
-        <ui:VisualElement name="highscore-current-panel" class="highscore-current-panel">
-            <ui:Label text="YOUR SCORE" class="highscore-current-caption" />
-            <ui:Label name="highscore-current-score" text="000,000" class="highscore-current-score" />
-            <ui:Label name="highscore-current-rank" text="RUN RANK  #1" class="highscore-current-rank" />
-        </ui:VisualElement>
-
-        <ui:VisualElement name="highscore-player-card" class="highscore-player-card sketch-panel idle-target motion-breathing">
-            <ui:VisualElement class="ui-bg panel-bg" picking-mode="Ignore" />
+        <ui:VisualElement name="highscore-player-card" class="highscore-player-card sketch-panel idle-target motion-breathing" style="height: 480px;">
+            <ui:VisualElement picking-mode="Ignore" class="ui-bg panel-bg"/>
             <ui:VisualElement name="highscore-avatar" class="highscore-avatar">
-                <ui:Label name="highscore-avatar-placeholder" text="A" class="highscore-avatar-placeholder" />
+                <ui:Label name="highscore-avatar-placeholder" text="A" class="highscore-avatar-placeholder"/>
             </ui:VisualElement>
-            <ui:Label text="CURRENT PLAYER" class="highscore-player-caption" />
-            <ui:Label name="highscore-player-name" text="AAAAA" class="highscore-player-name" />
-
+            <ui:Label name="highscore-player-name" text="AAAAA" class="highscore-player-name"/>
             <ui:VisualElement name="highscore-personal-panel" class="highscore-personal-panel">
-                <ui:Label name="highscore-personal-message" text="PERSONAL BEST" class="highscore-personal-message" />
-                <ui:Label name="highscore-personal-best" text="000,000" class="highscore-personal-best" />
-                <ui:Label name="highscore-personal-rank" text="PERSONAL RANK  #1" class="highscore-personal-rank" />
+                <ui:Label name="highscore-personal-message" text="PERSONAL BEST" class="highscore-personal-message"/>
+                <ui:Label name="highscore-personal-best" text="000,000" class="highscore-personal-best"/>
+                <ui:Label name="highscore-personal-rank" text="PERSONAL RANK  #1" class="highscore-personal-rank"/>
             </ui:VisualElement>
         </ui:VisualElement>
-
-        <ui:Label name="highscore-prompt" text="A: CONTINUE" class="prompt highscore-prompt" />
+        <ui:VisualElement name="highscore-current-panel" class="highscore-current-panel" style="bottom: 171px; top: auto;">
+            <ui:Label text="YOUR SCORE" class="highscore-current-caption"/>
+            <ui:Label name="highscore-current-score" text="000,000" class="highscore-current-score"/>
+            <ui:Label name="highscore-current-rank" text="RUN RANK  #1" class="highscore-current-rank"/>
+        </ui:VisualElement>
+        <ui:VisualElement name="highscore-presentation-animation" picking-mode="Ignore" class="highscore-presentation-animation" style="bottom: 143px; top: auto;"/>
+        <ui:Label name="highscore-prompt" text="A: CONTINUE" class="prompt highscore-prompt"/>
     </ui:VisualElement>
 </ui:UXML>

@@ -815,3 +815,14 @@ input[type="number"] {
 .details-card h2 { margin-top: 0; }
 .info-actions { display: grid; grid-template-columns: 1fr; gap: 9px; margin-top: 17px; }
 .info-actions a { display: block; padding: 13px; border-radius: 13px; text-align: center; text-decoration: none; }
+
+.leaderboard-view-panel { margin-bottom: 12px; }
+.leaderboard-view-panel .field-label { margin-top: 0; }
+.animation-help { margin-top: 8px; line-height: 1.45; }
+.animation-state-list { display: grid; gap: 10px; margin-top: 12px; }
+.animation-state-card { padding: 13px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255,255,255,.04); }
+.animation-state-card strong { display: block; color: var(--accent); }
+.animation-state-card code { display: inline-block; margin-top: 5px; padding: 3px 7px; border-radius: 8px; background: rgba(0,0,0,.28); color: var(--cyan); }
+.animation-state-card p { margin: 8px 0; color: var(--ink); }
+.animation-state-card small { line-height: 1.45; }
+.animation-state-card.future { opacity: .74; }

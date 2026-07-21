@@ -76,6 +76,109 @@ public partial class RhythmArcadeFlow
     private void SetMasterVolume(float value) { value = Mathf.Clamp01(value); AudioListener.volume = value; if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(value); PlayerPrefs.SetFloat("MusicDoghead.MasterVolume", value); PlayerPrefs.Save(); }
     private void RestoreLeaderboards()
     {
+        BeginRestoreLeaderboardPasswordGate();
+    }
+
+    private void BeginRestoreLeaderboardPasswordGate()
+    {
+        restoreLeaderboardPasswordBuffer = string.Empty;
+        restoreLeaderboardPasswordStartedAt = Time.unscaledTime;
+
+        if (string.IsNullOrWhiteSpace(restoreLeaderboardPassword))
+        {
+            awaitingRestoreLeaderboardPassword = false;
+            SetText("options-status", "RESTORE DISABLED: SET ADMIN CODE ON FLOW MANAGER");
+            PlayRestoreLeaderboardInvalidFeedback();
+            return;
+        }
+
+        awaitingRestoreLeaderboardPassword = true;
+        SetText("options-status", "ENTER ADMIN CODE, THEN PRESS ENTER");
+        SetText("options-prompt", "TYPE ADMIN CODE SILENTLY    ENTER: CONFIRM    B / ESC: CANCEL");
+    }
+
+    private void HandleRestoreLeaderboardPasswordInput()
+    {
+        if (state != ScreenState.Options)
+        {
+            CancelRestoreLeaderboardPasswordGate(string.Empty);
+            return;
+        }
+
+        if (Time.unscaledTime - restoreLeaderboardPasswordStartedAt >= Mathf.Max(5f, restoreLeaderboardPasswordTimeoutSeconds))
+        {
+            CancelRestoreLeaderboardPasswordGate("RESTORE CANCELLED");
+            return;
+        }
+
+        if (Input.GetKeyDown(GetBackKey()) || Input.GetKeyDown(KeyCode.Escape))
+        {
+            CancelRestoreLeaderboardPasswordGate("RESTORE CANCELLED");
+            Back("options-wheel-active");
+            Debounce();
+            return;
+        }
+
+        string typed = Input.inputString ?? string.Empty;
+        for (int i = 0; i < typed.Length; i++)
+        {
+            char c = typed[i];
+            if (c == '\b')
+            {
+                if (restoreLeaderboardPasswordBuffer.Length > 0)
+                    restoreLeaderboardPasswordBuffer = restoreLeaderboardPasswordBuffer.Substring(0, restoreLeaderboardPasswordBuffer.Length - 1);
+                continue;
+            }
+            if (c == '\n' || c == '\r' || char.IsControl(c))
+                continue;
+            if (restoreLeaderboardPasswordBuffer.Length < 32)
+                restoreLeaderboardPasswordBuffer += c;
+        }
+
+        if (!Input.GetKeyDown(KeyCode.Return) && !Input.GetKeyDown(KeyCode.KeypadEnter))
+            return;
+
+        bool matches = restoreLeaderboardPasswordCaseSensitive
+            ? string.Equals(restoreLeaderboardPasswordBuffer, restoreLeaderboardPassword, StringComparison.Ordinal)
+            : string.Equals(restoreLeaderboardPasswordBuffer, restoreLeaderboardPassword, StringComparison.OrdinalIgnoreCase);
+
+        if (!matches)
+        {
+            restoreLeaderboardPasswordBuffer = string.Empty;
+            restoreLeaderboardPasswordStartedAt = Time.unscaledTime;
+            SetText("options-status", "INVALID ADMIN CODE");
+            PlayRestoreLeaderboardInvalidFeedback();
+            Debounce();
+            return;
+        }
+
+        awaitingRestoreLeaderboardPassword = false;
+        restoreLeaderboardPasswordBuffer = string.Empty;
+        RestoreLeaderboardsNow();
+        SetText("options-status", "LEADERBOARDS RESTORED");
+        SetText("options-prompt", "UP / DOWN: CHOOSE    LEFT / RIGHT: VOLUME    A: APPLY    B: BACK");
+        Submit("options-wheel-active");
+        Debounce();
+    }
+
+    private void CancelRestoreLeaderboardPasswordGate(string status)
+    {
+        awaitingRestoreLeaderboardPassword = false;
+        restoreLeaderboardPasswordBuffer = string.Empty;
+        if (!string.IsNullOrWhiteSpace(status))
+            SetText("options-status", status);
+        SetText("options-prompt", "UP / DOWN: CHOOSE    LEFT / RIGHT: VOLUME    A: APPLY    B: BACK");
+    }
+
+    private void PlayRestoreLeaderboardInvalidFeedback()
+    {
+        // Invalid() expects a UI element name string, not the VisualElement instance.
+        // Passing the options active element also triggers the persistent character invalid feedback.
+        Invalid("options-wheel-active");
+    }
+
+    private void RestoreLeaderboardsNow()
+    {
         IEnumerable<string> legacyNames = songNames.Concat(GetPlaylists().Select(p => "PLAYLIST:" + p.name)).Concat(userTracks.Select(t => t.LeaderboardName));
         IEnumerable<string> stableIds = songNames.Select(song => CompanionBuiltInTrackId(song, GetEntriesForSong(song).FirstOrDefault()))
             .Concat(GetPlaylists().Select(p => "playlist:" + p.name))
@@ -430,40 +533,71 @@ public partial class RhythmArcadeFlow
         {
             ScoreTable table = JsonUtility.FromJson<ScoreTable>(json);
             return table != null && table.entries != null
-                ? table.entries.OrderByDescending(x => x.score).ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase).ToList()
+                ? table.entries
+                    .Where(x => x != null)
+                    .Select(x => new ScoreEntry
+                    {
+                        name = string.IsNullOrWhiteSpace(x.name) ? "AAAAA" : x.name.Trim().ToUpperInvariant(),
+                        score = x.score,
+                        timestampUtc = x.timestampUtc ?? string.Empty,
+                        runId = x.runId ?? string.Empty,
+                        wasQrRegistered = x.wasQrRegistered
+                    })
+                    .OrderByDescending(x => x.score)
+                    .ThenBy(x => x.timestampUtc, StringComparer.Ordinal)
+                    .ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase)
+                    .ToList()
                 : new List<ScoreEntry>();
         }
         catch { return new List<ScoreEntry>(); }
     }
 
-    private static ScoreSaveResult SaveScore(string trackId, string difficulty, string playerName, int score, string legacyLeaderboardName = null)
+    private static List<ScoreEntry> BestScorePerPlayer(IEnumerable<ScoreEntry> scores)
+    {
+        return (scores ?? Enumerable.Empty<ScoreEntry>())
+            .GroupBy(x => string.IsNullOrWhiteSpace(x.name) ? "AAAAA" : x.name.Trim().ToUpperInvariant(), StringComparer.OrdinalIgnoreCase)
+            .Select(group => group.OrderByDescending(x => x.score).ThenBy(x => x.timestampUtc, StringComparer.Ordinal).First())
+            .OrderByDescending(x => x.score)
+            .ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private static ScoreSaveResult SaveScore(string trackId, string difficulty, string playerName, int score, string legacyLeaderboardName = null, bool wasQrRegistered = false)
     {
         string safeName = string.IsNullOrWhiteSpace(playerName) ? "AAAAA" : playerName.Trim().ToUpperInvariant();
-        List<ScoreEntry> scores = LoadScores(trackId, difficulty, legacyLeaderboardName);
-        int previousGlobalBest = scores.Count > 0 ? scores[0].score : -1;
-        int previousPersonalBest = scores.Where(x => string.Equals(x.name, safeName, StringComparison.OrdinalIgnoreCase)).Select(x => x.score).DefaultIfEmpty(-1).Max();
+        List<ScoreEntry> previousScores = LoadScores(trackId, difficulty, legacyLeaderboardName);
+        int previousGlobalBest = previousScores.Count > 0 ? previousScores[0].score : -1;
+        int previousPersonalBest = previousScores.Where(x => string.Equals(x.name, safeName, StringComparison.OrdinalIgnoreCase)).Select(x => x.score).DefaultIfEmpty(-1).Max();
         bool isGlobalBest = score > previousGlobalBest;
         bool isPersonalBest = score > previousPersonalBest;
 
-        scores.Add(new ScoreEntry { name = safeName, score = score });
+        List<ScoreEntry> scores = previousScores.ToList();
+        scores.Add(new ScoreEntry
+        {
+            name = safeName,
+            score = score,
+            timestampUtc = DateTime.UtcNow.ToString("O"),
+            runId = Guid.NewGuid().ToString("N"),
+            wasQrRegistered = wasQrRegistered
+        });
         scores = scores
-            .GroupBy(x => string.IsNullOrWhiteSpace(x.name) ? "AAAAA" : x.name.Trim().ToUpperInvariant(), StringComparer.OrdinalIgnoreCase)
-            .Select(group => new ScoreEntry { name = group.Key, score = group.Max(x => x.score) })
             .OrderByDescending(x => x.score)
+            .ThenBy(x => x.timestampUtc, StringComparer.Ordinal)
             .ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase)
             .ToList();
         PlayerPrefs.SetString(LeaderboardKey(trackId, difficulty), JsonUtility.ToJson(new ScoreTable { entries = scores }));
         PlayerPrefs.Save();
 
         ScoreEntry global = scores.FirstOrDefault();
-        int personalIndex = scores.FindIndex(x => string.Equals(x.name, safeName, StringComparison.OrdinalIgnoreCase));
+        List<ScoreEntry> personalBestView = BestScorePerPlayer(scores);
+        int personalIndex = personalBestView.FindIndex(x => string.Equals(x.name, safeName, StringComparison.OrdinalIgnoreCase));
         int currentRank = 1 + scores.Count(x => x.score > score);
         return new ScoreSaveResult(
             isGlobalBest,
             isPersonalBest,
             global?.score ?? score,
             global?.name ?? safeName,
-            personalIndex >= 0 ? scores[personalIndex].score : score,
+            personalIndex >= 0 ? personalBestView[personalIndex].score : score,
             personalIndex >= 0 ? personalIndex + 1 : -1,
             currentRank);
     }

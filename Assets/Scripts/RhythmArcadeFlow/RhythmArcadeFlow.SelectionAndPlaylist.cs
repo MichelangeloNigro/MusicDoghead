@@ -218,6 +218,7 @@ public partial class RhythmArcadeFlow
         activeUserTrack = null;
         ReleaseRuntimeUserAudio();
         ReleaseRuntimeUserChart();
+        CancelPendingChartStart();
         playlistQueue.Clear();
         foreach (string song in playlists[selectedPlaylist].songNames)
         {
@@ -312,6 +313,7 @@ public partial class RhythmArcadeFlow
     private void CancelPlaylistSession()
     {
         if (playlistTransition != null) { StopCoroutine(playlistTransition); playlistTransition = null; }
+        CancelPendingChartStart();
         playlistQueue.Clear(); playlistTrackIndex = -1; awaitingPlaylistResult = false; resultIsPlaylist = false; activePlaylistName = string.Empty; playlistStartingSongName = string.Empty; playlistTrackScores.Clear();
         if (evolutionSystem != null) evolutionSystem.PlaylistSessionActive = false;
     }
@@ -329,6 +331,7 @@ public partial class RhythmArcadeFlow
     private bool StartChartEntry(RhythmChartLibraryEntry entry, bool resetEvolution)
     {
         if (entry == null || entry.chart == null || gameController == null) { Invalid(SelectionElement("wheel-active")); return false; }
+        int requestId = BeginChartStartRequest();
         SetCompanionActiveTrack(entry);
         SetGameplayUiHidden(false);
         ShowOnly(ScreenState.Hidden);
@@ -342,7 +345,7 @@ public partial class RhythmArcadeFlow
             float gameplayDelay = cameraDirector != null ? cameraDirector.BeginOpeningOrbitForGameplay() : 0f;
             if (gameplayDelay > 0f)
             {
-                StartCoroutine(StartChartAfterDelay(entry, gameplayDelay));
+                startChartDelayRoutine = StartCoroutine(StartChartAfterDelay(entry, gameplayDelay, requestId));
                 return true;
             }
         }
@@ -351,13 +354,31 @@ public partial class RhythmArcadeFlow
         return started;
     }
 
-    private IEnumerator StartChartAfterDelay(RhythmChartLibraryEntry entry, float delay)
+    private IEnumerator StartChartAfterDelay(RhythmChartLibraryEntry entry, float delay, int requestId)
     {
         yield return new WaitForSecondsRealtime(delay);
-        if (entry == null || entry.chart == null || gameController == null)
+        if (requestId != startChartRequestId || entry == null || entry.chart == null || gameController == null)
             yield break;
+        startChartDelayRoutine = null;
         if (gameController.StartPreparedChart())
             RecordCompanionTrackStarted(entry);
+    }
+
+    private int BeginChartStartRequest()
+    {
+        CancelPendingChartStart();
+        startChartRequestId++;
+        return startChartRequestId;
+    }
+
+    private void CancelPendingChartStart()
+    {
+        startChartRequestId++;
+        if (startChartDelayRoutine != null)
+        {
+            StopCoroutine(startChartDelayRoutine);
+            startChartDelayRoutine = null;
+        }
     }
 
     private bool TryPlayChartThroughController(TextAsset chart, AudioClip song)

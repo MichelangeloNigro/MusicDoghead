@@ -34,6 +34,14 @@ public class RhythmDebugManager : MonoBehaviour
     [Tooltip("Automatically resolves each obstacle as Perfect when it reaches its hit time, allowing the song and progression to be watched without input.")]
     public bool autoPerfectNotes = false;
 
+    [Header("Companion Debug Login")]
+    [Tooltip("When enabled, pressing the key below opens the local companion app with a fresh QR/join token. If the browser already has a registered 5-character username, it will become the active player automatically; otherwise it asks for a username first.")]
+    public bool enableCompanionLoginShortcut = true;
+    [Tooltip("Debug shortcut that opens the companion app login/join page. Set to None to disable.")]
+    public KeyCode companionLoginKey = KeyCode.F9;
+    [Tooltip("If enabled, the companion login shortcut only works while the debug master switch is enabled.")]
+    public bool companionLoginRequiresDebugEnabled = true;
+
     [Header("Score Debug")]
     public bool showScoreNumber = false;
     public bool showScoreDebugPanel = true;
@@ -84,6 +92,9 @@ public class RhythmDebugManager : MonoBehaviour
         // Toggle debug mode with key press
         if (toggleDebugKey != KeyCode.None && Input.GetKeyDown(toggleDebugKey))
             SetDebugEnabled(!debugEnabled);
+
+        if (ShouldOpenCompanionLogin())
+            OpenCompanionLoginPage();
 
         // Apply settings every frame if enabled
         if (applyEveryFrame)
@@ -177,6 +188,43 @@ public class RhythmDebugManager : MonoBehaviour
     { 
         if (scoreSystem != null) 
             scoreSystem.DebugResetCoupons(); 
+    }
+
+    private bool ShouldOpenCompanionLogin()
+    {
+        if (!enableCompanionLoginShortcut || companionLoginKey == KeyCode.None)
+            return false;
+        if (companionLoginRequiresDebugEnabled && !debugEnabled)
+            return false;
+        return Input.GetKeyDown(companionLoginKey);
+    }
+
+    [ContextMenu("Open Companion Login Page")]
+    public void OpenCompanionLoginPage()
+    {
+        CompanionServerManager companion = CompanionServerManager.Instance;
+        if (companion == null)
+            companion = FindAnyObjectByType<CompanionServerManager>();
+
+        if (companion == null)
+        {
+            Debug.LogWarning("Cannot open companion login page: no CompanionServerManager was found in the scene.", this);
+            return;
+        }
+
+        if (!companion.IsRunning)
+            companion.StartServer();
+
+        string joinUrl = companion.GetJoinUrl();
+        if (string.IsNullOrWhiteSpace(joinUrl))
+        {
+            Debug.LogWarning("Cannot open companion login page: companion server has no join URL yet.", this);
+            return;
+        }
+
+        Application.OpenURL(joinUrl);
+        if (consoleLogs)
+            Debug.Log("Opened companion login URL: " + joinUrl, this);
     }
 
     // Preset configurations

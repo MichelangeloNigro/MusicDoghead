@@ -6,7 +6,7 @@
 .high-score-screen .edge-top {
     left: 38px;
     right: 54px;
-    top: 32px;
+    top: 28px;
     opacity: 0.22;
     rotate: -1deg;
 }
@@ -14,83 +14,85 @@
 .high-score-screen .edge-bottom {
     left: 52px;
     right: 42px;
-    bottom: 46px;
+    bottom: 44px;
     opacity: 0.22;
     rotate: 1deg;
 }
 
 .highscore-title {
     position: absolute;
-    left: 70px;
-    right: 70px;
-    top: 36px;
-    height: 92px;
-    font-size: 68px;
+    left: 62px;
+    right: 560px;
+    top: 28px;
+    height: 86px;
+    font-size: 64px;
     color: rgb(255, 255, 255);
-    -unity-text-align: middle-center;
+    -unity-text-align: middle-left;
     white-space: nowrap;
 }
 
 .highscore-track-line {
     position: absolute;
-    left: 112px;
-    right: 112px;
-    top: 132px;
-    height: 48px;
+    left: 690px;
+    right: 72px;
+    top: 42px;
+    height: 88px;
     flex-direction: row;
-    justify-content: center;
+    justify-content: flex-end;
     align-items: center;
 }
 
 .highscore-track {
-    max-width: 760px;
-    font-size: 25px;
-    color: rgba(240, 240, 240, 0.72);
-    -unity-text-align: middle-center;
-    white-space: nowrap;
+    max-width: 420px;
+    font-size: 22px;
+    color: rgba(245, 245, 245, 0.84);
+    -unity-text-align: middle-right;
+    white-space: normal;
     overflow: hidden;
 }
 
 .highscore-difficulty {
-    margin-left: 24px;
-    padding-left: 16px;
-    padding-right: 16px;
-    height: 34px;
+    margin-left: 18px;
+    padding-left: 15px;
+    padding-right: 15px;
+    height: 32px;
+    min-width: 78px;
     border-left-width: 2px;
     border-right-width: 2px;
     border-top-width: 2px;
     border-bottom-width: 2px;
-    border-color: rgba(240, 240, 240, 0.65);
-    border-top-left-radius: 17px;
-    border-top-right-radius: 17px;
-    border-bottom-right-radius: 17px;
-    border-bottom-left-radius: 17px;
-    font-size: 17px;
-    color: rgba(245, 245, 245, 0.82);
+    border-color: rgba(240, 240, 240, 0.72);
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    border-bottom-right-radius: 16px;
+    border-bottom-left-radius: 16px;
+    font-size: 16px;
+    color: rgba(245, 245, 245, 0.88);
     -unity-text-align: middle-center;
+    white-space: nowrap;
 }
 
 .highscore-global-panel {
     position: absolute;
-    left: 86px;
-    top: 202px;
-    width: 716px;
-    height: 406px;
-    padding-left: 54px;
-    padding-right: 54px;
-    padding-top: 36px;
-    padding-bottom: 38px;
-    border-top-left-radius: 92px;
-    border-top-right-radius: 70px;
-    border-bottom-right-radius: 110px;
-    border-bottom-left-radius: 62px;
+    left: 72px;
+    top: 152px;
+    width: 660px;
+    height: 352px;
+    padding-left: 50px;
+    padding-right: 50px;
+    padding-top: 34px;
+    padding-bottom: 34px;
+    border-top-left-radius: 82px;
+    border-top-right-radius: 62px;
+    border-bottom-right-radius: 96px;
+    border-bottom-left-radius: 56px;
     rotate: -1deg;
     background-color: rgba(0, 0, 0, 0.72);
 }
 
 .highscore-global-caption {
-    height: 46px;
-    font-size: 26px;
+    height: 42px;
+    font-size: 25px;
     color: rgba(235, 235, 235, 0.62);
     -unity-text-align: middle-center;
     letter-spacing: 5px;
@@ -98,83 +100,53 @@
 
 .highscore-global-score {
     flex-grow: 1;
-    font-size: 116px;
+    font-size: 112px;
     color: rgb(255, 255, 255);
     -unity-text-align: middle-center;
     white-space: nowrap;
 }
 
 .highscore-global-name {
-    height: 70px;
-    font-size: 52px;
+    height: 64px;
+    font-size: 48px;
     color: rgba(248, 248, 248, 0.92);
     -unity-text-align: middle-center;
-    letter-spacing: 12px;
-}
-
-.highscore-current-panel {
-    position: absolute;
-    left: 126px;
-    top: 638px;
-    width: 640px;
-    height: 190px;
-    align-items: center;
-}
-
-.highscore-current-caption {
-    height: 36px;
-    font-size: 20px;
-    color: rgba(235, 235, 235, 0.55);
-    letter-spacing: 4px;
-    -unity-text-align: middle-center;
-}
-
-.highscore-current-score {
-    height: 104px;
-    font-size: 78px;
-    color: rgba(250, 250, 250, 0.94);
-    -unity-text-align: middle-center;
-}
-
-.highscore-current-rank {
-    height: 34px;
-    font-size: 20px;
-    color: rgba(235, 235, 235, 0.64);
-    -unity-text-align: middle-center;
+    letter-spacing: 10px;
+    white-space: nowrap;
 }
 
 .highscore-player-card {
     position: absolute;
-    right: 86px;
-    top: 250px;
-    width: 334px;
-    height: 570px;
-    padding-left: 34px;
-    padding-right: 34px;
-    padding-top: 34px;
-    padding-bottom: 34px;
+    right: 72px;
+    top: 152px;
+    width: 402px;
+    height: 352px;
+    padding-left: 30px;
+    padding-right: 30px;
+    padding-top: 28px;
+    padding-bottom: 28px;
     align-items: center;
-    border-top-left-radius: 72px;
-    border-top-right-radius: 98px;
-    border-bottom-right-radius: 64px;
-    border-bottom-left-radius: 88px;
-    rotate: 2deg;
+    border-top-left-radius: 68px;
+    border-top-right-radius: 88px;
+    border-bottom-right-radius: 60px;
+    border-bottom-left-radius: 82px;
+    rotate: 1deg;
     background-color: rgba(0, 0, 0, 0.68);
 }
 
 .highscore-avatar {
-    width: 178px;
-    height: 178px;
-    min-height: 178px;
+    width: 132px;
+    height: 132px;
+    min-height: 132px;
     border-left-width: 4px;
     border-right-width: 4px;
     border-top-width: 4px;
     border-bottom-width: 4px;
     border-color: rgba(245, 245, 245, 0.86);
-    border-top-left-radius: 89px;
-    border-top-right-radius: 89px;
-    border-bottom-right-radius: 89px;
-    border-bottom-left-radius: 89px;
+    border-top-left-radius: 66px;
+    border-top-right-radius: 66px;
+    border-bottom-right-radius: 66px;
+    border-bottom-left-radius: 66px;
     background-color: rgba(245, 245, 245, 0.08);
     -unity-background-scale-mode: scale-and-crop;
     justify-content: center;
@@ -182,62 +154,102 @@
 }
 
 .highscore-avatar-placeholder {
-    font-size: 92px;
+    font-size: 68px;
     color: rgba(250, 250, 250, 0.86);
     -unity-text-align: middle-center;
 }
 
-.highscore-player-caption {
-    margin-top: 18px;
-    height: 28px;
-    font-size: 15px;
-    color: rgba(235, 235, 235, 0.50);
-    letter-spacing: 3px;
-    -unity-text-align: middle-center;
-}
-
 .highscore-player-name {
-    height: 62px;
-    font-size: 42px;
+    width: 100%;
+    height: 58px;
+    margin-top: 12px;
+    font-size: 38px;
     color: rgb(250, 250, 250);
-    letter-spacing: 7px;
+    letter-spacing: 4px;
     -unity-text-align: middle-center;
+    white-space: nowrap;
+    overflow: hidden;
 }
 
 .highscore-personal-panel {
     width: 100%;
     flex-grow: 1;
-    margin-top: 14px;
-    padding-top: 14px;
+    margin-top: 8px;
+    padding-top: 12px;
     border-top-width: 2px;
     border-color: rgba(240, 240, 240, 0.28);
     align-items: center;
 }
 
 .highscore-personal-message {
-    height: 34px;
-    font-size: 18px;
+    height: 30px;
+    font-size: 16px;
     color: rgba(245, 245, 245, 0.76);
     -unity-text-align: middle-center;
+    white-space: nowrap;
 }
 
 .highscore-personal-best {
-    height: 62px;
-    font-size: 44px;
+    height: 54px;
+    font-size: 40px;
     color: rgba(250, 250, 250, 0.94);
     -unity-text-align: middle-center;
+    white-space: nowrap;
 }
 
 .highscore-personal-rank {
-    height: 32px;
-    font-size: 17px;
+    height: 28px;
+    font-size: 15px;
     color: rgba(235, 235, 235, 0.58);
     -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+.highscore-current-panel {
+    position: absolute;
+    left: 120px;
+    top: 532px;
+    width: 560px;
+    height: 128px;
+    align-items: center;
+}
+
+.highscore-current-caption {
+    height: 30px;
+    font-size: 19px;
+    color: rgba(235, 235, 235, 0.55);
+    letter-spacing: 4px;
+    -unity-text-align: middle-center;
+}
+
+.highscore-current-score {
+    height: 76px;
+    font-size: 74px;
+    color: rgba(250, 250, 250, 0.94);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+
+.highscore-current-rank {
+    height: 28px;
+    font-size: 19px;
+    color: rgba(235, 235, 235, 0.64);
+    -unity-text-align: middle-center;
+}
+
+.highscore-presentation-animation {
+    position: absolute;
+    right: 72px;
+    top: 522px;
+    width: 402px;
+    height: 150px;
+    background-color: rgba(0, 0, 0, 0);
+    -unity-background-scale-mode: scale-to-fit;
 }
 
 .highscore-prompt {
     left: 92px;
     right: 92px;
-    bottom: 32px;
+    bottom: 28px;
     font-size: 20px;
 }

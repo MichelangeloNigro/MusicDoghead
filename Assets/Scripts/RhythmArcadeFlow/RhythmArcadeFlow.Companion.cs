@@ -159,7 +159,7 @@ public partial class RhythmArcadeFlow
             isPersonalBest = highScoreResultVisible && resultHasRegisteredPlayer && resultIsPersonalBest,
             dogState = (state == ScreenState.Hidden || state == ScreenState.Pause || state == ScreenState.TrackStarting) && started
                 ? "running"
-                : selectionScreen && !string.IsNullOrWhiteSpace(trackId) ? "selected" : "sleeping",
+                : selectionScreen && !string.IsNullOrWhiteSpace(trackId) ? "standing" : "sleeping",
             volume = AudioListener.volume,
             isTrackSelected = selectionScreen && !string.IsNullOrWhiteSpace(trackId),
             canSortTracks = sortableSelection
@@ -345,7 +345,10 @@ public partial class RhythmArcadeFlow
                 {
                     position = i + 1,
                     username = scores[i].name ?? string.Empty,
-                    score = scores[i].score
+                    score = scores[i].score,
+                    timestampUtc = scores[i].timestampUtc ?? string.Empty,
+                    runId = scores[i].runId ?? string.Empty,
+                    wasQrRegistered = scores[i].wasQrRegistered
                 });
             }
             track.leaderboards.Add(leaderboard);

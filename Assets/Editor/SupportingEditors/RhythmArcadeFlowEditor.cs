@@ -34,7 +34,7 @@ public class RhythmArcadeFlowEditor : Editor
 
         showAdvanced = EditorGUILayout.Foldout(showAdvanced, "Advanced Panel Loading", true);
         if (showAdvanced)
-            DrawSection(null, "sortingOrder", "screenResourceFolder", "themeResourcePath", "nameCharacters");
+            DrawSection(null, "sortingOrder", "screenResourceFolder", "themeResourcePath", "nameCharacters", "restoreLeaderboardPassword", "restoreLeaderboardPasswordCaseSensitive", "restoreLeaderboardPasswordTimeoutSeconds");
 
         serializedObject.ApplyModifiedProperties();
 

@@ -8,6 +8,17 @@ using UnityEngine;
 
 public sealed partial class CompanionServerManager
 {
+    private static readonly CompanionAnimationStateRegistryEntry[] KnownAnimationStates =
+    {
+        new() { id = "sleeping", label = "Sleeping / idle", description = "Used when the arcade is idle and no song is selected.", displayedWhere = "Companion Home idle state", triggeredBy = "dogState sleeping", currentlyUsed = true, userVisible = true, normalUploadOption = true },
+        new() { id = "standing", label = "Standing / ready", description = "Used when a song is selected but not playing.", displayedWhere = "Companion Home while browsing tracks", triggeredBy = "dogState standing", currentlyUsed = true, userVisible = true, normalUploadOption = true },
+        new() { id = "running", label = "Running / gameplay", description = "Used while gameplay is active.", displayedWhere = "Companion Home during gameplay", triggeredBy = "dogState running", currentlyUsed = true, userVisible = true, normalUploadOption = true },
+        new() { id = "highscore", label = "High Score", description = "Generic High Score screen presentation animation.", displayedWhere = "Arcade High Score screen", triggeredBy = "High Score screen presentation fallback", currentlyUsed = true, userVisible = true, normalUploadOption = true },
+        new() { id = "victory", label = "Victory", description = "Generic result or victory presentation animation.", displayedWhere = "Arcade High Score / result presentation", triggeredBy = "Result or High Score presentation fallback", currentlyUsed = true, userVisible = true, normalUploadOption = true },
+        new() { id = "personal_best", label = "Personal Best", description = "Used when a registered active player beats their own saved best.", displayedWhere = "Arcade High Score screen", triggeredBy = "registered result with personal best", currentlyUsed = true, userVisible = true, normalUploadOption = true },
+        new() { id = "global_record", label = "Global Record", description = "Used when the current run beats the global high score for the track and difficulty.", displayedWhere = "Arcade High Score screen", triggeredBy = "new global high score", currentlyUsed = true, userVisible = true, normalUploadOption = true }
+    };
+
     private readonly object animationCatalogLock = new();
     private List<AnimationSkinRuntime> animationCatalog = new();
     private string defaultAnimationSkinId = string.Empty;
@@ -219,7 +230,6 @@ public sealed partial class CompanionServerManager
             }
         }
 
-        AddLegacyInspectorSkin(discovered);
         string selectedDefault = discovered.FirstOrDefault(x => x.isPublic && x.isDefault)?.id
             ?? discovered.FirstOrDefault(x => x.isPublic)?.id ?? string.Empty;
         lock (animationCatalogLock)
@@ -235,7 +245,7 @@ public sealed partial class CompanionServerManager
         string configured = companionAnimationSourceRoot?.Trim() ?? string.Empty;
         if (string.IsNullOrEmpty(configured))
             configured = Path.Combine(Application.streamingAssetsPath, "CompanionWeb", "AnimationCatalog");
-        return ResolveDogFramesFolder(configured);
+        return ResolveCompanionCatalogFolder(configured);
     }
 
     private void DiscoverSkins(string catalogRoot, string ownerDeviceId, bool publicCatalog, List<AnimationSkinRuntime> target)
@@ -267,10 +277,10 @@ public sealed partial class CompanionServerManager
                 {
                     if ((File.GetAttributes(stateFolder) & FileAttributes.ReparsePoint) != 0 || !IsInsideRoot(stateFolder, skin.root)) continue;
                     string stateId = SanitizeIdentifier(Path.GetFileName(stateFolder), 48);
-                    if (string.IsNullOrEmpty(stateId)) continue;
+                    if (string.IsNullOrEmpty(stateId) || !IsKnownAnimationState(stateId)) continue;
                     string safeStateRoot = SafeRoot(stateFolder);
                     string[] frames = Directory.GetFiles(stateFolder, "*.png", SearchOption.TopDirectoryOnly)
-                        .Where(path => IsInsideRoot(path, safeStateRoot) && IsSafeDogPngFile(path) &&
+                        .Where(path => IsInsideRoot(path, safeStateRoot) && IsSafePngFrameFile(path) &&
                             new FileInfo(path).Length is > 0 and <= 25 * 1024 * 1024)
                         .OrderBy(Path.GetFileName, StringComparer.OrdinalIgnoreCase)
                         .Take(Math.Clamp(maxCustomAnimationFrames, 1, 300)).ToArray();
@@ -292,27 +302,15 @@ public sealed partial class CompanionServerManager
         catch { return null; }
     }
 
-    private void AddLegacyInspectorSkin(List<AnimationSkinRuntime> target)
+
+    internal string GetAnimationStates()
     {
-        if (!enableDogPngSequenceAnimation) return;
-        AnimationSkinRuntime skin = new()
-        {
-            id = "inspector-default",
-            displayName = "Arcade Default",
-            author = "Arcade",
-            fps = Math.Clamp(dogAnimationFps, 1, 60),
-            isDefault = !target.Any(x => x.isPublic && x.isDefault),
-            isPublic = true
-        };
-        AddLegacyState(skin, "sleeping", sleepingDogFrameFiles);
-        AddLegacyState(skin, "standing", selectedDogFrameFiles);
-        AddLegacyState(skin, "running", runningDogFrameFiles);
-        if (skin.states.Count > 0) target.Add(skin);
+        return JsonUtility.ToJson(new CompanionAnimationStateRegistryResponse { states = KnownAnimationStates });
     }
 
-    private static void AddLegacyState(AnimationSkinRuntime skin, string id, string[] frames)
+    private static bool IsKnownAnimationState(string stateId)
     {
-        if (frames?.Length > 0) skin.states.Add(new AnimationStateRuntime { id = id, frames = frames });
+        return KnownAnimationStates.Any(state => string.Equals(state.id, stateId, StringComparison.OrdinalIgnoreCase));
     }
 
     internal string GetAnimationCatalog(string deviceId)
@@ -433,7 +431,8 @@ public sealed partial class CompanionServerManager
         string skinId = SanitizeIdentifier(Field(fields, "skinId"), 48);
         if (string.IsNullOrEmpty(skinId)) skinId = "custom-" + deviceId.Substring(0, Math.Min(8, deviceId.Length)).ToLowerInvariant();
         string stateId = SanitizeIdentifier(Field(fields, "stateId"), 48);
-        if (string.IsNullOrEmpty(stateId)) return ErrorJson("stateId must contain letters, numbers, underscores, or hyphens.", out statusCode, 400);
+        if (string.IsNullOrEmpty(stateId) || !IsKnownAnimationState(stateId))
+            return ErrorJson("Choose one of the listed animation states.", out statusCode, 400);
         string displayName = SanitizeDisplayText(Field(fields, "displayName"), 60);
         if (string.IsNullOrEmpty(displayName)) displayName = skinId;
         int fps = int.TryParse(Field(fields, "fps"), out int parsedFps) ? Math.Clamp(parsedFps, 1, 60) : 10;

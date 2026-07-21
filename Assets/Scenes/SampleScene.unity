@@ -1111,6 +1111,9 @@ MonoBehaviour:
   nameCharacters: ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-
   nameSlotCount: 5
   allowBackButtonInNameEntry: 1
+  restoreLeaderboardPassword: mazinga
+  restoreLeaderboardPasswordCaseSensitive: 0
+  restoreLeaderboardPasswordTimeoutSeconds: 20
   highScoreCelebrationMode: 0
   highScoreVideoPlayer: {fileID: 0}
   highScoreVideo: {fileID: 0}
@@ -1296,13 +1299,7 @@ MonoBehaviour:
   joinTokenLifetimeSeconds: 120
   activeSessionLifetimeMinutes: 120
   qrTextureSize: 384
-  sleepingDogFramesPath: Assets/StreamingAssets/CompanionWeb/Sleeping
-  selectedDogFramesPath: 
-  runningDogFramesPath: Assets/StreamingAssets/CompanionWeb/Running
-  dogAnimationFps: 10
-  dogFrameFilePattern: '*.png'
-  enableDogPngSequenceAnimation: 1
-  companionAnimationSourceRoot: Assets/StreamingAssets/CompanionWeb/
+  companionAnimationSourceRoot: 
   maxAvatarMegabytes: 2
   maxCustomAnimationFrames: 120
   maxCustomAnimationMegabytes: 25
@@ -2660,6 +2657,9 @@ MonoBehaviour:
   cameraCountdownFontSize: 18
   cameraCountdownColor: {r: 1, g: 1, b: 1, a: 1}
   autoPerfectNotes: 1
+  enableCompanionLoginShortcut: 1
+  companionLoginKey: 290
+  companionLoginRequiresDebugEnabled: 1
   showScoreNumber: 1
   showScoreDebugPanel: 1
   recordScoreDebugEntries: 1

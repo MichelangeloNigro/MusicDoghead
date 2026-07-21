@@ -25,6 +25,7 @@ public partial class RhythmGameController
             ResetRuntimeState(resetScore);
 
         runtimeStatePrepared = false;
+        ApplyAudioTime(0f);
 
         audioSource.Play();
         started = true;
@@ -96,12 +97,16 @@ public partial class RhythmGameController
 
     private void PrepareRuntimeAndAudio(bool resetScore)
     {
-        if (!runtimeStatePrepared || preparedResetScore != resetScore)
+        if (audioSource != null)
         {
-            ResetRuntimeState(resetScore);
-            runtimeStatePrepared = true;
-            preparedResetScore = resetScore;
+            audioSource.Stop();
+            ApplyAudioTime(0f);
         }
+        started = false;
+
+        ResetRuntimeState(resetScore);
+        runtimeStatePrepared = true;
+        preparedResetScore = resetScore;
 
         // Music clips are imported without preloaded audio data. Decode/load them
         // during the camera pre-roll instead of making AudioSource.Play do that work
@@ -136,13 +141,19 @@ public partial class RhythmGameController
     public void StopForGameOver()
     {
         if (audioSource != null)
+        {
             audioSource.Stop();
+            ApplyAudioTime(0f);
+        }
 
         for (int i = activeObstacles.Count - 1; i >= 0; i--)
             if (activeObstacles[i] != null)
                 Destroy(activeObstacles[i].gameObject);
 
         activeObstacles.Clear();
+        nextEventIndex = 0;
+        LastResolvedSongTime = 0f;
+        CurrentSection = null;
         started = false;
         runtimeStatePrepared = false;
         songEndRaised = true;

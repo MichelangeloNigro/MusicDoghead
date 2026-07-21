@@ -192,15 +192,16 @@ public partial class RhythmArcadeFlow
             return;
         }
 
-        NavigateWithSubmit(slotElement, ScreenState.HighScoreCinematic, () =>
+        bool registeredPlayerBeforeSave = companionServer != null && companionServer.HasActivePlayer;
+        NavigateWithSubmit(slotElement, registeredPlayerBeforeSave ? ScreenState.HighScoreCinematic : ScreenState.Leaderboard, () =>
         {
             selectedNameSlot++;
             string playerName = new string(nameCharacterIndices.Select(i => alphabet[i]).ToArray());
+            resultHasRegisteredPlayer = registeredPlayerBeforeSave;
             foreach (PlaylistTrackScore track in playlistTrackScores)
-                SaveScore(track.trackId, track.difficulty, playerName, track.score, track.legacyLeaderboardName);
-            ScoreSaveResult saved = SaveScore(resultLeaderboardName, resultDifficulty, playerName, finalScore, resultLegacyLeaderboardName);
+                SaveScore(track.trackId, track.difficulty, playerName, track.score, track.legacyLeaderboardName, resultHasRegisteredPlayer);
+            ScoreSaveResult saved = SaveScore(resultLeaderboardName, resultDifficulty, playerName, finalScore, resultLegacyLeaderboardName, resultHasRegisteredPlayer);
             resultPlayerName = playerName;
-            resultHasRegisteredPlayer = companionServer != null && companionServer.HasActivePlayer;
             resultIsGlobalBest = saved.isGlobalBest;
             resultIsPersonalBest = resultHasRegisteredPlayer && saved.isPersonalBest;
             resultGlobalBest = saved.globalBest;
@@ -208,7 +209,8 @@ public partial class RhythmArcadeFlow
             resultPersonalBest = saved.personalBest;
             resultPersonalRank = saved.personalRank;
             resultCurrentRank = saved.currentRank;
-            StartHighScoreCelebration();
+            if (resultHasRegisteredPlayer) StartHighScoreCelebration();
+            else ShowLeaderboard();
         });
     }
 
@@ -328,55 +330,73 @@ public partial class RhythmArcadeFlow
     {
         VisualElement avatar = root?.Q<VisualElement>("highscore-avatar");
         Label placeholder = root?.Q<Label>("highscore-avatar-placeholder");
-        if (avatar == null) return;
+        VisualElement presentation = root?.Q<VisualElement>("highscore-presentation-animation");
         StopHighScoreProfileVisual();
 
-        if (resultHasRegisteredPlayer && companionServer != null)
+        if (avatar != null)
         {
-            string[] preferredStates = resultIsGlobalBest
-                ? new[] { "global_record", "highscore", "victory" }
-                : resultIsPersonalBest
-                    ? new[] { "personal_best", "highscore", "victory" }
-                    : new[] { "highscore", "victory" };
-            if (companionServer.TryGetActivePlayerPresentationAnimation(preferredStates, out byte[][] frames, out int fps))
+            byte[] png = null;
+            bool loaded = resultHasRegisteredPlayer && companionServer != null && companionServer.TryGetActivePlayerAvatarPng(out png) && png?.Length > 0;
+            if (loaded)
             {
-                foreach (byte[] frame in frames)
+                Texture2D texture = new(2, 2, TextureFormat.RGBA32, false) { name = "Companion High Score Avatar" };
+                if (texture.LoadImage(png, true))
                 {
-                    Texture2D texture = new(2, 2, TextureFormat.RGBA32, false) { name = "Companion High Score Animation" };
-                    if (texture.LoadImage(frame, true)) resultPresentationTextures.Add(texture);
-                    else Destroy(texture);
-                }
-                if (resultPresentationTextures.Count > 0)
-                {
+                    resultAvatarTexture = texture;
+                    avatar.style.backgroundImage = new StyleBackground(texture);
                     SetVisible(placeholder, false);
-                    avatar.style.backgroundImage = new StyleBackground(resultPresentationTextures[0]);
-                    resultPresentationAnimation = StartCoroutine(AnimateHighScoreProfile(avatar, Mathf.Clamp(fps, 1, 60)));
-                    return;
+                }
+                else
+                {
+                    Destroy(texture);
+                    loaded = false;
+                }
+            }
+
+            if (!loaded)
+            {
+                avatar.style.backgroundImage = StyleKeyword.None;
+                if (placeholder != null)
+                {
+                    placeholder.text = string.IsNullOrEmpty(resultPlayerName) ? "?" : resultPlayerName.Substring(0, 1);
+                    SetVisible(placeholder, true);
                 }
             }
         }
 
-        byte[] png = null;
-        bool loaded = resultHasRegisteredPlayer && companionServer != null && companionServer.TryGetActivePlayerAvatarPng(out png) && png?.Length > 0;
-        if (loaded)
+        if (!resultHasRegisteredPlayer || companionServer == null || presentation == null)
         {
-            Texture2D texture = new(2, 2, TextureFormat.RGBA32, false) { name = "Companion High Score Avatar" };
-            if (texture.LoadImage(png, true))
-            {
-                resultAvatarTexture = texture;
-                avatar.style.backgroundImage = new StyleBackground(texture);
-                SetVisible(placeholder, false);
-                return;
-            }
-            Destroy(texture);
+            SetVisible(presentation, false);
+            return;
         }
 
-        avatar.style.backgroundImage = StyleKeyword.None;
-        if (placeholder != null)
+        string[] preferredStates = resultIsGlobalBest
+            ? new[] { "global_record", "highscore", "victory" }
+            : resultIsPersonalBest
+                ? new[] { "personal_best", "highscore", "victory" }
+                : new[] { "highscore", "victory" };
+        if (!companionServer.TryGetActivePlayerPresentationAnimation(preferredStates, out byte[][] frames, out int fps))
         {
-            placeholder.text = string.IsNullOrEmpty(resultPlayerName) ? "?" : resultPlayerName.Substring(0, 1);
-            SetVisible(placeholder, true);
+            SetVisible(presentation, false);
+            return;
         }
+
+        foreach (byte[] frame in frames)
+        {
+            Texture2D texture = new(2, 2, TextureFormat.RGBA32, false) { name = "Companion High Score Animation" };
+            if (texture.LoadImage(frame, true)) resultPresentationTextures.Add(texture);
+            else Destroy(texture);
+        }
+
+        if (resultPresentationTextures.Count == 0)
+        {
+            SetVisible(presentation, false);
+            return;
+        }
+
+        presentation.style.backgroundImage = new StyleBackground(resultPresentationTextures[0]);
+        SetVisible(presentation, true);
+        resultPresentationAnimation = StartCoroutine(AnimateHighScoreProfile(presentation, Mathf.Clamp(fps, 1, 60)));
     }
 
     private IEnumerator AnimateHighScoreProfile(VisualElement avatar, int fps)
@@ -402,6 +422,12 @@ public partial class RhythmArcadeFlow
         foreach (Texture2D texture in resultPresentationTextures)
             if (texture != null) Destroy(texture);
         resultPresentationTextures.Clear();
+        VisualElement presentation = root?.Q<VisualElement>("highscore-presentation-animation");
+        if (presentation != null)
+        {
+            presentation.style.backgroundImage = StyleKeyword.None;
+            SetVisible(presentation, false);
+        }
         if (resultAvatarTexture != null)
         {
             Destroy(resultAvatarTexture);
