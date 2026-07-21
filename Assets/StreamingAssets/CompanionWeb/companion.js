@@ -3,9 +3,14 @@
   const storage = { device: 'dogbeat.companion.deviceId', username: 'dogbeat.companion.username', volume: 'dogbeat.companion.phoneVolume' };
   const $ = id => document.getElementById(id);
   const storedVolume = Number(localStorage.getItem(storage.volume) ?? 1);
+  const initialJoinToken = new URLSearchParams(location.search).get('join') || '';
   const app = {
     deviceId: localStorage.getItem(storage.device) || createDeviceId(),
     username: (localStorage.getItem(storage.username) || '').toUpperCase(),
+    joinToken: initialJoinToken,
+    isCurrentPlayer: false,
+    isRegistered: validUsername((localStorage.getItem(storage.username) || '').toUpperCase()),
+    joinError: '',
     state: null,
     tracks: [],
     difficulty: 'medium',
@@ -15,7 +20,12 @@
     phoneVolume: Number.isFinite(storedVolume) ? Math.max(0, Math.min(1, storedVolume)) : 1,
     events: null,
     leaderboardTimer: null,
-    dogAnimations: { sleeping: [], running: [] },
+    profile: null,
+    animationSkins: [],
+    defaultSkinId: '',
+    selectedSkinId: '',
+    legacySkinId: 'legacy_default_dog',
+    dogAnimations: { sleeping: [], selected: [], running: [] },
     dogAnimationFps: 10,
     dogAnimationTimer: null,
     dogAnimationState: '',
@@ -57,14 +67,40 @@
     if (!validUsername(normalized)) throw new Error('Use exactly 5 letters or numbers.');
     const result = await api('/api/register-user', { method: 'POST', body: { username: normalized } });
     app.username = result.username;
+    app.isRegistered = true;
     localStorage.setItem(storage.username, app.username);
     updateIdentity();
     return result;
+  }
+  async function claimSessionIfPresent() {
+    if (!app.joinToken) return false;
+    const result = await api('/api/session/join', { method: 'POST', body: { username: app.username, joinToken: app.joinToken } });
+    app.isCurrentPlayer = Boolean(result.isCurrentPlayer);
+    app.joinError = '';
+    app.joinToken = '';
+    history.replaceState({}, document.title, location.pathname);
+    renderSession();
+    return app.isCurrentPlayer;
+  }
+  async function refreshSession() {
+    try { app.isCurrentPlayer = Boolean((await api('/api/session')).isCurrentPlayer); }
+    catch (_) { app.isCurrentPlayer = false; }
+    renderSession();
+  }
+  function renderSession() {
+    $('sessionBadge').textContent = app.isCurrentPlayer ? `ACTIVE PLAYER · ${app.username}` : app.joinError ? 'QR LOGIN FAILED · RESCAN' : app.isRegistered ? `REGISTERED · ${app.username}` : 'ANONYMOUS SPECTATOR';
+    $('sessionBadge').classList.toggle('spectator', !app.isCurrentPlayer);
+    $('playerSession').textContent = app.isCurrentPlayer ? `Active as ${app.username}` : app.isRegistered ? `Registered as ${app.username}` : 'Anonymous spectator';
+    $('logoutPlayer').classList.toggle('hidden', !app.isCurrentPlayer);
   }
   function updateIdentity() {
     $('menuUsername').textContent = app.username || '-----';
     $('scoresUsername').textContent = app.username || '-----';
     $('settingsUsername').value = app.username || '';
+    $('profileUsername').textContent = app.username || '-----';
+    const initial = app.username ? app.username[0] : '?';
+    $('headerAvatarFallback').textContent = initial;
+    $('profileAvatarFallback').textContent = initial;
     $('deviceId').textContent = app.deviceId.length > 18 ? `${app.deviceId.slice(0, 8)}…${app.deviceId.slice(-6)}` : app.deviceId;
   }
   function formatTime(seconds) {
@@ -82,59 +118,162 @@
     $('dogFrame').removeAttribute('src');
   }
   function playDogSequence(requestedState) {
-    const state = requestedState === 'running' ? 'running' : 'sleeping';
-    const frames = app.dogAnimations[state] || [];
-    if (!frames.length || app.dogFailedStates.has(state)) {
-      app.dogAnimationState = state;
+    const resolved = resolveDogAnimation(requestedState);
+    if (!resolved || !resolved.frames.length || app.dogFailedStates.has(resolved.key)) {
+      app.dogAnimationState = requestedState || 'sleeping';
       useCssDog();
       return;
     }
-    if (app.dogAnimationState === state && $('dog').classList.contains('png-sequence')) return;
+    if (app.dogAnimationState === resolved.key && $('dog').classList.contains('png-sequence')) return;
     stopDogSequence();
-    app.dogAnimationState = state;
+    app.dogAnimationState = resolved.key;
     app.dogAnimationFrame = 0;
     const image = $('dogFrame');
     image.onerror = () => {
-      app.dogFailedStates.add(state);
-      useCssDog();
+      app.dogFailedStates.add(resolved.key);
+      playDogSequence(requestedState);
     };
     $('dog').classList.add('png-sequence');
     image.classList.remove('hidden');
-    image.src = frames[0];
-    if (frames.length > 1) {
+    image.src = resolved.frames[0];
+    if (resolved.frames.length > 1) {
       app.dogAnimationTimer = setInterval(() => {
-        app.dogAnimationFrame = (app.dogAnimationFrame + 1) % frames.length;
-        image.src = frames[app.dogAnimationFrame];
-      }, Math.max(16, Math.round(1000 / app.dogAnimationFps)));
+        app.dogAnimationFrame = (app.dogAnimationFrame + 1) % resolved.frames.length;
+        image.src = resolved.frames[app.dogAnimationFrame];
+      }, Math.max(16, Math.round(1000 / resolved.fps)));
     }
   }
-  async function loadDogAnimations() {
-    try {
-      const config = await api('/api/dog-animation-config');
-      app.dogAnimationFps = Math.max(1, Math.min(60, Number(config.fps) || 10));
-      app.dogAnimations.sleeping = config.enabled && config.animations ? (config.animations.sleeping || []) : [];
-      app.dogAnimations.running = config.enabled && config.animations ? (config.animations.running || []) : [];
-      app.dogFailedStates.clear();
-      [...app.dogAnimations.sleeping, ...app.dogAnimations.running].forEach(url => { const frame = new Image(); frame.src = url; });
-      playDogSequence(app.state && app.state.dogState);
-    } catch (_) {
-      app.dogAnimations = { sleeping: [], running: [] };
-      useCssDog();
+
+  function skinById(id) { return app.animationSkins.find(skin => skin.id === id); }
+  function stateFromSkin(skin, stateId) { return skin && (skin.states || []).find(state => state.id === stateId); }
+  function normalizeDogState(state) {
+    const value = String(state || '').toLowerCase();
+    if (value === 'selected') return 'standing';
+    return ['running', 'standing', 'sleeping'].includes(value) ? value : 'sleeping';
+  }
+  function hasUsableFrames(skin) {
+    return Boolean(skin && Array.isArray(skin.states) && skin.states.some(state => Array.isArray(state.frames) && state.frames.length));
+  }
+  function resolveDogAnimation(requestedState) {
+    const requested = normalizeDogState(requestedState);
+    const compatible = requested === 'running' ? ['running','standing','sleeping'] : requested === 'standing' ? ['standing','sleeping'] : ['sleeping','standing'];
+    const attempts = [];
+    const seen = new Set();
+    function addSkinStates(skin) {
+      if (!hasUsableFrames(skin) || seen.has(skin.id)) return;
+      seen.add(skin.id);
+      compatible.forEach(state => attempts.push([skin, state]));
     }
+    addSkinStates(skinById(app.selectedSkinId));
+    addSkinStates(skinById(app.defaultSkinId));
+    addSkinStates(skinById(app.legacySkinId));
+    app.animationSkins.filter(skin => skin && skin.isDefault).forEach(addSkinStates);
+    for (const [skin, stateId] of attempts) {
+      const state = stateFromSkin(skin, stateId);
+      if (state && Array.isArray(state.frames) && state.frames.length) {
+        const key = `${skin.id}:${stateId}`;
+        if (!app.dogFailedStates.has(key)) return { key, frames: state.frames, fps: Math.max(1, Math.min(60, Number(state.fps || skin.fps) || 10)) };
+      }
+    }
+    return null;
+  }
+
+  function buildLegacyDogSkin(config) {
+    if (!config || config.enabled === false || !config.animations) return null;
+    const sleeping = Array.isArray(config.animations.sleeping) ? config.animations.sleeping.filter(Boolean) : [];
+    const selected = Array.isArray(config.animations.selected) ? config.animations.selected.filter(Boolean) : [];
+    const standing = Array.isArray(config.animations.standing) ? config.animations.standing.filter(Boolean) : selected;
+    const running = Array.isArray(config.animations.running) ? config.animations.running.filter(Boolean) : [];
+    const any = sleeping.length || standing.length || running.length;
+    if (!any) return null;
+    const states = [];
+    const sleepingFrames = sleeping.length ? sleeping : (standing.length ? standing : running);
+    const standingFrames = standing.length ? standing : sleepingFrames;
+    const runningFrames = running.length ? running : standingFrames;
+    if (sleepingFrames.length) states.push({ id: 'sleeping', frames: sleepingFrames });
+    if (standingFrames.length) {
+      states.push({ id: 'standing', frames: standingFrames });
+      states.push({ id: 'selected', frames: standingFrames });
+    }
+    if (runningFrames.length) states.push({ id: 'running', frames: runningFrames });
+    return {
+      id: app.legacySkinId,
+      displayName: 'Default Dog',
+      author: 'Inspector',
+      fps: Math.max(1, Math.min(60, Number(config.fps) || 10)),
+      isDefault: true,
+      isPublic: true,
+      states
+    };
+  }
+
+  function mergeSkins(catalogSkins, legacySkin) {
+    const result = [];
+    const seen = new Set();
+    (catalogSkins || []).forEach(skin => {
+      if (!skin || !skin.id || seen.has(skin.id)) return;
+      result.push(skin);
+      seen.add(skin.id);
+    });
+    if (legacySkin && !seen.has(legacySkin.id)) result.push(legacySkin);
+    return result;
+  }
+
+  function preloadDogFrames() {
+    const seen = new Set();
+    [skinById(app.selectedSkinId), skinById(app.defaultSkinId), skinById(app.legacySkinId)]
+      .filter(Boolean)
+      .forEach(skin => (skin.states || []).forEach(state => (state.frames || []).forEach(url => {
+        if (!url || seen.has(url)) return;
+        seen.add(url);
+        const frame = new Image();
+        frame.src = url;
+      })));
+  }
+
+  async function loadDogAnimations() {
+    let catalog = null;
+    let legacyConfig = null;
+    try { catalog = await api('/api/animation-catalog'); } catch (_) {}
+    try { legacyConfig = await api('/api/dog-animation-config'); } catch (_) {}
+
+    const catalogSkins = catalog && catalog.enabled !== false && Array.isArray(catalog.skins) ? catalog.skins : [];
+    const legacySkin = buildLegacyDogSkin(legacyConfig);
+    app.animationSkins = mergeSkins(catalogSkins, legacySkin);
+    const firstUsableSkin = app.animationSkins.find(hasUsableFrames);
+    app.defaultSkinId = catalog && catalog.defaultSkinId && skinById(catalog.defaultSkinId)
+      ? catalog.defaultSkinId
+      : legacySkin ? legacySkin.id : firstUsableSkin ? firstUsableSkin.id : '';
+    const requestedSkinId = catalog && catalog.selectedSkinId ? catalog.selectedSkinId : (app.profile && app.profile.selectedSkinId) || app.selectedSkinId;
+    app.selectedSkinId = skinById(requestedSkinId) ? requestedSkinId : app.defaultSkinId;
+    app.dogFailedStates.clear();
+    preloadDogFrames();
+    renderAnimationCatalog();
+    playDogSequence(app.state && app.state.dogState);
   }
   function renderState(state) {
     const previous = app.state;
     app.state = state;
     setConnected(true);
+    app.isCurrentPlayer = Boolean(state.isCurrentPlayer);
+    app.isRegistered = validUsername(state.username);
+    renderSession();
     $('gameScreen').textContent = (state.screen || 'unknown').replace(/_/g, ' ');
-    const hasTrack = Boolean(state.trackTitle) && ['gameplay','pause','track_starting','results','name_entry','leaderboard'].includes(state.screen);
+    const hasTrack = Boolean(state.trackTitle);
     $('nothingPlaying').classList.toggle('hidden', hasTrack);
     $('nowPlaying').classList.toggle('hidden', !hasTrack);
-    $('liveStats').classList.toggle('hidden', !hasTrack);
-    $('dog').classList.toggle('running', state.dogState === 'running');
-    $('dog').classList.toggle('sleeping', state.dogState !== 'running');
-    $('dog').setAttribute('aria-label', state.dogState === 'running' ? 'Dog running' : 'Dog sleeping');
-    playDogSequence(state.dogState);
+    const liveRunVisible = hasTrack && app.isCurrentPlayer && ['gameplay','pause','track_starting'].includes(state.screen);
+    $('liveStats').classList.toggle('hidden', !liveRunVisible);
+    $('trackStatsPanel').classList.toggle('hidden', !hasTrack);
+    $('sortPanel').classList.toggle('hidden', !app.isCurrentPlayer || !state.canSortTracks);
+    $('otherPlayerNotice').classList.toggle('hidden', !state.isPlaying || app.isCurrentPlayer || !app.isRegistered);
+    const dogState = normalizeDogState(state.dogState);
+    $('dog').classList.toggle('running', dogState === 'running');
+    $('dog').classList.toggle('standing', dogState === 'standing');
+    $('dog').classList.toggle('selected', dogState === 'standing');
+    $('dog').classList.toggle('sleeping', dogState === 'sleeping');
+    $('dog').setAttribute('aria-label', dogState === 'running' ? 'Dog running' : dogState === 'standing' ? 'Dog ready for selected track' : 'Dog sleeping');
+    playDogSequence(dogState);
     const stateDifficulty = String(state.difficulty || '').toLowerCase();
     if (['easy','medium','hard'].includes(stateDifficulty) &&
         (!previous || previous.trackId !== state.trackId || previous.difficulty !== state.difficulty)) {
@@ -145,6 +284,9 @@
         $('trackSelect').value = state.trackId;
     }
     if (hasTrack) {
+      $('trackContext').textContent = state.isPlaying || ['gameplay','pause','track_starting'].includes(state.screen)
+        ? 'NOW PLAYING'
+        : ['results','name_entry','leaderboard'].includes(state.screen) ? 'LAST PLAYED' : 'SELECTED ON ARCADE';
       $('trackTitle').textContent = state.trackTitle;
       $('trackArtist').textContent = state.artist || (state.isPlaying ? 'Playing on the arcade' : state.screen.replace(/_/g, ' '));
       $('difficulty').textContent = state.difficulty || '—';
@@ -154,6 +296,11 @@
       $('score').textContent = Number(state.score || 0).toLocaleString();
       $('combo').textContent = Number(state.combo || 0).toLocaleString();
       $('rank').textContent = state.rankPosition > 0 ? `#${state.rankPosition}` : '—';
+      $('personalBest').textContent = Number(state.personalBest || 0).toLocaleString();
+      $('playCount').textContent = Number(state.totalTimesPlayed || 0).toLocaleString();
+      $('likeCount').textContent = Number(state.likesTotal || 0).toLocaleString();
+      $('likeButton').disabled = !app.isCurrentPlayer || Boolean(state.likedByCurrentDevice);
+      $('likeButton').textContent = state.likedByCurrentDevice ? 'Liked' : app.isCurrentPlayer ? 'Like this track' : 'Scan QR to like';
     }
     syncPhoneAudio(state, hasTrack);
     const leaderboardVisible = $('page-leaderboard').classList.contains('active');
@@ -162,6 +309,59 @@
       clearTimeout(app.leaderboardTimer);
       app.leaderboardTimer = setTimeout(renderLeaderboard, 250);
     }
+  }
+  async function loadCurrentContext() {
+    try { renderCurrentContext(await api('/api/current-track-context')); }
+    catch (_) {}
+  }
+  function renderCurrentContext(context) {
+    app.isCurrentPlayer = Boolean(context.isActivePlayer);
+    app.isRegistered = Boolean(context.isRegisteredUser);
+    renderSession();
+    const track = context.track;
+    const entries = Array.isArray(context.leaderboard) ? context.leaderboard : [];
+    $('homePersonalBest').classList.toggle('hidden', !app.isRegistered || !track);
+    $('historicalBest').textContent = Number(context.userBest || 0).toLocaleString();
+    $('historicalRank').textContent = context.userRank > 0 ? `HISTORICAL RANK #${context.userRank}` : 'NO SAVED RANK';
+    $('homeLeaderboardList').innerHTML = !track ? emptyCard('No track selected.') : entries.length
+      ? entries.map(entry => `<div class="rank-row ${entry.username === app.username ? 'me' : ''}"><strong>#${entry.position}</strong><span>${escapeHtml(entry.username)}</span><span class="points">${Number(entry.score).toLocaleString()}</span></div>`).join('')
+      : emptyCard('No scores yet for this difficulty.');
+    if (!track) {
+      $('infoTitle').textContent = 'No track selected';
+      ['infoArtist','infoUploader','infoSourceType','infoSourcePlatform','infoDifficulty','infoDifficulties','infoDuration','infoDate','infoDifficultyPlays','infoTags','infoOriginalSource','infoOriginalTrackId'].forEach(id => { $(id).textContent = '—'; });
+      $('infoLikes').textContent = '0'; $('infoPlays').textContent = '0'; $('infoDownloadAllowed').textContent = 'NO';
+      $('sourceLink').classList.add('hidden'); $('downloadLink').classList.add('hidden');
+      return;
+    }
+    $('infoTitle').textContent = track.title || 'Untitled track';
+    $('infoArtist').textContent = track.artist || '—';
+    $('infoUploader').textContent = track.uploaderUsername || '—';
+    $('infoSourceType').textContent = track.sourceType || '—';
+    $('infoSourcePlatform').textContent = track.sourcePlatform || '—';
+    $('infoDifficulty').textContent = (context.difficulty || '—').toUpperCase();
+    $('infoDifficulties').textContent = (track.availableDifficulties || []).map(x => String(x).toUpperCase()).join(' / ') || '—';
+    $('infoDuration').textContent = formatTime(track.duration);
+    $('infoDate').textContent = track.dateAdded || '—';
+    $('infoLikes').textContent = Number(track.likesTotal || 0).toLocaleString();
+    $('infoPlays').textContent = Number(track.totalTimesPlayed || 0).toLocaleString();
+    $('infoDifficultyPlays').textContent = (track.timesPlayedByDifficulty || []).map(x => `${String(x.difficulty).toUpperCase()}: ${x.count}`).join(' · ') || '—';
+    $('infoTags').textContent = (track.tags || []).join(', ') || '—';
+    $('infoOriginalSource').textContent = track.originalSource || '—';
+    $('infoOriginalTrackId').textContent = track.originalTrackId || '—';
+    $('infoDownloadAllowed').textContent = context.downloadAllowed ? 'YES' : 'NO';
+    const safeSource = safeHttpUrl(context.sourceUrl);
+    $('sourceLink').classList.toggle('hidden', !safeSource);
+    if (safeSource) {
+      $('sourceLink').href = safeSource;
+      $('sourceLink').textContent = track.sourcePlatform === 'youtube' ? 'Open YouTube' : 'Open source link';
+    } else $('sourceLink').removeAttribute('href');
+    $('downloadLink').classList.toggle('hidden', !context.downloadAllowed);
+    if (context.downloadAllowed) $('downloadLink').href = query('/api/track-download', { trackId: track.id });
+    else $('downloadLink').removeAttribute('href');
+  }
+  function safeHttpUrl(value) {
+    try { const url = new URL(value); return ['http:','https:'].includes(url.protocol) ? url.href : ''; }
+    catch (_) { return ''; }
   }
   function audioUrl(trackId) {
     return query('/api/audio', { trackId });
@@ -216,19 +416,147 @@
     const node = document.createElement('span'); node.textContent = value == null ? '' : String(value); return node.innerHTML;
   }
   async function renderScores() {
-    const target = $('scoresList'); target.innerHTML = emptyCard('Loading scores…');
+    const target = $('scoresList');
+    if (!app.isRegistered) { target.innerHTML = emptyCard('Register a 5-character username in Settings to view personal scores.'); return; }
+    target.innerHTML = emptyCard('Loading scores…');
     try {
       const data = await api('/api/my-scores');
       target.innerHTML = data.scores.length ? data.scores.map(score => `<article><h3>${escapeHtml(score.trackTitle)}</h3><div class="card-meta"><span>${score.difficulty ? escapeHtml(score.difficulty.toUpperCase()) : 'ALL DIFFICULTIES'}</span><span>RANK #${score.rankPosition}</span><strong>${Number(score.score).toLocaleString()} PTS</strong></div></article>`).join('') : emptyCard(`No leaderboard scores found for ${app.username}.`);
     } catch (error) { target.innerHTML = emptyCard(error.message); }
   }
   async function renderUploads() {
-    const target = $('uploadsList'); target.innerHTML = emptyCard('Loading uploads…');
+    const target = $('uploadsList');
+    if (!app.isRegistered) { target.innerHTML = emptyCard('Register a 5-character username in Settings to view personal uploads.'); return; }
+    target.innerHTML = emptyCard('Loading uploads…');
     try {
       const data = await api('/api/my-uploads');
       target.innerHTML = data.uploads.length ? data.uploads.map(track => `<article><h3>${escapeHtml(track.title)}</h3><div class="card-meta"><span>${escapeHtml(track.artist || 'Unknown artist')}</span><span>${escapeHtml((track.availableDifficulties || []).join(' / ').toUpperCase())}</span><span>${escapeHtml(track.sourceType || 'upload')}</span></div></article>`).join('') : emptyCard('Your uploaded tracks will appear here. Upload generation is coming next.');
     } catch (error) { target.innerHTML = emptyCard(error.message); }
   }
+
+  function setProfileAvatar(url) {
+    const images = [$('headerAvatar'), $('profileAvatar')];
+    const fallbacks = [$('headerAvatarFallback'), $('profileAvatarFallback')];
+    if (!url) {
+      images.forEach(image => { image.classList.add('hidden'); image.removeAttribute('src'); });
+      fallbacks.forEach(item => item.classList.remove('hidden'));
+      return;
+    }
+    const source = `${url}${url.includes('?') ? '&' : '?'}cache=${Date.now()}`;
+    images.forEach((image, index) => {
+      image.onload = () => { image.classList.remove('hidden'); fallbacks[index].classList.add('hidden'); };
+      image.onerror = () => { image.classList.add('hidden'); fallbacks[index].classList.remove('hidden'); };
+      image.src = source;
+    });
+  }
+
+  async function loadProfile() {
+    $('avatarButton').disabled = !app.isRegistered;
+    $('animationUploadButton').disabled = !app.isRegistered;
+    if (!app.isRegistered) {
+      app.profile = null;
+      setProfileAvatar('');
+      $('profileUpdated').textContent = 'Register a username to create a profile.';
+      return;
+    }
+    try {
+      app.profile = await api('/api/profile');
+      app.selectedSkinId = app.profile.selectedSkinId || app.selectedSkinId;
+      $('profileUsername').textContent = app.profile.username || app.username;
+      $('profileUpdated').textContent = app.profile.updatedAt ? `Updated ${new Date(app.profile.updatedAt).toLocaleString()}` : 'Profile ready';
+      setProfileAvatar(app.profile.avatarUrl || '');
+    } catch (error) {
+      $('profileUpdated').textContent = error.message;
+      setProfileAvatar('');
+    }
+  }
+
+  function renderAnimationCatalog() {
+    const select = $('skinSelect');
+    const skins = app.animationSkins || [];
+    select.replaceChildren(...skins.map(skin => {
+      const option = document.createElement('option');
+      option.value = skin.id;
+      option.textContent = `${skin.displayName || skin.id}${skin.isPublic ? '' : ' · PRIVATE'}`;
+      return option;
+    }));
+    if (skins.some(skin => skin.id === app.selectedSkinId)) select.value = app.selectedSkinId;
+    select.disabled = skins.length === 0;
+    $('selectSkinButton').disabled = skins.length === 0 || !app.isRegistered;
+    const selected = skinById(app.selectedSkinId);
+    $('selectedAnimationInfo').textContent = selected
+      ? `${selected.displayName || selected.id} · ${selected.author || 'Unknown author'} · ${(selected.states || []).map(state => state.id).join(', ') || 'no states'}`
+      : 'No PNG animation skin is available. The CSS dog will be used.';
+  }
+
+  async function submitAvatar(event) {
+    event.preventDefault();
+    const file = $('avatarInput').files[0];
+    if (!file) { $('avatarStatus').textContent = 'Choose a PNG or JPEG image.'; return; }
+    const form = new FormData();
+    form.append('deviceId', app.deviceId);
+    form.append('username', app.username);
+    form.append('avatar', file, file.name);
+    $('avatarButton').disabled = true;
+    $('avatarStatus').textContent = 'Uploading and resizing avatar…';
+    try {
+      const response = await fetch(query('/api/profile/avatar'), { method: 'POST', body: form, cache: 'no-store' });
+      const data = await response.json().catch(() => ({ error: 'Invalid avatar response.' }));
+      if (!response.ok) throw new Error(data.error || `Avatar upload failed (${response.status}).`);
+      app.profile = data;
+      setProfileAvatar(data.avatarUrl || '');
+      $('avatarStatus').textContent = 'Avatar saved.';
+    } catch (error) { $('avatarStatus').textContent = error.message; }
+    finally { $('avatarButton').disabled = false; }
+  }
+
+  async function selectSkin() {
+    const skinId = $('skinSelect').value;
+    if (!skinId) return;
+    if (skinId === app.legacySkinId) {
+      app.selectedSkinId = skinId;
+      renderAnimationCatalog();
+      playDogSequence(app.state && app.state.dogState);
+      $('selectedAnimationInfo').textContent = 'Using the default dog frames from the Unity Inspector.';
+      return;
+    }
+    $('selectSkinButton').disabled = true;
+    try {
+      app.profile = await api('/api/profile/skin/select', { method: 'POST', body: { username: app.username, skinId } });
+      app.selectedSkinId = app.profile.selectedSkinId || skinId;
+      await loadDogAnimations();
+      $('selectedAnimationInfo').textContent = `Selected ${skinById(app.selectedSkinId)?.displayName || app.selectedSkinId}.`;
+    } catch (error) { $('selectedAnimationInfo').textContent = error.message; }
+    finally { $('selectSkinButton').disabled = false; }
+  }
+
+  async function submitAnimationState(event) {
+    event.preventDefault();
+    const files = Array.from($('customFrames').files || []);
+    const stateId = $('customStateId').value.trim();
+    if (!stateId || !files.length) { $('animationUploadStatus').textContent = 'Choose a state ID and one or more PNG frames.'; return; }
+    if (files.some(file => !file.name.toLowerCase().endsWith('.png'))) { $('animationUploadStatus').textContent = 'Every frame must be a PNG.'; return; }
+    const form = new FormData();
+    form.append('deviceId', app.deviceId);
+    form.append('username', app.username);
+    form.append('skinId', $('customSkinId').value.trim());
+    form.append('displayName', $('customSkinName').value.trim());
+    form.append('stateId', stateId);
+    form.append('fps', $('customAnimationFps').value);
+    files.forEach(file => form.append('frames', file, file.name));
+    $('animationUploadButton').disabled = true;
+    $('animationUploadStatus').textContent = `Uploading ${files.length} frame${files.length === 1 ? '' : 's'}…`;
+    try {
+      const response = await fetch(query('/api/profile/skin/upload-state'), { method: 'POST', body: form, cache: 'no-store' });
+      const data = await response.json().catch(() => ({ error: 'Invalid animation upload response.' }));
+      if (!response.ok) throw new Error(data.error || `Animation upload failed (${response.status}).`);
+      $('animationUploadStatus').textContent = 'Animation state saved. Select its skin above to use it.';
+      await loadProfile();
+      await loadDogAnimations();
+    } catch (error) { $('animationUploadStatus').textContent = error.message; }
+    finally { $('animationUploadButton').disabled = false; }
+  }
+
   async function loadCapabilities() {
     try {
       const capabilities = await api('/api/capabilities');
@@ -246,6 +574,7 @@
   function setGenerationControlsDisabled(disabled) {
     $('uploadButton').disabled = disabled;
     $('mp3Input').disabled = disabled;
+    $('uploadSourceUrl').disabled = disabled;
     ['youtubeInput','youtubeTitle','youtubeArtist','youtubeDifficulty','youtubeButton'].forEach(id => {
       $(id).disabled = disabled || !app.youtubeEnabled;
     });
@@ -285,6 +614,7 @@
     form.append('difficulty', $('uploadDifficulty').value);
     form.append('title', $('uploadTitle').value.trim());
     form.append('artist', $('uploadArtist').value.trim());
+    form.append('sourceUrl', $('uploadSourceUrl').value.trim());
     form.append('file', file, file.name);
     setGenerationControlsDisabled(true);
     setUploadStatus('uploading', .01, 'Uploading MP3 to the arcade…');
@@ -358,9 +688,10 @@
   function showPage(name) {
     document.querySelectorAll('.page').forEach(page => page.classList.toggle('active', page.id === `page-${name}`));
     document.querySelectorAll('nav button').forEach(button => button.classList.toggle('active', button.dataset.page === name));
-    $('pageTitle').textContent = ({ home:'HOME', scores:'MY SCORES', uploads:'MY UPLOADS', leaderboard:'LEADERBOARD', upload:'UPLOAD MUSIC', settings:'SETTINGS' })[name] || name.toUpperCase();
+    $('pageTitle').textContent = ({ home:'HOME', profile:'PROFILE', scores:'MY SCORES', uploads:'MY UPLOADS', leaderboard:'LEADERBOARD', upload:'UPLOAD MUSIC', settings:'SETTINGS' })[name] || name.toUpperCase();
     closeMenu();
     if (name === 'scores') renderScores();
+    if (name === 'profile') { loadProfile(); loadDogAnimations(); }
     if (name === 'uploads') renderUploads();
     if (name === 'leaderboard') renderLeaderboard();
   }
@@ -372,8 +703,14 @@
   function closeMenu() { $('sideMenu').classList.remove('open'); $('menuShade').classList.remove('open'); $('sideMenu').setAttribute('aria-hidden','true'); $('menuButton').setAttribute('aria-expanded','false'); }
 
   $('menuButton').addEventListener('click', toggleMenu);
+  $('headerProfile').addEventListener('click', () => showPage('profile'));
   $('menuShade').addEventListener('click', closeMenu);
   document.querySelectorAll('nav button').forEach(button => button.addEventListener('click', () => showPage(button.dataset.page)));
+  document.querySelectorAll('[data-home-tab]').forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('[data-home-tab]').forEach(item => item.classList.toggle('active', item === button));
+    document.querySelectorAll('.home-tab').forEach(tab => tab.classList.toggle('active', tab.id === `home-tab-${button.dataset.homeTab}`));
+    loadCurrentContext();
+  }));
   document.querySelectorAll('.difficulty-buttons button').forEach(button => button.addEventListener('click', () => {
     app.difficulty = button.dataset.difficulty;
     document.querySelectorAll('.difficulty-buttons button').forEach(item => item.classList.toggle('active', item === button));
@@ -381,6 +718,30 @@
   }));
   document.querySelector('[data-difficulty="medium"]').classList.add('active');
   $('trackSelect').addEventListener('change', renderLeaderboard);
+  $('likeButton').addEventListener('click', async () => {
+    if (!app.isCurrentPlayer || !app.state || !app.state.trackId) return;
+    try {
+      const result = await api('/api/track-like', { method: 'POST', body: { trackId: app.state.trackId } });
+      app.state.likesTotal = result.likesTotal;
+      app.state.likedByCurrentDevice = true;
+      renderState(app.state);
+      await loadTracks();
+    } catch (error) { $('likeButton').textContent = error.message; }
+  });
+  $('applySort').addEventListener('click', async () => {
+    if (!app.isCurrentPlayer) return;
+    const button = $('applySort');
+    button.disabled = true;
+    try { await api('/api/track-sort', { method: 'POST', body: { sortMode: $('sortMode').value } }); button.textContent = 'Applied'; }
+    catch (error) { button.textContent = error.message; }
+    setTimeout(() => { button.disabled = false; button.textContent = 'Apply'; }, 1500);
+  });
+  $('logoutPlayer').addEventListener('click', async () => {
+    try { await api('/api/session/logout', { method: 'POST', body: {} }); } catch (_) {}
+    app.isCurrentPlayer = false;
+    renderSession();
+    await fallbackState();
+  });
   $('volume').addEventListener('input', event => {
     app.phoneVolume = Number(event.target.value);
     $('spectatorAudio').volume = app.phoneVolume;
@@ -407,36 +768,58 @@
   $('settingsUsername').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5); });
   $('setupForm').addEventListener('submit', async event => {
     event.preventDefault(); $('setupError').textContent = '';
-    try { await register($('setupUsername').value); $('setup').classList.add('hidden'); openEvents(); await fallbackState(); await loadTracks(); await loadCapabilities(); await loadDogAnimations(); }
+    try { await register($('setupUsername').value); await claimSessionIfPresent(); await refreshSession(); $('setup').classList.add('hidden'); openEvents(); await fallbackState(); await loadCurrentContext(); await loadTracks(); await loadCapabilities(); await loadProfile(); await loadDogAnimations(); }
     catch (error) { $('setupError').textContent = error.message; setConnected(false); }
   });
   $('saveUsername').addEventListener('click', async () => {
     $('settingsError').textContent = '';
-    try { await register($('settingsUsername').value); $('settingsError').textContent = 'Username updated.'; }
+    try { await register($('settingsUsername').value); await refreshSession(); await loadCurrentContext(); await loadProfile(); await loadDogAnimations(); $('settingsError').textContent = 'Username updated.'; }
     catch (error) { $('settingsError').textContent = error.message; }
   });
   $('uploadForm').addEventListener('submit', submitUpload);
   $('youtubeButton').addEventListener('click', submitYouTubeImport);
+  $('avatarForm').addEventListener('submit', submitAvatar);
+  $('selectSkinButton').addEventListener('click', selectSkin);
+  $('animationUploadForm').addEventListener('submit', submitAnimationState);
 
   async function boot() {
     updateIdentity();
     $('volume').value = app.phoneVolume;
     $('volumeValue').textContent = `${Math.round(app.phoneVolume * 100)}%`;
     $('spectatorAudio').volume = app.phoneVolume;
-    if (!validUsername(app.username)) { $('setup').classList.remove('hidden'); return; }
-    $('setupUsername').value = app.username;
-    try {
-      await register(app.username);
+    if (!validUsername(app.username)) {
+      app.isRegistered = false;
+      renderSession();
+      if (app.joinToken) { $('setup').classList.remove('hidden'); return; }
       $('setup').classList.add('hidden');
       openEvents();
       await fallbackState();
+      await loadCurrentContext();
       await loadTracks();
       await loadCapabilities();
+      await loadProfile();
+      await loadDogAnimations();
+      return;
+    }
+    $('setupUsername').value = app.username;
+    try {
+      await register(app.username);
+      try { await claimSessionIfPresent(); }
+      catch (joinError) { app.joinError = joinError.message; $('settingsError').textContent = `QR login failed: ${joinError.message}`; app.joinToken = ''; history.replaceState({}, document.title, location.pathname); }
+      await refreshSession();
+      $('setup').classList.add('hidden');
+      openEvents();
+      await fallbackState();
+      await loadCurrentContext();
+      await loadTracks();
+      await loadCapabilities();
+      await loadProfile();
       await loadDogAnimations();
     } catch (error) {
       $('setup').classList.remove('hidden'); $('setupError').textContent = `Cannot reach the game: ${error.message}`; setConnected(false);
     }
   }
   setInterval(() => { if (!app.connected) fallbackState(); }, 2500);
+  setInterval(() => { if (app.connected) loadCurrentContext(); }, 1000);
   boot();
 })();

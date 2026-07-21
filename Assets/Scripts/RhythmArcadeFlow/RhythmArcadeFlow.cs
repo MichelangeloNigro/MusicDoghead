@@ -17,7 +17,28 @@ public partial class RhythmArcadeFlow : MonoBehaviour
 
     [Serializable] private class ScoreEntry { public string name; public int score; }
     [Serializable] private class ScoreTable { public List<ScoreEntry> entries = new List<ScoreEntry>(); }
-    private class PlaylistTrackScore { public string songName; public string difficulty; public int score; }
+    private class PlaylistTrackScore { public string songName; public string trackId; public string legacyLeaderboardName; public string difficulty; public int score; }
+    private readonly struct ScoreSaveResult
+    {
+        public readonly bool isGlobalBest;
+        public readonly bool isPersonalBest;
+        public readonly int globalBest;
+        public readonly string globalBestName;
+        public readonly int personalBest;
+        public readonly int personalRank;
+        public readonly int currentRank;
+
+        public ScoreSaveResult(bool isGlobalBest, bool isPersonalBest, int globalBest, string globalBestName, int personalBest, int personalRank, int currentRank)
+        {
+            this.isGlobalBest = isGlobalBest;
+            this.isPersonalBest = isPersonalBest;
+            this.globalBest = globalBest;
+            this.globalBestName = globalBestName;
+            this.personalBest = personalBest;
+            this.personalRank = personalRank;
+            this.currentRank = currentRank;
+        }
+    }
     public enum HighScoreCelebrationMode { None, Video, InEngineEvent }
 
     private const string DefaultNameCharacters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-";
@@ -55,12 +76,15 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private VisualTreeAsset clearScreenTree;
     [SerializeField] private VisualTreeAsset gameOverScreenTree;
     [SerializeField] private VisualTreeAsset nameEntryScreenTree;
+    [SerializeField] private VisualTreeAsset highScoreScreenTree;
     [SerializeField] private VisualTreeAsset leaderboardScreenTree;
 
     [Header("Arcade Flow")]
     [SerializeField] private bool showSongSelectionOnAwake = false;
     [SerializeField] private bool showTitleScreenOnAwake = true;
     [SerializeField, Min(0f)] private float clearScreenSeconds = 10f;
+    [Tooltip("When an active phone player leaves the final leaderboard/game-over screen idle this long, log them out and return to selection.")]
+    [SerializeField, Min(5f)] private float activePlayerResultTimeoutSeconds = 30f;
     [SerializeField, Min(0f)] private float inputDebounceSeconds = 0.20f;
     [SerializeField] private string nameCharacters = DefaultNameCharacters;
     [SerializeField, Range(3, 8)] private int nameSlotCount = 5;
@@ -79,7 +103,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [TextArea] [SerializeField] private string clearDialogue = "That's {TOTAL} points!";
     [TextArea] [SerializeField] private string gameOverDialogue = "Only joking! Choose another song.";
     [SerializeField] private string clearPrompt = "A: CONTINUE";
-    [SerializeField] private string gameOverPrompt = "A: MUSIC SELECT";
+    [SerializeField] private string gameOverPrompt = "A: CONTINUE";
 
     [Header("UI Feedback + PNG Animator")]
     [Tooltip("Owns menu idle drift, button pulses, SFX hooks, element PNG frame animation, and per-page character idle animations.")]
@@ -102,14 +126,20 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private int[] nameCharacterIndices;
     private ScreenState state = ScreenState.Hidden;
     private float stateEnteredAt, inputEnabledAt, timeScaleBeforePause = 1f;
+    private float nextCompanionQrRefreshAt;
     private int finalScore, baseScore, formBonus, selectedNameSlot, selectedSong, selectedDifficulty, selectedPlaylist, selectedUserTrack, selectedPauseItem, selectedMainItem, selectedOptionsItem;
+    private int resultGlobalBest, resultPersonalBest, resultPersonalRank = -1, resultCurrentRank = -1;
     private RhythmFinalForm resultFinalForm = RhythmFinalForm.Rabbit;
-    private bool playlistTab, userTracksTab, activeTrackIsUser, resultIsUserTrack, awaitingPlaylistResult, resultIsPlaylist, subscribed;
+    private bool playlistTab, userTracksTab, activeTrackIsUser, resultIsUserTrack, awaitingPlaylistResult, resultIsPlaylist, subscribed, resultIsGlobalBest, resultIsPersonalBest, resultHasRegisteredPlayer, highScoreCelebrationActive;
     private readonly List<RhythmChartLibraryEntry> playlistQueue = new List<RhythmChartLibraryEntry>();
     private int playlistTrackIndex = -1;
     private Coroutine playlistTransition;
-    private string resultSongName = "UNKNOWN SONG", resultLeaderboardName = "UNKNOWN SONG", resultDifficulty = "easy", activePlaylistName = string.Empty, playlistStartingSongName = string.Empty;
+    private string resultSongName = "UNKNOWN SONG", resultLeaderboardName = "UNKNOWN SONG", resultLegacyLeaderboardName = string.Empty, resultDifficulty = "easy", resultPlayerName = "AAAAA", resultGlobalBestName = "-----", activePlaylistName = string.Empty, playlistStartingSongName = string.Empty;
     private readonly List<PlaylistTrackScore> playlistTrackScores = new List<PlaylistTrackScore>();
+    private Texture2D resultAvatarTexture;
+    private Texture2D companionMenuAvatarTexture;
+    private readonly List<Texture2D> resultPresentationTextures = new List<Texture2D>();
+    private Coroutine resultPresentationAnimation;
 
     private readonly string[] pauseItems = { "CONTINUE", "BACK TO SONG SELECTION", "VOLUME", "EXIT" };
     private readonly string[] mainMenuItems = { "PLAY SINGLE", "PLAY PLAYLIST", "USER TRACKS", "OPTIONS", "ABOUT", "HOW TO PLAY", "EXIT" };
@@ -154,6 +184,11 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private void OnDisable() { UnsubscribeEvents(); ResumePausedGameplay(false); SetGameplayUiHidden(false); }
     private void OnDestroy()
     {
+        StopHighScoreProfileVisual();
+        if (resultAvatarTexture != null)
+            Destroy(resultAvatarTexture);
+        if (companionMenuAvatarTexture != null)
+            Destroy(companionMenuAvatarTexture);
         if (userTrackLoadRoutine != null)
             StopCoroutine(userTrackLoadRoutine);
         ReleaseUserTrackChartAssets();
@@ -167,10 +202,25 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     {
         if (state == ScreenState.Hidden && Input.GetKey(KeyCode.LeftArrow) && Input.GetKeyDown(GetConfirmKey())) { ShowPauseMenu(); return; }
         if (state == ScreenState.Hidden) return;
+        if (state == ScreenState.MainMenu && Time.unscaledTime >= nextCompanionQrRefreshAt)
+        {
+            nextCompanionQrRefreshAt = Time.unscaledTime + 1f;
+            DrawCompanionJoinPanel();
+        }
         AnimateResultCharacter();
         if (uiNavigationBusy) return;
         if (Time.unscaledTime < inputEnabledAt) return;
         if (state == ScreenState.Clear && Time.unscaledTime - stateEnteredAt >= clearScreenSeconds) { ShowNameEntry(); return; }
+        if ((state == ScreenState.HighScoreCinematic || state == ScreenState.Leaderboard || state == ScreenState.GameOver) &&
+            companionServer != null && companionServer.HasActivePlayer &&
+            Time.unscaledTime - stateEnteredAt >= Mathf.Max(5f, activePlayerResultTimeoutSeconds))
+        {
+            if (state == ScreenState.HighScoreCinematic)
+                StopHighScoreCelebration();
+            companionServer.LogoutActivePlayer("Result screen timeout");
+            ReturnToResultSelection();
+            return;
+        }
 
         bool confirm = Input.GetKeyDown(GetConfirmKey()) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space);
         bool back = Input.GetKeyDown(GetBackKey()) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace);
@@ -186,17 +236,25 @@ public partial class RhythmArcadeFlow : MonoBehaviour
             case ScreenState.MainMenu: HandleMainMenu(up, down, confirm); break;
             case ScreenState.Options: HandleOptionsMenu(up, down, left, right, confirm, back); break;
             case ScreenState.About: case ScreenState.HowToPlay: if (confirm || back) NavigateWithBack(state == ScreenState.About ? "about-prompt" : "howto-prompt", ScreenState.MainMenu, ShowMainMenu); break;
-            case ScreenState.HighScoreCinematic: UpdateHighScoreCelebration(confirm); break;
+            case ScreenState.HighScoreCinematic: UpdateHighScoreCelebration(confirm, back); break;
             case ScreenState.Clear: if (confirm) NavigateWithSubmit("result-prompt", ScreenState.NameEntry, ShowNameEntry); break;
             case ScreenState.GameOver:
-                if (confirm)
+                if (back && companionServer != null && companionServer.HasActivePlayer)
                 {
-                    ScreenState target = resultIsUserTrack ? ScreenState.UserTrackSelection : ScreenState.SingleSelection;
-                    NavigateWithSubmit("result-prompt", target, resultIsUserTrack ? ShowUserTrackSelection : ShowSingleTrackSelection);
+                    companionServer?.LogoutActivePlayer("Back from game-over result");
+                    ReturnToResultSelection();
+                    break;
                 }
+                if (confirm) NavigateWithSubmit("result-prompt", ScreenState.NameEntry, ShowNameEntry);
                 break;
             case ScreenState.NameEntry: HandleNameInput(up, down, confirm, back); break;
             case ScreenState.Leaderboard:
+                if (back && companionServer != null && companionServer.HasActivePlayer)
+                {
+                    companionServer?.LogoutActivePlayer("Back from leaderboard");
+                    ReturnToResultSelection();
+                    break;
+                }
                 if (confirm)
                 {
                     ScreenState selectionState = resultIsPlaylist ? ScreenState.PlaylistSelection : resultIsUserTrack ? ScreenState.UserTrackSelection : ScreenState.SingleSelection;

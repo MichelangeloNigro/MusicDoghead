@@ -34,6 +34,7 @@ public partial class RhythmArcadeFlow
         // with a second clear interpreted as a normal single track.
         if (resultIsPlaylist && !awaitingPlaylistResult) return;
 
+        ResetHighScoreResultState();
         resultFinalForm = evolutionSystem != null ? evolutionSystem.CurrentForm : RhythmFinalForm.Rabbit;
         formBonus = Mathf.Max(0, appliedFormBonus);
         if (awaitingPlaylistResult)
@@ -41,7 +42,8 @@ public partial class RhythmArcadeFlow
             baseScore = playlistTrackScores.Sum(x => x.score);
             finalScore = baseScore;
             resultSongName = activePlaylistName;
-            resultLeaderboardName = "PLAYLIST:" + activePlaylistName;
+            resultLeaderboardName = "playlist:" + activePlaylistName;
+            resultLegacyLeaderboardName = "PLAYLIST:" + activePlaylistName;
             resultDifficulty = playlistTrackScores.FirstOrDefault()?.difficulty ?? companionActiveEntry?.difficulty ?? "easy";
             resultIsPlaylist = true;
             resultIsUserTrack = false;
@@ -51,8 +53,12 @@ public partial class RhythmArcadeFlow
         {
             finalScore = scoreSystem != null ? scoreSystem.hiddenScore : formBonus;
             baseScore = Mathf.Max(0, finalScore - formBonus);
-            resultSongName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.DisplayName : GetCurrentSongName();
-            resultLeaderboardName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.LeaderboardName : resultSongName;
+            string builtInSongName = GetCurrentSongName();
+            resultSongName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.DisplayName : builtInSongName;
+            resultLeaderboardName = activeTrackIsUser && activeUserTrack != null
+                ? CompanionUserTrackId(activeUserTrack)
+                : CompanionBuiltInTrackId(builtInSongName, companionActiveEntry);
+            resultLegacyLeaderboardName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.LeaderboardName : builtInSongName;
             resultDifficulty = companionActiveEntry?.difficulty ?? "easy";
             resultIsPlaylist = false;
             resultIsUserTrack = activeTrackIsUser;
@@ -66,17 +72,37 @@ public partial class RhythmArcadeFlow
 
     private void HandleGameOver()
     {
+        ResetHighScoreResultState();
         resultFinalForm = evolutionSystem != null ? evolutionSystem.CurrentForm : RhythmFinalForm.Worm;
         CancelPlaylistSession();
         finalScore = baseScore = scoreSystem != null ? scoreSystem.hiddenScore : 0;
         formBonus = 0;
-        resultSongName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.DisplayName : GetCurrentSongName();
-        resultLeaderboardName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.LeaderboardName : resultSongName;
+        string builtInSongName = GetCurrentSongName();
+        resultSongName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.DisplayName : builtInSongName;
+        resultLeaderboardName = activeTrackIsUser && activeUserTrack != null
+            ? CompanionUserTrackId(activeUserTrack)
+            : CompanionBuiltInTrackId(builtInSongName, companionActiveEntry);
+        resultLegacyLeaderboardName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.LeaderboardName : builtInSongName;
         resultDifficulty = companionActiveEntry?.difficulty ?? "easy";
         resultIsUserTrack = activeTrackIsUser;
         StopGameplayForGameOver();
         ShowOnly(ScreenState.GameOver);
         ConfigureResult(true, baseScore, formBonus, finalScore);
+    }
+
+    private void ResetHighScoreResultState()
+    {
+        StopHighScoreProfileVisual();
+        resultPlayerName = "AAAAA";
+        resultGlobalBest = 0;
+        resultGlobalBestName = "-----";
+        resultPersonalBest = 0;
+        resultPersonalRank = -1;
+        resultCurrentRank = -1;
+        resultIsGlobalBest = false;
+        resultIsPersonalBest = false;
+        resultHasRegisteredPlayer = false;
+        highScoreCelebrationActive = false;
     }
 
     private void ConfigureResult(bool gameOver, int basePoints, int bonus, int total)
@@ -90,9 +116,14 @@ public partial class RhythmArcadeFlow
         SetText("bonus-score", gameOver || playlistResult ? string.Empty : string.Format("+ FORM BONUS  {0:N0}", bonus));
         SetText("final-score", gameOver ? string.Empty : string.Format(playlistResult ? "PLAYLIST TOTAL  {0:N0}" : "TOTAL  {0:N0}", total));
         SetText("result-dialogue", FormatResultText(gameOver ? gameOverDialogue : clearDialogue, basePoints, bonus, total));
-        string prompt = gameOver && resultIsUserTrack
-            ? GetKeyDisplayName(GetConfirmKey()) + ": USER TRACKS"
-            : FormatControlPrompt(gameOver ? gameOverPrompt : clearPrompt);
+        string effectiveGameOverPrompt = string.IsNullOrWhiteSpace(gameOverPrompt) || gameOverPrompt.IndexOf("MUSIC SELECT", StringComparison.OrdinalIgnoreCase) >= 0
+            ? "A: CONTINUE"
+            : gameOverPrompt;
+        string prompt = gameOver
+            ? FormatControlPrompt(effectiveGameOverPrompt)
+            : FormatControlPrompt(clearPrompt);
+        if (gameOver && companionServer != null && companionServer.HasActivePlayer)
+            prompt += "    " + GetKeyDisplayName(GetBackKey()) + ": LOG OUT";
         SetText("result-prompt", prompt);
         ApplyCharacterSprite(gameOver);
     }
@@ -117,6 +148,14 @@ public partial class RhythmArcadeFlow
         if (nameCharacterIndices == null || nameCharacterIndices.Length != count) nameCharacterIndices = new int[count];
         selectedNameSlot = 0;
         Array.Clear(nameCharacterIndices, 0, nameCharacterIndices.Length);
+        string activeUsername = companionServer != null ? companionServer.GetActivePlayerUsername() : string.Empty;
+        string alphabet = GetNameAlphabet();
+        if (activeUsername.Length == count)
+            for (int i = 0; i < count; i++)
+            {
+                int index = alphabet.IndexOf(activeUsername[i]);
+                nameCharacterIndices[i] = Mathf.Max(0, index);
+            }
         ShowOnly(ScreenState.NameEntry);
         DrawNameSlots();
         string confirm = GetKeyDisplayName(GetConfirmKey());
@@ -153,12 +192,23 @@ public partial class RhythmArcadeFlow
             return;
         }
 
-        NavigateWithSubmit(slotElement, ScreenState.Leaderboard, () =>
+        NavigateWithSubmit(slotElement, ScreenState.HighScoreCinematic, () =>
         {
             selectedNameSlot++;
             string playerName = new string(nameCharacterIndices.Select(i => alphabet[i]).ToArray());
-            foreach (PlaylistTrackScore track in playlistTrackScores) SaveScore(track.songName, track.difficulty, playerName, track.score);
-            if (SaveScore(resultLeaderboardName, resultDifficulty, playerName, finalScore)) StartHighScoreCelebration(); else ShowLeaderboard();
+            foreach (PlaylistTrackScore track in playlistTrackScores)
+                SaveScore(track.trackId, track.difficulty, playerName, track.score, track.legacyLeaderboardName);
+            ScoreSaveResult saved = SaveScore(resultLeaderboardName, resultDifficulty, playerName, finalScore, resultLegacyLeaderboardName);
+            resultPlayerName = playerName;
+            resultHasRegisteredPlayer = companionServer != null && companionServer.HasActivePlayer;
+            resultIsGlobalBest = saved.isGlobalBest;
+            resultIsPersonalBest = resultHasRegisteredPlayer && saved.isPersonalBest;
+            resultGlobalBest = saved.globalBest;
+            resultGlobalBestName = saved.globalBestName;
+            resultPersonalBest = saved.personalBest;
+            resultPersonalRank = saved.personalRank;
+            resultCurrentRank = saved.currentRank;
+            StartHighScoreCelebration();
         });
     }
 
@@ -204,7 +254,10 @@ public partial class RhythmArcadeFlow
     {
         RefreshCharacterSprite();
         SetText("leaderboard-song", resultSongName + "  •  " + RhythmChartGenerationDefaults.NormalizeDifficulty(resultDifficulty).ToUpperInvariant());
-        SetText("leaderboard-prompt", GetKeyDisplayName(GetConfirmKey()) + (resultIsPlaylist ? ": PLAYLIST SELECT" : resultIsUserTrack ? ": USER TRACKS" : ": MUSIC SELECT"));
+        string keep = GetKeyDisplayName(GetConfirmKey()) + (resultIsPlaylist ? ": PLAYLIST SELECT" : resultIsUserTrack ? ": USER TRACKS" : ": MUSIC SELECT");
+        SetText("leaderboard-prompt", companionServer != null && companionServer.HasActivePlayer
+            ? keep + "    " + GetKeyDisplayName(GetBackKey()) + ": LOG OUT"
+            : keep);
         if (leaderboardRows == null) return;
 
         List<ScoreEntry> scores = LoadScores(resultLeaderboardName, resultDifficulty);
@@ -225,30 +278,169 @@ public partial class RhythmArcadeFlow
 
     private void StartHighScoreCelebration()
     {
-        if (highScoreCelebrationMode == HighScoreCelebrationMode.None) { ShowLeaderboard(); return; }
-        if (highScoreCelebrationMode == HighScoreCelebrationMode.Video)
+        highScoreCelebrationActive = false;
+        if (resultIsGlobalBest && highScoreCelebrationMode == HighScoreCelebrationMode.Video)
         {
-            if (highScoreVideoPlayer == null || highScoreVideo == null) { Debug.LogWarning("High-score video mode is missing a VideoPlayer or VideoClip.", this); ShowLeaderboard(); return; }
-            highScoreVideoPlayer.clip = highScoreVideo;
-            highScoreVideoPlayer.isLooping = false;
-            highScoreVideoPlayer.Play();
+            if (highScoreVideoPlayer == null || highScoreVideo == null)
+                Debug.LogWarning("High-score video mode is missing a VideoPlayer or VideoClip. The High Score screen will still be shown.", this);
+            else
+            {
+                highScoreVideoPlayer.clip = highScoreVideo;
+                highScoreVideoPlayer.isLooping = false;
+                highScoreVideoPlayer.Play();
+                highScoreCelebrationActive = true;
+            }
         }
-        onHighScoreCelebrationStarted?.Invoke();
+        else if (resultIsGlobalBest && highScoreCelebrationMode == HighScoreCelebrationMode.InEngineEvent)
+            highScoreCelebrationActive = true;
+        if (highScoreCelebrationActive)
+            onHighScoreCelebrationStarted?.Invoke();
         ShowOnly(ScreenState.HighScoreCinematic);
+        DrawHighScoreContents();
     }
 
-    private void UpdateHighScoreCelebration(bool confirm)
+    private void DrawHighScoreContents()
     {
+        SetText("highscore-title", resultIsGlobalBest ? "NEW GLOBAL HIGH SCORE" : "HIGH SCORE");
+        SetText("highscore-track", resultSongName);
+        SetText("highscore-difficulty", RhythmChartGenerationDefaults.NormalizeDifficulty(resultDifficulty).ToUpperInvariant());
+        SetText("highscore-global-score", resultGlobalBest.ToString("N0"));
+        SetText("highscore-global-name", resultGlobalBestName);
+        SetText("highscore-current-score", finalScore.ToString("N0"));
+        SetText("highscore-player-name", resultPlayerName);
+        SetText("highscore-current-rank", resultCurrentRank > 0 ? "RUN RANK  #" + resultCurrentRank : string.Empty);
+
+        VisualElement personalPanel = root?.Q<VisualElement>("highscore-personal-panel");
+        SetVisible(personalPanel, resultHasRegisteredPlayer);
+        if (resultHasRegisteredPlayer)
+        {
+            SetText("highscore-personal-message", resultIsPersonalBest ? "NEW PERSONAL BEST" : "PERSONAL BEST");
+            SetText("highscore-personal-best", resultPersonalBest.ToString("N0"));
+            SetText("highscore-personal-rank", resultPersonalRank > 0 ? "PERSONAL RANK  #" + resultPersonalRank : "NO PERSONAL RANK");
+        }
+
+        SetText("highscore-prompt", GetKeyDisplayName(GetConfirmKey()) + ": CONTINUE" +
+            (resultHasRegisteredPlayer ? "    " + GetKeyDisplayName(GetBackKey()) + ": LOG OUT" : string.Empty));
+        RefreshHighScoreAvatar();
+    }
+
+    private void RefreshHighScoreAvatar()
+    {
+        VisualElement avatar = root?.Q<VisualElement>("highscore-avatar");
+        Label placeholder = root?.Q<Label>("highscore-avatar-placeholder");
+        if (avatar == null) return;
+        StopHighScoreProfileVisual();
+
+        if (resultHasRegisteredPlayer && companionServer != null)
+        {
+            string[] preferredStates = resultIsGlobalBest
+                ? new[] { "global_record", "highscore", "victory" }
+                : resultIsPersonalBest
+                    ? new[] { "personal_best", "highscore", "victory" }
+                    : new[] { "highscore", "victory" };
+            if (companionServer.TryGetActivePlayerPresentationAnimation(preferredStates, out byte[][] frames, out int fps))
+            {
+                foreach (byte[] frame in frames)
+                {
+                    Texture2D texture = new(2, 2, TextureFormat.RGBA32, false) { name = "Companion High Score Animation" };
+                    if (texture.LoadImage(frame, true)) resultPresentationTextures.Add(texture);
+                    else Destroy(texture);
+                }
+                if (resultPresentationTextures.Count > 0)
+                {
+                    SetVisible(placeholder, false);
+                    avatar.style.backgroundImage = new StyleBackground(resultPresentationTextures[0]);
+                    resultPresentationAnimation = StartCoroutine(AnimateHighScoreProfile(avatar, Mathf.Clamp(fps, 1, 60)));
+                    return;
+                }
+            }
+        }
+
+        byte[] png = null;
+        bool loaded = resultHasRegisteredPlayer && companionServer != null && companionServer.TryGetActivePlayerAvatarPng(out png) && png?.Length > 0;
+        if (loaded)
+        {
+            Texture2D texture = new(2, 2, TextureFormat.RGBA32, false) { name = "Companion High Score Avatar" };
+            if (texture.LoadImage(png, true))
+            {
+                resultAvatarTexture = texture;
+                avatar.style.backgroundImage = new StyleBackground(texture);
+                SetVisible(placeholder, false);
+                return;
+            }
+            Destroy(texture);
+        }
+
+        avatar.style.backgroundImage = StyleKeyword.None;
+        if (placeholder != null)
+        {
+            placeholder.text = string.IsNullOrEmpty(resultPlayerName) ? "?" : resultPlayerName.Substring(0, 1);
+            SetVisible(placeholder, true);
+        }
+    }
+
+    private IEnumerator AnimateHighScoreProfile(VisualElement avatar, int fps)
+    {
+        int frame = 0;
+        WaitForSecondsRealtime wait = new(1f / Mathf.Max(1, fps));
+        while (avatar != null && resultPresentationTextures.Count > 0 && state == ScreenState.HighScoreCinematic)
+        {
+            avatar.style.backgroundImage = new StyleBackground(resultPresentationTextures[frame]);
+            frame = (frame + 1) % resultPresentationTextures.Count;
+            yield return wait;
+        }
+        resultPresentationAnimation = null;
+    }
+
+    private void StopHighScoreProfileVisual()
+    {
+        if (resultPresentationAnimation != null)
+        {
+            StopCoroutine(resultPresentationAnimation);
+            resultPresentationAnimation = null;
+        }
+        foreach (Texture2D texture in resultPresentationTextures)
+            if (texture != null) Destroy(texture);
+        resultPresentationTextures.Clear();
+        if (resultAvatarTexture != null)
+        {
+            Destroy(resultAvatarTexture);
+            resultAvatarTexture = null;
+        }
+    }
+
+    private void UpdateHighScoreCelebration(bool confirm, bool back)
+    {
+        if (back && resultHasRegisteredPlayer)
+        {
+            StopHighScoreCelebration();
+            StopHighScoreProfileVisual();
+            companionServer?.LogoutActivePlayer("Back from High Score screen");
+            ReturnToResultSelection();
+            return;
+        }
         float elapsed = Time.unscaledTime - stateEnteredAt;
-        bool videoFinished = highScoreCelebrationMode == HighScoreCelebrationMode.Video && elapsed > 0.25f && highScoreVideoPlayer != null && highScoreVideoPlayer.frame > 0 && !highScoreVideoPlayer.isPlaying;
-        if ((allowSkippingHighScoreCelebration && confirm) || elapsed >= highScoreCelebrationDuration || videoFinished) FinishHighScoreCelebration();
+        bool videoFinished = highScoreCelebrationActive && highScoreCelebrationMode == HighScoreCelebrationMode.Video &&
+                             elapsed > 0.25f && highScoreVideoPlayer != null && highScoreVideoPlayer.frame > 0 && !highScoreVideoPlayer.isPlaying;
+        if (highScoreCelebrationActive && (elapsed >= Mathf.Max(0.1f, highScoreCelebrationDuration) || videoFinished))
+            StopHighScoreCelebration();
+        if (confirm && (!highScoreCelebrationActive || allowSkippingHighScoreCelebration))
+            FinishHighScoreCelebration();
     }
 
     private void FinishHighScoreCelebration()
     {
-        if (highScoreVideoPlayer != null && highScoreVideoPlayer.isPlaying) highScoreVideoPlayer.Stop();
-        onHighScoreCelebrationFinished?.Invoke();
+        StopHighScoreCelebration();
+        StopHighScoreProfileVisual();
         ShowLeaderboard();
+    }
+
+    private void StopHighScoreCelebration()
+    {
+        if (highScoreVideoPlayer != null && highScoreVideoPlayer.isPlaying) highScoreVideoPlayer.Stop();
+        if (highScoreCelebrationActive)
+            onHighScoreCelebrationFinished?.Invoke();
+        highScoreCelebrationActive = false;
     }
 
     public void ShowSongSelection() { if (playlistTab) ShowPlaylistSelection(); else if (userTracksTab) ShowUserTrackSelection(); else ShowSingleTrackSelection(); }
@@ -257,4 +449,11 @@ public partial class RhythmArcadeFlow
     public void ShowUserTrackSelection() { ShowSelection(false, true); }
     private void ShowTitleScreen() { ShowOnly(ScreenState.Title); }
     public void ShowMainMenu() { selectedMainItem = Mathf.Clamp(selectedMainItem, 0, mainMenuItems.Length - 1); ShowOnly(ScreenState.MainMenu); DrawMainMenu(); }
+
+    private void ReturnToResultSelection()
+    {
+        if (resultIsPlaylist) ShowPlaylistSelection();
+        else if (resultIsUserTrack) ShowUserTrackSelection();
+        else ShowSingleTrackSelection();
+    }
 }

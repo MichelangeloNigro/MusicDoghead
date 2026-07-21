@@ -35,6 +35,15 @@ public partial class RhythmArcadeFlow
         companionActiveEntry = entry;
     }
 
+    private void RecordCompanionTrackStarted(RhythmChartLibraryEntry entry)
+    {
+        if (entry == null || companionServer == null) return;
+        string trackId = activeTrackIsUser && activeUserTrack != null
+            ? CompanionUserTrackId(activeUserTrack)
+            : CompanionBuiltInTrackId(GetEntrySongName(entry), entry);
+        companionServer.RecordTrackStarted(trackId, entry.difficulty);
+    }
+
     private CompanionGameState BuildCompanionGameState()
     {
         bool retainTrack = state == ScreenState.Hidden ||
@@ -45,16 +54,24 @@ public partial class RhythmArcadeFlow
                            state == ScreenState.NameEntry ||
                            state == ScreenState.HighScoreCinematic ||
                            state == ScreenState.Leaderboard;
+        bool selectionScreen = state == ScreenState.SingleSelection || state == ScreenState.UserTrackSelection || state == ScreenState.PlaylistSelection;
+        bool sortableSelection = state == ScreenState.SingleSelection || state == ScreenState.UserTrackSelection;
         bool started = gameController != null && gameController.IsStarted;
         bool playing = started && gameController.IsAudioPlaying && !IsGameplayPaused;
         string leaderboard = activeTrackIsUser && activeUserTrack != null
+            ? CompanionUserTrackId(activeUserTrack)
+            : companionActiveEntry != null ? CompanionBuiltInTrackId(GetEntrySongName(companionActiveEntry), companionActiveEntry) : string.Empty;
+        string legacyLeaderboard = activeTrackIsUser && activeUserTrack != null
             ? activeUserTrack.LeaderboardName
             : companionActiveEntry != null ? GetEntrySongName(companionActiveEntry) : string.Empty;
 
         if (state == ScreenState.Clear || state == ScreenState.GameOver ||
             state == ScreenState.NameEntry || state == ScreenState.HighScoreCinematic ||
             state == ScreenState.Leaderboard)
+        {
             leaderboard = resultLeaderboardName;
+            legacyLeaderboard = resultLegacyLeaderboardName;
+        }
 
         string trackId = string.Empty;
         string title = string.Empty;
@@ -69,8 +86,44 @@ public partial class RhythmArcadeFlow
             }
             else
             {
-                title = GetEntrySongName(companionActiveEntry);
-                trackId = CompanionBuiltInTrackId(title);
+                string songName = GetEntrySongName(companionActiveEntry);
+                RhythmTrackMetadata metadata = GetBuiltInMetadata(songName, companionActiveEntry);
+                title = string.IsNullOrWhiteSpace(metadata?.title) ? songName : metadata.title.Trim();
+                trackId = CompanionBuiltInTrackId(songName, companionActiveEntry);
+                artist = metadata?.artist?.Trim() ?? string.Empty;
+            }
+        }
+        else if (selectionScreen && state == ScreenState.UserTrackSelection && userTracks.Count > 0)
+        {
+            UserTrackRecord selected = userTracks[Mathf.Clamp(selectedUserTrack, 0, userTracks.Count - 1)];
+            trackId = CompanionUserTrackId(selected);
+            title = selected.Title;
+            artist = selected.metadata?.artist?.Trim() ?? string.Empty;
+        }
+        else if (selectionScreen && state == ScreenState.SingleSelection && songNames.Count > 0)
+        {
+            string songName = songNames[Mathf.Clamp(selectedSong, 0, songNames.Count - 1)];
+            RhythmChartLibraryEntry selected = GetEntriesForSong(songName).FirstOrDefault();
+            RhythmTrackMetadata metadata = GetBuiltInMetadata(songName, selected);
+            title = string.IsNullOrWhiteSpace(metadata?.title) ? songName : metadata.title.Trim();
+            trackId = CompanionBuiltInTrackId(songName, selected);
+            artist = metadata?.artist?.Trim() ?? string.Empty;
+        }
+        else if (selectionScreen && state == ScreenState.PlaylistSelection)
+        {
+            List<RhythmPlaylist> availablePlaylists = GetPlaylists();
+            RhythmPlaylist playlist = availablePlaylists.Count > 0
+                ? availablePlaylists[Mathf.Clamp(selectedPlaylist, 0, availablePlaylists.Count - 1)]
+                : null;
+            string songName = playlist?.songNames?.FirstOrDefault(x => GetEntriesForSong(x).Count > 0) ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(songName))
+            {
+                RhythmChartLibraryEntry selected = GetEntriesForSong(songName).FirstOrDefault(x =>
+                    string.Equals(x.difficulty, GetSelectedDifficultyName(), StringComparison.OrdinalIgnoreCase)) ?? GetEntriesForSong(songName).FirstOrDefault();
+                RhythmTrackMetadata metadata = GetBuiltInMetadata(songName, selected);
+                title = string.IsNullOrWhiteSpace(metadata?.title) ? songName : metadata.title.Trim();
+                trackId = CompanionBuiltInTrackId(songName, selected);
+                artist = metadata?.artist?.Trim() ?? string.Empty;
             }
         }
 
@@ -79,11 +132,12 @@ public partial class RhythmArcadeFlow
             state == ScreenState.NameEntry || state == ScreenState.HighScoreCinematic ||
             state == ScreenState.Leaderboard)
             liveScore = finalScore;
+        bool highScoreResultVisible = state == ScreenState.HighScoreCinematic || state == ScreenState.Leaderboard;
 
         int rank = -1;
         string activeDifficulty = companionActiveEntry?.difficulty?.ToLowerInvariant() ?? resultDifficulty;
         if (!string.IsNullOrWhiteSpace(leaderboard) && liveScore > 0)
-            rank = 1 + LoadScores(leaderboard, activeDifficulty).Count(x => x.score > liveScore);
+            rank = 1 + LoadScores(leaderboard, activeDifficulty, legacyLeaderboard).Count(x => x.score > liveScore);
 
         return new CompanionGameState
         {
@@ -92,15 +146,94 @@ public partial class RhythmArcadeFlow
             trackId = trackId,
             trackTitle = title,
             artist = artist,
-            difficulty = retainTrack ? RhythmChartGenerationDefaults.NormalizeDifficulty(activeDifficulty) : string.Empty,
+            difficulty = retainTrack
+                ? RhythmChartGenerationDefaults.NormalizeDifficulty(activeDifficulty)
+                : selectionScreen ? RhythmChartGenerationDefaults.NormalizeDifficulty(GetSelectedDifficultyName()) : string.Empty,
             playbackTime = retainTrack && gameController != null ? gameController.SongTime : 0f,
             duration = retainTrack && gameController != null ? gameController.SongDuration : 0f,
             score = liveScore,
             combo = scoreSystem != null ? scoreSystem.clearStreak : 0,
             rankPosition = rank,
-            dogState = started ? "running" : "sleeping",
-            volume = AudioListener.volume
+            lastScore = highScoreResultVisible ? finalScore : 0,
+            isGlobalBest = highScoreResultVisible && resultIsGlobalBest,
+            isPersonalBest = highScoreResultVisible && resultHasRegisteredPlayer && resultIsPersonalBest,
+            dogState = (state == ScreenState.Hidden || state == ScreenState.Pause || state == ScreenState.TrackStarting) && started
+                ? "running"
+                : selectionScreen && !string.IsNullOrWhiteSpace(trackId) ? "selected" : "sleeping",
+            volume = AudioListener.volume,
+            isTrackSelected = selectionScreen && !string.IsNullOrWhiteSpace(trackId),
+            canSortTracks = sortableSelection
         };
+    }
+
+    public void ApplyCompanionTrackSort(string mode, string deviceId, string username)
+    {
+        if (state != ScreenState.SingleSelection && state != ScreenState.UserTrackSelection)
+            return;
+
+        string preferredDifficulty = GetSelectedDifficultyName();
+        mode = string.IsNullOrWhiteSpace(mode) ? "default" : mode.Trim().ToLowerInvariant();
+        if (state == ScreenState.UserTrackSelection)
+        {
+            string selectedId = userTracks.Count > 0 ? CompanionUserTrackId(userTracks[Mathf.Clamp(selectedUserTrack, 0, userTracks.Count - 1)]) : string.Empty;
+            RefreshUserTracks();
+            IEnumerable<UserTrackRecord> ordered = userTracks;
+            ordered = mode switch
+            {
+                "most_played" => ordered.OrderByDescending(x => companionServer.GetTrackStats(CompanionUserTrackId(x)).totalTimesPlayed).ThenBy(x => x.DisplayName, StringComparer.OrdinalIgnoreCase),
+                "most_liked" => ordered.OrderByDescending(x => companionServer.GetTrackStats(CompanionUserTrackId(x)).likesTotal).ThenBy(x => x.DisplayName, StringComparer.OrdinalIgnoreCase),
+                "newest" => ordered.OrderByDescending(x => ParseTrackDate(x.metadata?.dateAdded)).ThenBy(x => x.DisplayName, StringComparer.OrdinalIgnoreCase),
+                "my_uploads" => ordered.OrderByDescending(x => IsUserTrackOwnedBy(x, deviceId, username)).ThenBy(x => x.DisplayName, StringComparer.OrdinalIgnoreCase),
+                "weekly_challenge" => ordered.OrderByDescending(x => companionServer.GetTrackStats(CompanionUserTrackId(x)).weeklyChallengeCount).ThenBy(x => x.DisplayName, StringComparer.OrdinalIgnoreCase),
+                _ => ordered.OrderBy(x => x.DisplayName, StringComparer.OrdinalIgnoreCase)
+            };
+            List<UserTrackRecord> sorted = ordered.ToList();
+            userTracks.Clear();
+            userTracks.AddRange(sorted);
+            int restored = userTracks.FindIndex(x => string.Equals(CompanionUserTrackId(x), selectedId, StringComparison.OrdinalIgnoreCase));
+            selectedUserTrack = restored >= 0 ? restored : 0;
+        }
+        else
+        {
+            string selectedId = songNames.Count > 0
+                ? CompanionBuiltInTrackId(songNames[Mathf.Clamp(selectedSong, 0, songNames.Count - 1)], GetEntriesForSong(songNames[Mathf.Clamp(selectedSong, 0, songNames.Count - 1)]).FirstOrDefault())
+                : string.Empty;
+            RefreshSongCatalog();
+            IEnumerable<string> ordered = songNames;
+            ordered = mode switch
+            {
+                "most_played" => ordered.OrderByDescending(x => companionServer.GetTrackStats(GetBuiltInId(x)).totalTimesPlayed).ThenBy(x => x, StringComparer.OrdinalIgnoreCase),
+                "most_liked" => ordered.OrderByDescending(x => companionServer.GetTrackStats(GetBuiltInId(x)).likesTotal).ThenBy(x => x, StringComparer.OrdinalIgnoreCase),
+                "newest" => ordered.OrderByDescending(x => ParseTrackDate(GetEntriesForSong(x).Select(y => y.metadata).FirstOrDefault(y => y != null)?.dateAdded)).ThenBy(x => x, StringComparer.OrdinalIgnoreCase),
+                "weekly_challenge" => ordered.OrderByDescending(x => companionServer.GetTrackStats(GetBuiltInId(x)).weeklyChallengeCount).ThenBy(x => x, StringComparer.OrdinalIgnoreCase),
+                _ => ordered.OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+            };
+            List<string> sorted = ordered.ToList();
+            songNames.Clear();
+            songNames.AddRange(sorted);
+            int restored = songNames.FindIndex(x => string.Equals(GetBuiltInId(x), selectedId, StringComparison.OrdinalIgnoreCase));
+            selectedSong = restored >= 0 ? restored : 0;
+        }
+
+        RefreshDifficultyEntriesForCurrentSelection(preferredDifficulty);
+        DrawSongSelection();
+    }
+
+    private string GetBuiltInId(string songName)
+    {
+        return CompanionBuiltInTrackId(songName, GetEntriesForSong(songName).FirstOrDefault());
+    }
+
+    private static DateTime ParseTrackDate(string value)
+    {
+        return DateTime.TryParse(value, out DateTime parsed) ? parsed.ToUniversalTime() : DateTime.MinValue;
+    }
+
+    private static bool IsUserTrackOwnedBy(UserTrackRecord track, string deviceId, string username)
+    {
+        if (track?.metadata == null) return false;
+        return (!string.IsNullOrWhiteSpace(deviceId) && string.Equals(track.metadata.uploaderDeviceId, deviceId, StringComparison.Ordinal)) ||
+               (!string.IsNullOrWhiteSpace(username) && string.Equals(CompanionUploaderUsername(track), username, StringComparison.OrdinalIgnoreCase));
     }
 
     private List<CompanionTrackInfo> BuildCompanionTrackCatalog()
@@ -109,11 +242,24 @@ public partial class RhythmArcadeFlow
         foreach (string songName in songNames)
         {
             List<RhythmChartLibraryEntry> entries = GetEntriesForSong(songName);
-            float duration = entries.Select(x => x?.song != null ? x.song.length : 0f).DefaultIfEmpty(0f).Max();
+            RhythmTrackMetadata metadata = GetBuiltInMetadata(songName, entries.FirstOrDefault());
+            float duration = metadata != null && metadata.duration > 0f
+                ? metadata.duration
+                : entries.Select(x => x?.song != null ? x.song.length : 0f).DefaultIfEmpty(0f).Max();
+            string audioReference = !string.IsNullOrWhiteSpace(metadata?.audioFile)
+                ? metadata.audioFile
+                : entries.FirstOrDefault(x => x?.song != null)?.song?.name ?? string.Empty;
             tracks.Add(CreateCompanionTrack(
-                CompanionBuiltInTrackId(songName), songName, string.Empty, false,
-                entries.Select(x => x.difficulty), duration, string.Empty, string.Empty,
-                string.Empty, string.Empty, songName, ResolveCompanionBuiltInAudioPath(entries)));
+                CompanionBuiltInTrackId(songName, entries.FirstOrDefault()),
+                string.IsNullOrWhiteSpace(metadata?.title) ? songName : metadata.title,
+                metadata?.artist, false,
+                entries.Select(x => x.difficulty), duration, metadata?.dateAdded, metadata?.sourceType,
+                metadata?.uploaderUsername, metadata?.uploaderDeviceId, songName,
+                ResolveCompanionBuiltInAudioPath(entries), audioReference,
+                metadata?.sourceUrl, metadata?.sourcePlatform,
+                metadata?.originalSource, metadata?.originalTrackId, metadata?.tags,
+                metadata?.overrideCompanionDownload ?? false, metadata?.allowCompanionDownload ?? true,
+                songName));
         }
 
         foreach (UserTrackRecord track in userTracks)
@@ -127,7 +273,11 @@ public partial class RhythmArcadeFlow
                 CompanionUserTrackId(track), track.Title, track.metadata?.artist, true,
                 track.difficulties.Select(x => x.difficulty), duration, track.metadata?.dateAdded,
                 track.metadata?.sourceType, CompanionUploaderUsername(track),
-                track.metadata?.uploaderDeviceId, track.LeaderboardName, track.audioPath));
+                track.metadata?.uploaderDeviceId, track.LeaderboardName, track.audioPath,
+                track.metadata?.audioFile, track.metadata?.sourceUrl, track.metadata?.sourcePlatform,
+                track.metadata?.originalSource, track.metadata?.originalTrackId, track.metadata?.tags,
+                track.metadata?.overrideCompanionDownload ?? false, track.metadata?.allowCompanionDownload ?? true,
+                track.LeaderboardName));
         }
 
         return tracks;
@@ -145,7 +295,16 @@ public partial class RhythmArcadeFlow
         string uploaderUsername,
         string uploaderDeviceId,
         string leaderboardKey,
-        string audioFilePath)
+        string audioFilePath,
+        string audioFile,
+        string sourceUrl,
+        string sourcePlatform,
+        string originalSource,
+        string originalTrackId,
+        string[] tags,
+        bool overrideCompanionDownload,
+        bool allowCompanionDownload,
+        string legacyLeaderboardName)
     {
         CompanionTrackInfo track = new()
         {
@@ -161,17 +320,25 @@ public partial class RhythmArcadeFlow
                 .ToArray(),
             duration = Mathf.Max(0f, duration),
             dateAdded = dateAdded?.Trim() ?? string.Empty,
-            sourceType = sourceType?.Trim() ?? string.Empty,
+            sourceType = string.IsNullOrWhiteSpace(sourceType) ? (isUserTrack ? "manual" : "builtin") : sourceType.Trim().ToLowerInvariant(),
             uploaderUsername = uploaderUsername?.Trim().ToUpperInvariant() ?? string.Empty,
             uploaderDeviceId = uploaderDeviceId?.Trim() ?? string.Empty,
             leaderboardKey = leaderboardKey ?? string.Empty,
-            audioFilePath = audioFilePath ?? string.Empty
+            audioFilePath = audioFilePath ?? string.Empty,
+            audioFile = string.IsNullOrWhiteSpace(audioFile) ? (isUserTrack ? "song.mp3" : string.Empty) : audioFile.Trim(),
+            sourceUrl = sourceUrl?.Trim() ?? string.Empty,
+            sourcePlatform = sourcePlatform?.Trim().ToLowerInvariant() ?? string.Empty,
+            originalSource = originalSource?.Trim() ?? string.Empty,
+            originalTrackId = originalTrackId?.Trim() ?? string.Empty,
+            tags = tags ?? Array.Empty<string>(),
+            overrideCompanionDownload = overrideCompanionDownload,
+            allowCompanionDownload = allowCompanionDownload
         };
 
         foreach (string difficulty in track.availableDifficulties)
         {
             CompanionDifficultyLeaderboard leaderboard = new() { difficulty = difficulty };
-            List<ScoreEntry> scores = LoadScores(track.leaderboardKey, difficulty);
+            List<ScoreEntry> scores = LoadScores(track.id, difficulty, legacyLeaderboardName);
             for (int i = 0; i < scores.Count; i++)
             {
                 leaderboard.entries.Add(new CompanionLeaderboardEntry
@@ -232,8 +399,18 @@ public partial class RhythmArcadeFlow
         };
     }
 
-    private static string CompanionBuiltInTrackId(string songName)
+    private RhythmTrackMetadata GetBuiltInMetadata(string songName, RhythmChartLibraryEntry entry = null)
     {
+        if (entry?.metadata != null)
+            return entry.metadata;
+        return GetEntriesForSong(songName).Select(x => x?.metadata).FirstOrDefault(x => x != null);
+    }
+
+    private string CompanionBuiltInTrackId(string songName, RhythmChartLibraryEntry entry = null)
+    {
+        RhythmTrackMetadata metadata = GetBuiltInMetadata(songName, entry);
+        if (!string.IsNullOrWhiteSpace(metadata?.id))
+            return "builtin:" + metadata.id.Trim();
         return "builtin:" + (songName?.Trim() ?? string.Empty);
     }
 

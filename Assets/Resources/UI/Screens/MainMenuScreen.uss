@@ -1,1 +1,23 @@
 /* Layout is centralized in Assets/Resources/UI/RhythmArcadeStyles.uss. */
+.companion-join-panel {
+    position: absolute;
+    right: 34px;
+    top: 34px;
+    width: 230px;
+    align-items: center;
+    padding: 10px;
+    background-color: rgba(0, 0, 0, 0.82);
+    border-left-width: 2px;
+    border-right-width: 2px;
+    border-top-width: 2px;
+    border-bottom-width: 2px;
+    border-left-color: rgb(255, 255, 255);
+    border-right-color: rgb(255, 255, 255);
+    border-top-color: rgb(255, 255, 255);
+    border-bottom-color: rgb(255, 255, 255);
+}
+.companion-join-title { color: rgb(255, 227, 48); unity-font-style: bold; font-size: 17px; margin-bottom: 7px; }
+.companion-qr-image { width: 200px; height: 200px; background-color: rgb(255, 255, 255); -unity-background-scale-mode: scale-to-fit; }
+.companion-player-status { color: rgb(49, 219, 232); unity-font-style: bold; font-size: 13px; margin-top: 7px; }
+.companion-player-avatar { display: none; position: absolute; top: 5px; right: 5px; width: 34px; height: 34px; border-radius: 17px; border-width: 2px; border-color: rgb(255, 227, 48); -unity-background-scale-mode: scale-and-crop; }
+.companion-join-url { color: rgb(220, 220, 220); font-size: 9px; white-space: normal; unity-text-align: middle-center; margin-top: 4px; }

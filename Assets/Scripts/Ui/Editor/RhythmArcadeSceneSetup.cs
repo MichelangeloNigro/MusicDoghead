@@ -55,6 +55,7 @@ public static class RhythmArcadeSceneSetup
         SetObject(flowObject, "clearScreenTree", LoadScreen("ClearScreen"));
         SetObject(flowObject, "gameOverScreenTree", LoadScreen("GameOverScreen"));
         SetObject(flowObject, "nameEntryScreenTree", LoadScreen("NameEntryScreen"));
+        SetObject(flowObject, "highScoreScreenTree", LoadScreen("HighScoreScreen"));
         SetObject(flowObject, "leaderboardScreenTree", LoadScreen("LeaderboardScreen"));
         flowObject.ApplyModifiedPropertiesWithoutUndo();
 

@@ -64,6 +64,49 @@ public partial class RhythmArcadeFlow
             SetVisible(root != null ? root.Q<VisualElement>("main-menu-description-" + (i + 1)) : null, i == selectedMainItem);
         SetText("main-menu-description", mainMenuDescriptions[Mathf.Clamp(selectedMainItem, 0, mainMenuDescriptions.Length - 1)]);
         SetText("main-menu-prompt", "UP / DOWN: CHOOSE    " + GetKeyDisplayName(GetConfirmKey()) + ": ENTER");
+        DrawCompanionJoinPanel();
+    }
+
+    private void DrawCompanionJoinPanel()
+    {
+        if (root == null) return;
+        VisualElement qr = root.Q<VisualElement>("companion-qr-image");
+        string url = companionServer != null ? companionServer.CompanionUrl : string.Empty;
+        Texture2D texture = companionServer != null ? companionServer.GetJoinQrTexture() : null;
+        if (qr != null)
+        {
+            qr.style.backgroundImage = texture != null ? new StyleBackground(texture) : StyleKeyword.None;
+            qr.style.display = texture != null ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+        string activeUsername = companionServer != null ? companionServer.GetActivePlayerUsername() : string.Empty;
+        VisualElement playerAvatar = root.Q<VisualElement>("companion-player-avatar");
+        if (companionMenuAvatarTexture != null)
+        {
+            Destroy(companionMenuAvatarTexture);
+            companionMenuAvatarTexture = null;
+        }
+        bool avatarShown = false;
+        if (playerAvatar != null && !string.IsNullOrEmpty(activeUsername) && companionServer != null &&
+            companionServer.TryGetActivePlayerAvatarPng(out byte[] avatarBytes) && avatarBytes.Length > 0)
+        {
+            Texture2D avatarTexture = new(2, 2, TextureFormat.RGBA32, false) { name = "Companion Menu Avatar" };
+            if (avatarTexture.LoadImage(avatarBytes, true))
+            {
+                companionMenuAvatarTexture = avatarTexture;
+                playerAvatar.style.backgroundImage = new StyleBackground(avatarTexture);
+                playerAvatar.style.display = DisplayStyle.Flex;
+                avatarShown = true;
+            }
+            else Destroy(avatarTexture);
+        }
+        if (playerAvatar != null && !avatarShown)
+        {
+            playerAvatar.style.backgroundImage = StyleKeyword.None;
+            playerAvatar.style.display = DisplayStyle.None;
+        }
+        SetText("companion-player-status", string.IsNullOrEmpty(activeUsername) ? "NO PHONE PLAYER" : "PLAYER: " + activeUsername);
+        SetText("companion-join-title", string.IsNullOrEmpty(activeUsername) ? "SCAN TO JOIN" : "SCAN TO CHANGE PLAYER");
+        SetText("companion-join-url", string.IsNullOrWhiteSpace(url) ? "PHONE COMPANION OFFLINE" : url);
     }
 
     private void ShowOptionsMenu() { selectedOptionsItem = Mathf.Clamp(selectedOptionsItem, 0, optionsItems.Length - 1); ShowOnly(ScreenState.Options); SetText("options-status", string.Empty); DrawOptionsMenu(); }

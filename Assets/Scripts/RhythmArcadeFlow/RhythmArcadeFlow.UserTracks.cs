@@ -20,6 +20,10 @@ public partial class RhythmArcadeFlow
         public string uploaderUsername = string.Empty;
         public string sourceType = string.Empty;
         public string sourceUrl = string.Empty;
+        public string sourcePlatform = string.Empty;
+        public string originalSource = string.Empty;
+        public string originalTrackId = string.Empty;
+        public string[] tags = Array.Empty<string>();
         public string originalFileName = string.Empty;
         public string audioFile = "song.mp3";
         public string[] availableDifficulties = Array.Empty<string>();
@@ -27,6 +31,8 @@ public partial class RhythmArcadeFlow
         public string dateAdded = string.Empty;
         public string generationStatus = string.Empty;
         public string generationError = string.Empty;
+        public bool allowCompanionDownload = true;
+        public bool overrideCompanionDownload;
     }
 
     private class UserTrackRecord
@@ -145,7 +151,12 @@ public partial class RhythmArcadeFlow
 
         try
         {
-            return JsonUtility.FromJson<UserTrackMetadata>(File.ReadAllText(path)) ?? new UserTrackMetadata();
+            string json = File.ReadAllText(path);
+            UserTrackMetadata metadata = JsonUtility.FromJson<UserTrackMetadata>(json) ?? new UserTrackMetadata();
+            if (json.IndexOf("\"allowCompanionDownload\"", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                json.IndexOf("\"overrideCompanionDownload\"", StringComparison.OrdinalIgnoreCase) < 0)
+                metadata.overrideCompanionDownload = true;
+            return metadata;
         }
         catch (Exception ex)
         {

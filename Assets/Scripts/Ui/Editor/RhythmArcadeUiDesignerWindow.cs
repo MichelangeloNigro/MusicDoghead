@@ -32,6 +32,7 @@ public class RhythmArcadeUiDesignerWindow : EditorWindow
         "ClearScreen",
         "GameOverScreen",
         "NameEntryScreen",
+        "HighScoreScreen",
         "LeaderboardScreen"
     };
 

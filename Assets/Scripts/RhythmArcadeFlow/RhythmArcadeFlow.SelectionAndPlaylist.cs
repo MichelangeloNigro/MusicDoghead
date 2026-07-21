@@ -67,7 +67,7 @@ public partial class RhythmArcadeFlow
             SetDifficultyRating(prefix, GetCurrentDifficultyRating());
             DrawUserTrackLevelRatings(prefix, track, GetSelectedDifficultyName());
             SetText(prefix + "-detail-title", track == null ? "USER TRACKS" : "UPLOADED BY " + UserTrackUploader(track).ToUpperInvariant());
-            DrawCompactLeaderboard(prefix + "-list", track?.LeaderboardName, GetSelectedDifficultyName(), prefix + "-score-row");
+            DrawCompactLeaderboard(prefix + "-list", track == null ? null : CompanionUserTrackId(track), GetSelectedDifficultyName(), prefix + "-score-row", track?.LeaderboardName);
         }
         else if (!playlistTab)
         {
@@ -78,7 +78,8 @@ public partial class RhythmArcadeFlow
             SetDifficultyRating(prefix, GetCurrentDifficultyRating());
             DrawLevelRatings(prefix, songName, GetSelectedDifficultyName());
             SetText(prefix + "-detail-title", "LEADERBOARD");
-            DrawCompactLeaderboard(prefix + "-list", songName, GetSelectedDifficultyName(), prefix + "-score-row");
+            RhythmChartLibraryEntry selectedEntry = GetEntriesForSong(songName).FirstOrDefault();
+            DrawCompactLeaderboard(prefix + "-list", CompanionBuiltInTrackId(songName, selectedEntry), GetSelectedDifficultyName(), prefix + "-score-row", songName);
         }
         else
         {
@@ -119,23 +120,23 @@ public partial class RhythmArcadeFlow
         }
         SetStaticRows(songs, "playlist-song-row", songRows);
         if (playlist == null) SetStaticRows(leaderboard, "playlist-score-row", new List<string> { "NO PLAYLIST SELECTED" });
-        else PopulateCompactLeaderboard(leaderboard, "PLAYLIST:" + playlist.name, GetSelectedDifficultyName(), "playlist-score-row");
+        else PopulateCompactLeaderboard(leaderboard, "playlist:" + playlist.name, GetSelectedDifficultyName(), "playlist-score-row", "PLAYLIST:" + playlist.name);
     }
 
-    private void DrawCompactLeaderboard(string containerName, string leaderboardName, string difficulty, string rowPrefix)
+    private void DrawCompactLeaderboard(string containerName, string leaderboardName, string difficulty, string rowPrefix, string legacyLeaderboardName = null)
     {
         VisualElement container = root != null ? root.Q<VisualElement>(containerName) : null;
-        if (container != null) PopulateCompactLeaderboard(container, leaderboardName, difficulty, rowPrefix);
+        if (container != null) PopulateCompactLeaderboard(container, leaderboardName, difficulty, rowPrefix, legacyLeaderboardName);
     }
 
-    private static void PopulateCompactLeaderboard(VisualElement container, string leaderboardName, string difficulty, string rowPrefix)
+    private static void PopulateCompactLeaderboard(VisualElement container, string leaderboardName, string difficulty, string rowPrefix, string legacyLeaderboardName = null)
     {
         if (container == null) return;
         List<string> rows = new List<string>();
         if (string.IsNullOrWhiteSpace(leaderboardName)) rows.Add("NO SONG SELECTED");
         else
         {
-            List<ScoreEntry> scores = LoadScores(leaderboardName, difficulty);
+            List<ScoreEntry> scores = LoadScores(leaderboardName, difficulty, legacyLeaderboardName);
             if (scores.Count == 0) rows.Add("NO SCORES YET");
             else for (int i = 0; i < Mathf.Min(5, scores.Count); i++) rows.Add(string.Format("{0}.  {1}    {2:N0}", i + 1, scores[i].name, scores[i].score));
         }
@@ -241,6 +242,8 @@ public partial class RhythmArcadeFlow
         playlistTrackScores.Add(new PlaylistTrackScore
         {
             songName = GetEntrySongName(completedEntry),
+            trackId = CompanionBuiltInTrackId(GetEntrySongName(completedEntry), completedEntry),
+            legacyLeaderboardName = GetEntrySongName(completedEntry),
             difficulty = completedEntry?.difficulty ?? "easy",
             score = scoreSystem != null ? scoreSystem.hiddenScore : 0
         });
@@ -343,7 +346,9 @@ public partial class RhythmArcadeFlow
                 return true;
             }
         }
-        return gameController.StartPreparedChart();
+        bool started = gameController.StartPreparedChart();
+        if (started) RecordCompanionTrackStarted(entry);
+        return started;
     }
 
     private IEnumerator StartChartAfterDelay(RhythmChartLibraryEntry entry, float delay)
@@ -351,8 +356,8 @@ public partial class RhythmArcadeFlow
         yield return new WaitForSecondsRealtime(delay);
         if (entry == null || entry.chart == null || gameController == null)
             yield break;
-
-        gameController.StartPreparedChart();
+        if (gameController.StartPreparedChart())
+            RecordCompanionTrackStarted(entry);
     }
 
     private bool TryPlayChartThroughController(TextAsset chart, AudioClip song)

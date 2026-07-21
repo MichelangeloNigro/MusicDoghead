@@ -6,13 +6,14 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
+using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
 [DisallowMultipleComponent]
-public sealed class CompanionServerManager : MonoBehaviour
+public sealed partial class CompanionServerManager : MonoBehaviour
 {
     public static CompanionServerManager Instance { get; private set; }
 
@@ -23,10 +24,24 @@ public sealed class CompanionServerManager : MonoBehaviour
     [Tooltip("Optional absolute web root. Leave empty to serve Assets/StreamingAssets/CompanionWeb.")]
     [SerializeField] private string webRootOverride = string.Empty;
 
-    [Header("Companion Dog PNG Sequences")]
-    [Tooltip("Folder containing alphabetically sortable sleeping PNG frames. Use StreamingAssets or persistentDataPath for builds; Assets folders are Editor-only.")]
+    [Header("Companion Audio Downloads")]
+    [Tooltip("Default download permission for tracks without an explicit metadata override. Disable for public deployments.")]
+    [SerializeField] private bool defaultAllowCompanionDownloads = true;
+
+    [Header("QR Join + Active Player")]
+    [Tooltip("Seconds before the QR join token is replaced with a new token.")]
+    [SerializeField, Range(30, 600)] private int joinTokenLifetimeSeconds = 120;
+    [Tooltip("Safety expiry for an active phone session. Result-screen Confirm keeps it active; Back/timeout explicitly logs it out.")]
+    [SerializeField, Range(5, 480)] private int activeSessionLifetimeMinutes = 120;
+    [Tooltip("QR texture size in pixels. The QR itself is generated locally with no web service.")]
+    [SerializeField, Range(192, 1024)] private int qrTextureSize = 384;
+
+    [Header("Default Companion Dog PNG Sequences")]
+    [Tooltip("Default fallback folder containing alphabetically sortable sleeping PNG frames. Used before the CSS placeholder. Use StreamingAssets or persistentDataPath for builds; Assets folders are Editor-only.")]
     [SerializeField] private string sleepingDogFramesPath = string.Empty;
-    [Tooltip("Folder containing alphabetically sortable running PNG frames. Use StreamingAssets or persistentDataPath for builds; Assets folders are Editor-only.")]
+    [Tooltip("Default fallback folder containing alphabetically sortable ready/waiting PNG frames shown while a track is selected. Used before the CSS placeholder.")]
+    [SerializeField] private string selectedDogFramesPath = string.Empty;
+    [Tooltip("Default fallback folder containing alphabetically sortable running PNG frames. Used before the CSS placeholder. Use StreamingAssets or persistentDataPath for builds; Assets folders are Editor-only.")]
     [SerializeField] private string runningDogFramesPath = string.Empty;
     [Tooltip("Playback rate used by the phone webpage for both PNG sequences.")]
     [SerializeField, Range(1, 60)] private int dogAnimationFps = 10;
@@ -34,6 +49,16 @@ public sealed class CompanionServerManager : MonoBehaviour
     [SerializeField] private string dogFrameFilePattern = "*.png";
     [Tooltip("When disabled, the companion webpage always uses its CSS placeholder dog.")]
     [SerializeField] private bool enableDogPngSequenceAnimation = true;
+
+    [Header("Companion Profiles + Animation Catalog")]
+    [Tooltip("Optional public skin catalog root. Each child folder is a skin containing state folders of PNG frames. Leave empty to use StreamingAssets/CompanionWeb/AnimationCatalog.")]
+    [SerializeField] private string companionAnimationSourceRoot = string.Empty;
+    [Tooltip("Maximum avatar request size. Accepted PNG/JPG images are normalized to avatar.png and clamped to 512x512.")]
+    [SerializeField, Range(1, 10)] private int maxAvatarMegabytes = 2;
+    [Tooltip("Maximum PNG frames accepted for one private custom animation state upload.")]
+    [SerializeField, Range(1, 300)] private int maxCustomAnimationFrames = 120;
+    [Tooltip("Maximum combined PNG size for one private custom animation state upload.")]
+    [SerializeField, Range(1, 100)] private int maxCustomAnimationMegabytes = 25;
 
     [Header("MP3 Upload + Chart Generation")]
     [SerializeField, Range(1, 200)] private int maxUploadMegabytes = 50;
@@ -52,9 +77,12 @@ public sealed class CompanionServerManager : MonoBehaviour
 
     private readonly object snapshotLock = new();
     private readonly object usersLock = new();
+    private readonly object sessionLock = new();
+    private readonly object statsLock = new();
     private readonly ConcurrentQueue<Action> mainThreadActions = new();
     private readonly ConcurrentQueue<string> pendingLogs = new();
     private readonly ConcurrentDictionary<string, UploadJob> uploadJobs = new(StringComparer.Ordinal);
+    private readonly ConcurrentDictionary<string, byte> invalidSourceWarnings = new(StringComparer.Ordinal);
     private CompanionRuntimeSnapshot snapshot = new();
     private string stateJson = "{}";
     private CompanionUserDatabase userDatabase = new();
@@ -62,18 +90,37 @@ public sealed class CompanionServerManager : MonoBehaviour
     private LocalCompanionHttpServer server;
     private string persistentRoot;
     private string usersPath;
+    private string legacyUsersPath;
+    private string companionProfilesRoot;
+    private string companionAvatarsRoot;
     private string userTracksRoot;
+    private string trackStatsPath;
     private string projectRoot;
+    private string builtInMusicRoot;
+    private string streamingCompanionAudioRoot;
     private string defaultAnalyzerScript;
     private float nextSnapshotAt;
     private float nextJobCleanupAt;
+    private CompanionTrackStatsDatabase trackStatsDatabase = new();
+    private string currentJoinToken = string.Empty;
+    private DateTime currentJoinTokenExpiresUtc;
+    private CompanionActivePlayerSession activePlayerSession;
+    private int joinTokenRevision;
+    private int renderedQrRevision = -1;
+    private Texture2D joinQrTexture;
     private string[] sleepingDogFrameFiles = Array.Empty<string>();
+    private string[] selectedDogFrameFiles = Array.Empty<string>();
     private string[] runningDogFrameFiles = Array.Empty<string>();
     private string dogFrameCacheVersion = "0";
+    private string cachedLanAddress = string.Empty;
 
     public bool IsRunning => server != null && server.IsRunning;
-    public string CompanionUrl => IsRunning ? "http://" + FindLanAddress() + ":" + Mathf.Clamp(port, 1024, 65535) : string.Empty;
+    public string CompanionUrl => IsRunning
+        ? "http://" + (string.IsNullOrWhiteSpace(cachedLanAddress) ? FindLanAddress() : cachedLanAddress) + ":" + Mathf.Clamp(port, 1024, 65535)
+        : string.Empty;
     internal int MaxUploadBytes => Math.Clamp(maxUploadMegabytes, 1, 200) * 1024 * 1024;
+    internal int MaxRequestBytes => Math.Max(MaxUploadBytes,
+        Math.Max(Math.Clamp(maxAvatarMegabytes, 1, 10), Math.Clamp(maxCustomAnimationMegabytes, 1, 100)) * 1024 * 1024);
 
     public void Bind(RhythmArcadeFlow arcadeFlow)
     {
@@ -92,12 +139,21 @@ public sealed class CompanionServerManager : MonoBehaviour
 
         Instance = this;
         persistentRoot = Application.persistentDataPath;
-        usersPath = Path.Combine(persistentRoot, "CompanionUsers.json");
+        companionProfilesRoot = SafeRoot(Path.Combine(persistentRoot, "CompanionProfiles"));
+        usersPath = Path.Combine(companionProfilesRoot, "Profiles.json");
+        legacyUsersPath = Path.Combine(persistentRoot, "CompanionUsers.json");
+        companionAvatarsRoot = companionProfilesRoot;
         userTracksRoot = Path.Combine(persistentRoot, "UserTracks");
+        trackStatsPath = Path.Combine(persistentRoot, "TrackStats.json");
         projectRoot = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+        builtInMusicRoot = SafeRoot(Path.Combine(Application.dataPath, "Music"));
+        streamingCompanionAudioRoot = SafeRoot(Path.Combine(Application.streamingAssetsPath, "CompanionAudio"));
         defaultAnalyzerScript = Path.Combine(projectRoot, "Tools", "analyze_song.py");
         RefreshDogAnimationFrames();
         LoadUsers();
+        RefreshAnimationCatalog();
+        LoadTrackStats();
+        EnsureFreshJoinToken();
     }
 
     private void OnEnable()
@@ -108,6 +164,8 @@ public sealed class CompanionServerManager : MonoBehaviour
 
     private void Update()
     {
+        EnsureFreshJoinToken();
+        ExpireActiveSessionIfNeeded();
         while (mainThreadActions.TryDequeue(out Action action))
         {
             try { action?.Invoke(); }
@@ -165,6 +223,8 @@ public sealed class CompanionServerManager : MonoBehaviour
         StopServer();
         if (Instance == this)
             Instance = null;
+        if (joinQrTexture != null)
+            Destroy(joinQrTexture);
     }
 
     [ContextMenu("Start Companion Server")]
@@ -181,6 +241,7 @@ public sealed class CompanionServerManager : MonoBehaviour
         {
             server = new LocalCompanionHttpServer(this, port, webRoot);
             server.Start();
+            cachedLanAddress = FindLanAddress();
             if (showDebugLogs)
                 Debug.Log("Companion server listening at " + CompanionUrl + " (web root: " + webRoot + ")", this);
         }
@@ -197,6 +258,7 @@ public sealed class CompanionServerManager : MonoBehaviour
     {
         LocalCompanionHttpServer active = server;
         server = null;
+        cachedLanAddress = string.Empty;
         if (active == null)
             return;
         try { active.Dispose(); }
@@ -231,10 +293,257 @@ public sealed class CompanionServerManager : MonoBehaviour
             return stateJson;
     }
 
+    internal string GetStateJsonForDevice(string deviceId)
+    {
+        CompanionRuntimeSnapshot current = GetSnapshot();
+        CompanionGameState source = current?.state ?? new CompanionGameState();
+        bool isCurrentPlayer = IsCurrentPlayerDevice(deviceId);
+        CompanionUserRecord registeredUser = GetRegisteredUser(deviceId);
+        string username = registeredUser?.username ?? string.Empty;
+        CompanionGameState result = new()
+        {
+            isPlaying = source.isPlaying,
+            screen = source.screen,
+            trackId = source.trackId,
+            trackTitle = source.trackTitle,
+            artist = source.artist,
+            difficulty = source.difficulty,
+            playbackTime = source.playbackTime,
+            duration = source.duration,
+            score = isCurrentPlayer ? source.score : 0,
+            combo = isCurrentPlayer ? source.combo : 0,
+            rankPosition = isCurrentPlayer ? source.rankPosition : -1,
+            dogState = source.dogState,
+            volume = source.volume,
+            isCurrentPlayer = isCurrentPlayer,
+            username = username,
+            isTrackSelected = source.isTrackSelected,
+            canSortTracks = source.canSortTracks,
+            lastScore = source.lastScore,
+            isGlobalBest = source.isGlobalBest,
+            isPersonalBest = isCurrentPlayer && source.isPersonalBest
+        };
+        if (!string.IsNullOrWhiteSpace(source.trackId))
+        {
+            CompanionTrackStatsRecord stats = GetTrackStats(source.trackId);
+            result.likesTotal = stats.likesTotal;
+            result.totalTimesPlayed = stats.totalTimesPlayed;
+            result.likedByCurrentDevice = registeredUser != null && stats.likedByDeviceIds.Contains(NormalizeDeviceId(deviceId), StringComparer.Ordinal);
+            if (registeredUser != null)
+            {
+                CompanionTrackInfo track = current?.tracks?.FirstOrDefault(x => string.Equals(x.id, source.trackId, StringComparison.OrdinalIgnoreCase));
+                CompanionDifficultyLeaderboard board = track?.leaderboards?.FirstOrDefault(x =>
+                    string.Equals(x.difficulty, source.difficulty, StringComparison.OrdinalIgnoreCase));
+                CompanionLeaderboardEntry own = board?.entries?.FirstOrDefault(x =>
+                    string.Equals(x.username, username, StringComparison.OrdinalIgnoreCase));
+                result.personalBest = own?.score ?? 0;
+                result.personalRank = own?.position ?? -1;
+            }
+        }
+        return JsonUtility.ToJson(result);
+    }
+
     internal CompanionRuntimeSnapshot GetSnapshot()
     {
         lock (snapshotLock)
             return snapshot;
+    }
+
+    public string GetJoinUrl()
+    {
+        EnsureFreshJoinToken();
+        string address = CompanionUrl;
+        if (string.IsNullOrWhiteSpace(address)) return string.Empty;
+        lock (sessionLock)
+            return address.TrimEnd('/') + "/?join=" + Uri.EscapeDataString(currentJoinToken);
+    }
+
+    public Texture2D GetJoinQrTexture()
+    {
+        EnsureFreshJoinToken();
+        string url = GetJoinUrl();
+        if (string.IsNullOrWhiteSpace(url)) return null;
+        lock (sessionLock)
+        {
+            if (joinQrTexture != null && renderedQrRevision == joinTokenRevision)
+                return joinQrTexture;
+            if (joinQrTexture != null)
+                Destroy(joinQrTexture);
+            joinQrTexture = CompanionQrCode.CreateTexture(url, Math.Clamp(qrTextureSize, 192, 1024));
+            renderedQrRevision = joinTokenRevision;
+            return joinQrTexture;
+        }
+    }
+
+    public string GetActivePlayerUsername()
+    {
+        lock (sessionLock)
+            return ActiveSessionValidLocked() ? activePlayerSession.username : string.Empty;
+    }
+
+    public bool HasActivePlayer => !string.IsNullOrEmpty(GetActivePlayerUsername());
+
+    public bool TryGetActivePlayerAvatarPng(out byte[] png)
+    {
+        string deviceId;
+        lock (sessionLock)
+            deviceId = ActiveSessionValidLocked() ? activePlayerSession.deviceId : string.Empty;
+        return TryGetProfileAvatarPng(deviceId, out png);
+    }
+
+    public void LogoutActivePlayer(string reason = "Arcade logout")
+    {
+        lock (sessionLock)
+        {
+            if (activePlayerSession == null) return;
+            QueueLog("Active player " + activePlayerSession.username + " logged out: " + reason);
+            activePlayerSession = null;
+        }
+        EnsureFreshJoinToken(true);
+    }
+
+    internal string ClaimActivePlayer(string body, out int statusCode)
+    {
+        CompanionJoinSessionRequest request;
+        try { request = JsonUtility.FromJson<CompanionJoinSessionRequest>(body ?? string.Empty); }
+        catch { request = null; }
+        string deviceId = NormalizeDeviceId(request?.deviceId);
+        string username = NormalizeUsername(request?.username);
+        CompanionUserRecord user = GetRegisteredUser(deviceId);
+        if (user == null)
+            return ErrorJson("Register this device before claiming the QR session.", out statusCode, 404);
+        if (string.IsNullOrEmpty(username) || !string.Equals(username, user.username, StringComparison.Ordinal))
+            return ErrorJson("The session username must match this registered device.", out statusCode, 400);
+
+        string suppliedToken = request?.joinToken?.Trim() ?? string.Empty;
+        CompanionActivePlayerSession claimed;
+        lock (sessionLock)
+        {
+            if (string.IsNullOrEmpty(suppliedToken) ||
+                !FixedTimeEquals(suppliedToken, currentJoinToken) || DateTime.UtcNow >= currentJoinTokenExpiresUtc)
+                return ErrorJson("This QR join token is invalid or expired. Scan the refreshed arcade QR code.", out statusCode, 410);
+            DateTime now = DateTime.UtcNow;
+            claimed = new CompanionActivePlayerSession
+            {
+                sessionId = Guid.NewGuid().ToString("N"),
+                joinToken = suppliedToken,
+                deviceId = deviceId,
+                username = username,
+                joinedAt = now.ToString("O", CultureInfo.InvariantCulture),
+                expiresAt = now.AddMinutes(Math.Clamp(activeSessionLifetimeMinutes, 5, 480)).ToString("O", CultureInfo.InvariantCulture),
+                isCurrentPlayer = true
+            };
+            activePlayerSession = claimed;
+            CreateJoinTokenLocked();
+        }
+        QueueLog("Active companion player joined: " + username);
+        statusCode = 200;
+        return JsonUtility.ToJson(new CompanionSessionResponse
+        {
+            success = true,
+            isCurrentPlayer = true,
+            message = "This phone is now the active player.",
+            session = CopySession(claimed, true)
+        });
+    }
+
+    internal string GetSessionStatus(string deviceId, out int statusCode)
+    {
+        string safeDevice = NormalizeDeviceId(deviceId);
+        lock (sessionLock)
+        {
+            bool current = ActiveSessionValidLocked() && string.Equals(activePlayerSession.deviceId, safeDevice, StringComparison.Ordinal);
+            statusCode = 200;
+            return JsonUtility.ToJson(new CompanionSessionResponse
+            {
+                success = true,
+                isCurrentPlayer = current,
+                message = current ? "Active player" : "Public spectator",
+                session = current ? CopySession(activePlayerSession, true) : null
+            });
+        }
+    }
+
+    internal string LogoutActivePlayerFromPhone(string body, out int statusCode)
+    {
+        CompanionRegisterRequest request;
+        try { request = JsonUtility.FromJson<CompanionRegisterRequest>(body ?? string.Empty); }
+        catch { request = null; }
+        string deviceId = NormalizeDeviceId(request?.deviceId);
+        lock (sessionLock)
+        {
+            if (!ActiveSessionValidLocked() || !string.Equals(activePlayerSession.deviceId, deviceId, StringComparison.Ordinal))
+                return ErrorJson("This phone is not the active player.", out statusCode, 403);
+            activePlayerSession = null;
+        }
+        EnsureFreshJoinToken(true);
+        statusCode = 200;
+        return JsonUtility.ToJson(new CompanionSessionResponse { success = true, message = "Player logged out." });
+    }
+
+    internal bool IsCurrentPlayerDevice(string deviceId)
+    {
+        string safe = NormalizeDeviceId(deviceId);
+        lock (sessionLock)
+            return ActiveSessionValidLocked() && string.Equals(activePlayerSession.deviceId, safe, StringComparison.Ordinal);
+    }
+
+    private void EnsureFreshJoinToken(bool force = false)
+    {
+        lock (sessionLock)
+            if (force || string.IsNullOrEmpty(currentJoinToken) || DateTime.UtcNow >= currentJoinTokenExpiresUtc)
+                CreateJoinTokenLocked();
+    }
+
+    private void CreateJoinTokenLocked()
+    {
+        byte[] bytes = new byte[9];
+        using (RandomNumberGenerator generator = RandomNumberGenerator.Create())
+            generator.GetBytes(bytes);
+        StringBuilder token = new StringBuilder(bytes.Length * 2);
+        for (int i = 0; i < bytes.Length; i++)
+            token.Append(bytes[i].ToString("X2", CultureInfo.InvariantCulture));
+        currentJoinToken = token.ToString();
+        currentJoinTokenExpiresUtc = DateTime.UtcNow.AddSeconds(Math.Clamp(joinTokenLifetimeSeconds, 30, 600));
+        joinTokenRevision++;
+    }
+
+    private void ExpireActiveSessionIfNeeded()
+    {
+        lock (sessionLock)
+            if (activePlayerSession != null && !ActiveSessionValidLocked())
+            {
+                QueueLog("Active player session expired.");
+                activePlayerSession = null;
+            }
+    }
+
+    private bool ActiveSessionValidLocked()
+    {
+        return activePlayerSession != null && DateTime.TryParse(activePlayerSession.expiresAt, CultureInfo.InvariantCulture,
+                   DateTimeStyles.RoundtripKind, out DateTime expiry) && DateTime.UtcNow < expiry;
+    }
+
+    private static CompanionActivePlayerSession CopySession(CompanionActivePlayerSession source, bool includePrivate)
+    {
+        if (source == null) return null;
+        return new CompanionActivePlayerSession
+        {
+            sessionId = includePrivate ? source.sessionId : string.Empty,
+            joinToken = includePrivate ? source.joinToken : string.Empty,
+            deviceId = includePrivate ? source.deviceId : string.Empty,
+            username = includePrivate ? source.username : string.Empty,
+            joinedAt = source.joinedAt,
+            expiresAt = source.expiresAt,
+            isCurrentPlayer = source.isCurrentPlayer
+        };
+    }
+
+    private static bool FixedTimeEquals(string left, string right)
+    {
+        byte[] a = Encoding.UTF8.GetBytes(left ?? string.Empty);
+        byte[] b = Encoding.UTF8.GetBytes(right ?? string.Empty);
+        return a.Length == b.Length && CryptographicOperations.FixedTimeEquals(a, b);
     }
 
     internal string RegisterUser(string body, out int statusCode)
@@ -257,13 +566,18 @@ public sealed class CompanionServerManager : MonoBehaviour
                 string.Equals(x.deviceId, deviceId, StringComparison.Ordinal));
             if (user == null)
             {
-                user = new CompanionUserRecord { deviceId = deviceId, firstSeen = now };
+                user = new CompanionUserRecord { deviceId = deviceId, firstSeen = now, createdAt = now };
                 userDatabase.users.Add(user);
             }
             user.username = username;
             user.lastSeen = now;
+            user.createdAt = string.IsNullOrWhiteSpace(user.createdAt) ? user.firstSeen : user.createdAt;
+            user.updatedAt = now;
             SaveUsersLocked();
         }
+        lock (sessionLock)
+            if (ActiveSessionValidLocked() && string.Equals(activePlayerSession.deviceId, deviceId, StringComparison.Ordinal))
+                activePlayerSession.username = username;
 
         statusCode = 200;
         return JsonUtility.ToJson(new CompanionSuccessResponse
@@ -285,6 +599,9 @@ public sealed class CompanionServerManager : MonoBehaviour
         {
             deviceId = user.deviceId,
             username = user.username,
+            avatarUrl = BuildAvatarUrl(user.deviceId, user.avatarFile),
+            selectedSkinId = user.selectedSkinId,
+            selectedHighscoreAnimationId = user.selectedHighscoreAnimationId,
             scores = BuildScores(user.username),
             uploads = BuildUploads(user.deviceId, user.username)
         };
@@ -317,13 +634,234 @@ public sealed class CompanionServerManager : MonoBehaviour
         });
     }
 
-    internal string GetTracks(bool userOnly)
+    internal string GetTracks(bool userOnly, string deviceId)
     {
         CompanionRuntimeSnapshot current = GetSnapshot();
         CompanionTrackListResponse response = new();
         if (current?.tracks != null)
-            response.tracks.AddRange(current.tracks.Where(x => x != null && (!userOnly || x.isUserTrack)));
+            response.tracks.AddRange(current.tracks.Where(x => x != null && (!userOnly || x.isUserTrack))
+                .Select(x => BuildPublicTrackInfo(x, deviceId)));
         return JsonUtility.ToJson(response);
+    }
+
+    internal string GetTrackInfo(string trackId, string deviceId, out int statusCode)
+    {
+        CompanionTrackInfo track = GetSnapshot()?.tracks?.FirstOrDefault(x =>
+            string.Equals(x.id, trackId?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (track == null)
+            return ErrorJson("Unknown trackId.", out statusCode, 404);
+        statusCode = 200;
+        return JsonUtility.ToJson(BuildPublicTrackInfo(track, deviceId));
+    }
+
+    internal string GetCurrentTrackContext(string deviceId)
+    {
+        CompanionRuntimeSnapshot current = GetSnapshot();
+        CompanionGameState state = current?.state ?? new CompanionGameState();
+        CompanionUserRecord user = GetRegisteredUser(deviceId);
+        bool active = IsCurrentPlayerDevice(deviceId);
+        CompanionTrackInfo sourceTrack = current?.tracks?.FirstOrDefault(x =>
+            string.Equals(x.id, state.trackId, StringComparison.OrdinalIgnoreCase));
+        CompanionTrackInfo track = sourceTrack != null ? BuildPublicTrackInfo(sourceTrack, deviceId) : null;
+        string difficulty = NormalizeDifficulty(state.difficulty);
+        CompanionDifficultyLeaderboard board = sourceTrack?.leaderboards?.FirstOrDefault(x =>
+            string.Equals(x.difficulty, difficulty, StringComparison.OrdinalIgnoreCase));
+        CompanionLeaderboardEntry own = user == null ? null : board?.entries?.FirstOrDefault(x =>
+            string.Equals(x.username, user.username, StringComparison.OrdinalIgnoreCase));
+        bool selected = state.isTrackSelected && track != null;
+        bool hasRecentTrack = track != null;
+        bool playingContext = track != null && string.Equals(state.dogState, "running", StringComparison.OrdinalIgnoreCase);
+        CompanionCurrentTrackContext response = new()
+        {
+            mode = playingContext ? "playing" : selected ? "selected" : hasRecentTrack ? "selected" : "idle",
+            screen = state.screen ?? string.Empty,
+            isActivePlayer = active,
+            isRegisteredUser = user != null,
+            username = user?.username ?? string.Empty,
+            track = track,
+            difficulty = track == null ? string.Empty : difficulty,
+            leaderboard = board?.entries ?? new List<CompanionLeaderboardEntry>(),
+            userBest = own?.score ?? 0,
+            userRank = own?.position ?? -1,
+            globalBest = board?.entries?.FirstOrDefault()?.score ?? 0,
+            globalBestName = board?.entries?.FirstOrDefault()?.username ?? string.Empty,
+            personalBest = own?.score ?? 0,
+            personalRank = own?.position ?? -1,
+            lastScore = state.lastScore,
+            isPersonalBest = active && state.isPersonalBest,
+            isGlobalBest = state.isGlobalBest,
+            liveScore = active && playingContext ? state.score : 0,
+            liveCombo = active && playingContext ? state.combo : 0,
+            liveRank = active && playingContext ? state.rankPosition : -1,
+            canLike = active && track != null,
+            canSortTracks = active && state.canSortTracks,
+            dogState = state.dogState ?? "sleeping",
+            downloadAllowed = track?.downloadAllowed == true,
+            sourceUrl = track?.sourceUrl ?? string.Empty
+        };
+        return JsonUtility.ToJson(response);
+    }
+
+    public void RecordTrackStarted(string trackId, string difficulty)
+    {
+        if (string.IsNullOrWhiteSpace(trackId)) return;
+        string normalizedDifficulty = RhythmChartGenerationDefaults.NormalizeDifficulty(difficulty);
+        lock (statsLock)
+        {
+            CompanionTrackStatsRecord stats = GetOrCreateTrackStatsLocked(trackId);
+            stats.totalTimesPlayed++;
+            CompanionDifficultyPlayCount count = stats.timesPlayedByDifficulty.FirstOrDefault(x =>
+                string.Equals(x.difficulty, normalizedDifficulty, StringComparison.OrdinalIgnoreCase));
+            if (count == null)
+            {
+                count = new CompanionDifficultyPlayCount { difficulty = normalizedDifficulty };
+                stats.timesPlayedByDifficulty.Add(count);
+            }
+            count.count++;
+            stats.lastPlayedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+            SaveTrackStatsLocked();
+        }
+        QueueLog("Play count incremented: " + trackId + " / " + normalizedDifficulty);
+    }
+
+    internal string LikeTrack(string body, out int statusCode)
+    {
+        CompanionTrackLikeRequest request;
+        try { request = JsonUtility.FromJson<CompanionTrackLikeRequest>(body ?? string.Empty); }
+        catch { request = null; }
+        string deviceId = NormalizeDeviceId(request?.deviceId);
+        if (!IsCurrentPlayerDevice(deviceId))
+            return ErrorJson("Only the active player can like a track.", out statusCode, 403);
+        CompanionUserRecord user = GetRegisteredUser(deviceId);
+        string trackId = request?.trackId?.Trim() ?? string.Empty;
+        if (GetSnapshot()?.tracks?.Any(x => string.Equals(x.id, trackId, StringComparison.OrdinalIgnoreCase)) != true)
+            return ErrorJson("Unknown trackId.", out statusCode, 404);
+        int likes;
+        lock (statsLock)
+        {
+            CompanionTrackStatsRecord stats = GetOrCreateTrackStatsLocked(trackId);
+            stats.likedByDeviceIds ??= new List<string>();
+            stats.likedByUsernames ??= new List<string>();
+            if (!stats.likedByDeviceIds.Contains(deviceId, StringComparer.Ordinal))
+            {
+                stats.likedByDeviceIds.Add(deviceId);
+                bool newUsername = !string.IsNullOrWhiteSpace(user?.username) &&
+                                   !stats.likedByUsernames.Contains(user.username, StringComparer.OrdinalIgnoreCase);
+                if (newUsername)
+                    stats.likedByUsernames.Add(user.username);
+                if (newUsername || string.IsNullOrWhiteSpace(user?.username))
+                    stats.likesTotal++;
+                stats.likesTotal = Math.Max(stats.likesTotal, stats.likedByUsernames.Count);
+                SaveTrackStatsLocked();
+            }
+            likes = stats.likesTotal;
+        }
+        statusCode = 200;
+        return JsonUtility.ToJson(new CompanionTrackLikeResponse
+        {
+            success = true,
+            trackId = trackId,
+            likesTotal = likes,
+            likedByCurrentDevice = true
+        });
+    }
+
+    internal string SetTrackSort(string body, out int statusCode)
+    {
+        CompanionTrackSortRequest request;
+        try { request = JsonUtility.FromJson<CompanionTrackSortRequest>(body ?? string.Empty); }
+        catch { request = null; }
+        string deviceId = NormalizeDeviceId(request?.deviceId);
+        if (!IsCurrentPlayerDevice(deviceId))
+            return ErrorJson("Only the active player can sort the arcade selection.", out statusCode, 403);
+        if (GetSnapshot()?.state?.canSortTracks != true)
+            return ErrorJson("Track sorting is only available while the arcade is on a music-selection screen.", out statusCode, 409);
+        string mode = request?.sortMode?.Trim().ToLowerInvariant().Replace('-', '_') ?? string.Empty;
+        if (mode is not ("default" or "most_played" or "most_liked" or "newest" or "my_uploads" or "weekly_challenge"))
+            return ErrorJson("Unknown sort mode.", out statusCode, 400);
+        CompanionUserRecord user = GetRegisteredUser(deviceId);
+        mainThreadActions.Enqueue(() => flow?.ApplyCompanionTrackSort(mode, deviceId, user?.username));
+        statusCode = 200;
+        return JsonUtility.ToJson(new CompanionSuccessResponse { success = true, message = "Sort mode applied: " + mode });
+    }
+
+    public CompanionTrackStatsRecord GetTrackStats(string trackId)
+    {
+        lock (statsLock)
+        {
+            CompanionTrackStatsRecord source = trackStatsDatabase.tracks.FirstOrDefault(x =>
+                string.Equals(x.trackId, trackId, StringComparison.OrdinalIgnoreCase));
+            return CopyTrackStats(source, trackId);
+        }
+    }
+
+    private CompanionTrackInfo BuildPublicTrackInfo(CompanionTrackInfo source, string deviceId)
+    {
+        string safeSourceUrl = NormalizePublicHttpUrl(source.sourceUrl);
+        if (!string.IsNullOrWhiteSpace(source.sourceUrl) && string.IsNullOrEmpty(safeSourceUrl) && invalidSourceWarnings.TryAdd(source.id ?? source.sourceUrl, 0))
+            QueueLog("Ignoring unsafe source URL for track '" + source.id + "'. Only http/https links are allowed.");
+        CompanionTrackInfo result = new()
+        {
+            id = source.id,
+            title = source.title,
+            artist = source.artist,
+            isUserTrack = source.isUserTrack,
+            availableDifficulties = source.availableDifficulties ?? Array.Empty<string>(),
+            duration = source.duration,
+            dateAdded = source.dateAdded,
+            sourceType = source.sourceType,
+            sourceUrl = safeSourceUrl,
+            sourcePlatform = string.IsNullOrWhiteSpace(source.sourcePlatform)
+                ? InferSourcePlatform(source.sourceUrl, source.sourceType)
+                : source.sourcePlatform,
+            uploaderUsername = source.uploaderUsername,
+            audioFile = source.audioFile,
+            originalSource = source.originalSource,
+            originalTrackId = source.originalTrackId,
+            tags = source.tags ?? Array.Empty<string>()
+        };
+        CompanionTrackStatsRecord stats = GetTrackStats(source.id);
+        result.totalTimesPlayed = stats.totalTimesPlayed;
+        result.timesPlayedByDifficulty = stats.timesPlayedByDifficulty?.ToArray() ?? Array.Empty<CompanionDifficultyPlayCount>();
+        result.likesTotal = stats.likesTotal;
+        result.likedByCurrentDevice = GetRegisteredUser(deviceId) != null &&
+                                      stats.likedByDeviceIds.Contains(NormalizeDeviceId(deviceId), StringComparer.Ordinal);
+        result.allowCompanionDownload = source.allowCompanionDownload;
+        result.audioAvailable = IsKnownAudioPath(source.audioFilePath);
+        result.downloadAllowed = result.audioAvailable &&
+                                 (source.overrideCompanionDownload ? source.allowCompanionDownload : defaultAllowCompanionDownloads);
+        return result;
+    }
+
+    private static string NormalizePublicHttpUrl(string value)
+    {
+        if (!Uri.TryCreate(value?.Trim(), UriKind.Absolute, out Uri uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            return string.Empty;
+        return uri.AbsoluteUri;
+    }
+
+    private static string InferSourcePlatform(string sourceUrl, string sourceType)
+    {
+        if (Uri.TryCreate(sourceUrl, UriKind.Absolute, out Uri uri))
+        {
+            string host = uri.Host.ToLowerInvariant();
+            if (host == "youtu.be" || host == "youtube.com" || host.EndsWith(".youtube.com", StringComparison.Ordinal))
+                return "youtube";
+        }
+        return string.IsNullOrWhiteSpace(sourceType) ? string.Empty : sourceType.Trim().ToLowerInvariant();
+    }
+
+    private bool IsKnownAudioPath(string path)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return false;
+            string full = Path.GetFullPath(path);
+            return IsInsideRoot(full, SafeRoot(userTracksRoot)) || IsInsideRoot(full, builtInMusicRoot) ||
+                   IsInsideRoot(full, streamingCompanionAudioRoot);
+        }
+        catch { return false; }
     }
 
     internal string GetLeaderboard(string trackId, string difficulty, string deviceId, out int statusCode)
@@ -347,7 +885,7 @@ public sealed class CompanionServerManager : MonoBehaviour
         if (selected == null)
             return ErrorJson("That difficulty is not available for this track.", out statusCode, 400);
 
-        CompanionUserRecord user = string.IsNullOrWhiteSpace(deviceId) ? null : GetRegisteredUser(deviceId);
+        CompanionUserRecord user = GetRegisteredUser(deviceId);
         CompanionLeaderboardResponse response = new()
         {
             trackId = track.id,
@@ -391,13 +929,6 @@ public sealed class CompanionServerManager : MonoBehaviour
     {
         audioPath = string.Empty;
         error = string.Empty;
-        if (GetRegisteredUser(deviceId) == null)
-        {
-            statusCode = 404;
-            error = "Unknown or invalid deviceId. Register this device first.";
-            return false;
-        }
-
         CompanionRuntimeSnapshot current = GetSnapshot();
         if (string.IsNullOrWhiteSpace(trackId))
             trackId = current?.state?.trackId;
@@ -409,7 +940,7 @@ public sealed class CompanionServerManager : MonoBehaviour
             error = "Unknown trackId.";
             return false;
         }
-        if (string.IsNullOrWhiteSpace(track.audioFilePath) || !File.Exists(track.audioFilePath))
+        if (!IsKnownAudioPath(track.audioFilePath))
         {
             statusCode = 404;
             error = "Spectator audio is not available for this track.";
@@ -421,6 +952,39 @@ public sealed class CompanionServerManager : MonoBehaviour
         return true;
     }
 
+    internal bool TryGetTrackDownload(string trackId, out string audioPath, out string downloadName, out int statusCode, out string error)
+    {
+        audioPath = string.Empty;
+        downloadName = string.Empty;
+        error = string.Empty;
+        CompanionTrackInfo track = GetSnapshot()?.tracks?.FirstOrDefault(x =>
+            string.Equals(x.id, trackId?.Trim(), StringComparison.OrdinalIgnoreCase));
+        if (track == null)
+        {
+            statusCode = 404;
+            error = "Unknown trackId.";
+            return false;
+        }
+        bool allowed = track.overrideCompanionDownload ? track.allowCompanionDownload : defaultAllowCompanionDownloads;
+        if (!allowed)
+        {
+            statusCode = 403;
+            error = "Audio download is disabled for this track.";
+            return false;
+        }
+        if (!IsKnownAudioPath(track.audioFilePath))
+        {
+            statusCode = 404;
+            error = "The original audio file is not available for download.";
+            return false;
+        }
+        audioPath = Path.GetFullPath(track.audioFilePath);
+        string extension = Path.GetExtension(audioPath).ToLowerInvariant();
+        downloadName = SanitizeFileName(string.IsNullOrWhiteSpace(track.title) ? "track" + extension : track.title + extension);
+        statusCode = 200;
+        return true;
+    }
+
     private string AcceptUpload(Dictionary<string, string> fields, MultipartFile upload, out int statusCode)
     {
         string deviceId = fields != null && fields.TryGetValue("deviceId", out string rawDevice) ? NormalizeDeviceId(rawDevice) : string.Empty;
@@ -428,6 +992,8 @@ public sealed class CompanionServerManager : MonoBehaviour
         CompanionUserRecord user = GetRegisteredUser(deviceId);
         if (user == null)
             return ErrorJson("Unknown or invalid deviceId. Register this device first.", out statusCode, 404);
+        if (!IsCurrentPlayerDevice(deviceId))
+            return ErrorJson("Scan the arcade QR code before uploading music.", out statusCode, 403);
         if (string.IsNullOrEmpty(username) || !string.Equals(username, user.username, StringComparison.OrdinalIgnoreCase))
             return ErrorJson("The upload username must match this registered device.", out statusCode, 400);
         if (upload?.data == null || upload.data.Length == 0)
@@ -450,6 +1016,11 @@ public sealed class CompanionServerManager : MonoBehaviour
         string fallbackTitle = Path.GetFileNameWithoutExtension(originalName);
         string title = SanitizeDisplayText(fields != null && fields.TryGetValue("title", out string rawTitle) ? rawTitle : fallbackTitle, 80);
         string artist = SanitizeDisplayText(fields != null && fields.TryGetValue("artist", out string rawArtist) ? rawArtist : string.Empty, 80);
+        string sourceUrl = fields != null && fields.TryGetValue("sourceUrl", out string rawSourceUrl)
+            ? NormalizePublicHttpUrl(rawSourceUrl)
+            : string.Empty;
+        if (fields != null && fields.TryGetValue("sourceUrl", out rawSourceUrl) && !string.IsNullOrWhiteSpace(rawSourceUrl) && string.IsNullOrEmpty(sourceUrl))
+            return ErrorJson("Source / YouTube link must use http or https.", out statusCode, 400);
         if (string.IsNullOrWhiteSpace(title))
             title = "Uploaded Track";
 
@@ -479,6 +1050,8 @@ public sealed class CompanionServerManager : MonoBehaviour
             artist = artist,
             originalFileName = originalName,
             sourceType = "upload",
+            sourceUrl = sourceUrl,
+            sourcePlatform = InferSourcePlatform(sourceUrl, "upload"),
             requestedDifficulty = difficulty,
             analysisStartProgress = 0.02f,
             stagingPath = stagingPath,
@@ -511,14 +1084,16 @@ public sealed class CompanionServerManager : MonoBehaviour
     internal string GetDogAnimationConfig()
     {
         string[] sleeping = sleepingDogFrameFiles ?? Array.Empty<string>();
+        string[] selected = selectedDogFrameFiles ?? Array.Empty<string>();
         string[] running = runningDogFrameFiles ?? Array.Empty<string>();
         return JsonUtility.ToJson(new CompanionDogAnimationConfigResponse
         {
-            enabled = enableDogPngSequenceAnimation && (sleeping.Length > 0 || running.Length > 0),
+            enabled = enableDogPngSequenceAnimation && (sleeping.Length > 0 || selected.Length > 0 || running.Length > 0),
             fps = Math.Clamp(dogAnimationFps, 1, 60),
             animations = new CompanionDogAnimationFrames
             {
                 sleeping = BuildDogFrameUrls("sleeping", sleeping.Length),
+                selected = BuildDogFrameUrls("selected", selected.Length),
                 running = BuildDogFrameUrls("running", running.Length)
             }
         });
@@ -531,6 +1106,7 @@ public sealed class CompanionServerManager : MonoBehaviour
             return false;
         string[] frames = string.Equals(state, "sleeping", StringComparison.OrdinalIgnoreCase)
             ? sleepingDogFrameFiles
+            : string.Equals(state, "selected", StringComparison.OrdinalIgnoreCase) ? selectedDogFrameFiles
             : string.Equals(state, "running", StringComparison.OrdinalIgnoreCase) ? runningDogFrameFiles : null;
         if (frames == null || index < 0 || index >= frames.Length)
             return false;
@@ -553,6 +1129,7 @@ public sealed class CompanionServerManager : MonoBehaviour
     private void RefreshDogAnimationFrames()
     {
         sleepingDogFrameFiles = ResolveDogFrameFiles(sleepingDogFramesPath, "sleeping");
+        selectedDogFrameFiles = ResolveDogFrameFiles(selectedDogFramesPath, "selected");
         runningDogFrameFiles = ResolveDogFrameFiles(runningDogFramesPath, "running");
         dogFrameCacheVersion = DateTime.UtcNow.Ticks.ToString(CultureInfo.InvariantCulture);
     }
@@ -676,6 +1253,8 @@ public sealed class CompanionServerManager : MonoBehaviour
         CompanionUserRecord user = GetRegisteredUser(deviceId);
         if (user == null)
             return ErrorJson("Unknown or invalid deviceId. Register this device first.", out statusCode, 404);
+        if (!IsCurrentPlayerDevice(deviceId))
+            return ErrorJson("Scan the arcade QR code before importing music.", out statusCode, 403);
         if (string.IsNullOrEmpty(username) || !string.Equals(username, user.username, StringComparison.OrdinalIgnoreCase))
             return ErrorJson("The import username must match this registered device.", out statusCode, 400);
         if (!TryNormalizeYouTubeUrl(request?.url, out string sourceUrl))
@@ -709,6 +1288,7 @@ public sealed class CompanionServerManager : MonoBehaviour
             artistWasProvided = !string.IsNullOrWhiteSpace(requestedArtist),
             sourceType = "youtube",
             sourceUrl = sourceUrl,
+            sourcePlatform = "youtube",
             requestedDifficulty = difficulty,
             stagingPath = stagingPath,
             analysisStartProgress = 0.15f,
@@ -793,6 +1373,8 @@ public sealed class CompanionServerManager : MonoBehaviour
                 artist = job.artist,
                 sourceType = job.sourceType,
                 sourceUrl = job.sourceUrl,
+                sourcePlatform = job.sourcePlatform,
+                originalSource = job.sourceUrl,
                 originalFileName = job.originalFileName,
                 audioFile = "song.mp3",
                 availableDifficulties = difficulties,
@@ -801,7 +1383,9 @@ public sealed class CompanionServerManager : MonoBehaviour
                 uploaderDeviceId = job.deviceId,
                 uploaderUsername = job.username,
                 generationStatus = "done",
-                generationError = string.Empty
+                generationError = string.Empty,
+                allowCompanionDownload = true,
+                overrideCompanionDownload = false
             };
             File.WriteAllText(Path.Combine(job.stagingPath, "metadata.json"), JsonUtility.ToJson(metadata, true));
 
@@ -1268,7 +1852,12 @@ public sealed class CompanionServerManager : MonoBehaviour
                 deviceId = user.deviceId,
                 username = user.username,
                 firstSeen = user.firstSeen,
-                lastSeen = user.lastSeen
+                lastSeen = user.lastSeen,
+                avatarFile = user.avatarFile,
+                selectedSkinId = user.selectedSkinId,
+                selectedHighscoreAnimationId = user.selectedHighscoreAnimationId,
+                createdAt = user.createdAt,
+                updatedAt = user.updatedAt
             };
         }
     }
@@ -1279,8 +1868,9 @@ public sealed class CompanionServerManager : MonoBehaviour
         {
             try
             {
-                if (File.Exists(usersPath))
-                    userDatabase = JsonUtility.FromJson<CompanionUserDatabase>(File.ReadAllText(usersPath)) ?? new CompanionUserDatabase();
+                string source = File.Exists(usersPath) ? usersPath : File.Exists(legacyUsersPath) ? legacyUsersPath : string.Empty;
+                if (!string.IsNullOrEmpty(source))
+                    userDatabase = JsonUtility.FromJson<CompanionUserDatabase>(File.ReadAllText(source)) ?? new CompanionUserDatabase();
             }
             catch (Exception ex)
             {
@@ -1288,6 +1878,14 @@ public sealed class CompanionServerManager : MonoBehaviour
                 Debug.LogWarning("Could not load CompanionUsers.json: " + ex.Message, this);
             }
             userDatabase.users ??= new List<CompanionUserRecord>();
+            bool migrated = !File.Exists(usersPath) && File.Exists(legacyUsersPath);
+            foreach (CompanionUserRecord user in userDatabase.users.Where(x => x != null))
+            {
+                user.createdAt = string.IsNullOrWhiteSpace(user.createdAt) ? user.firstSeen : user.createdAt;
+                user.updatedAt = string.IsNullOrWhiteSpace(user.updatedAt) ? user.lastSeen : user.updatedAt;
+            }
+            if (migrated)
+                SaveUsersLocked();
         }
     }
 
@@ -1295,7 +1893,7 @@ public sealed class CompanionServerManager : MonoBehaviour
     {
         try
         {
-            Directory.CreateDirectory(persistentRoot);
+            Directory.CreateDirectory(companionProfilesRoot);
             string temporary = usersPath + ".tmp";
             File.WriteAllText(temporary, JsonUtility.ToJson(userDatabase, true));
             if (File.Exists(usersPath))
@@ -1314,6 +1912,86 @@ public sealed class CompanionServerManager : MonoBehaviour
         {
             QueueLog("Could not save CompanionUsers.json: " + ex.Message);
         }
+    }
+
+    private void LoadTrackStats()
+    {
+        lock (statsLock)
+        {
+            try
+            {
+                if (File.Exists(trackStatsPath))
+                    trackStatsDatabase = JsonUtility.FromJson<CompanionTrackStatsDatabase>(File.ReadAllText(trackStatsPath)) ?? new CompanionTrackStatsDatabase();
+            }
+            catch (Exception ex)
+            {
+                trackStatsDatabase = new CompanionTrackStatsDatabase();
+                Debug.LogWarning("Could not load TrackStats.json: " + ex.Message, this);
+            }
+            trackStatsDatabase.tracks ??= new List<CompanionTrackStatsRecord>();
+            foreach (CompanionTrackStatsRecord stats in trackStatsDatabase.tracks)
+            {
+                stats.timesPlayedByDifficulty ??= new List<CompanionDifficultyPlayCount>();
+                stats.likedByDeviceIds ??= new List<string>();
+                stats.likedByUsernames ??= new List<string>();
+                int knownUniqueLikes = stats.likedByUsernames.Count > 0
+                    ? stats.likedByUsernames.Distinct(StringComparer.OrdinalIgnoreCase).Count()
+                    : stats.likedByDeviceIds.Distinct(StringComparer.Ordinal).Count();
+                stats.likesTotal = Math.Max(stats.likesTotal, knownUniqueLikes);
+            }
+        }
+    }
+
+    private CompanionTrackStatsRecord GetOrCreateTrackStatsLocked(string trackId)
+    {
+        CompanionTrackStatsRecord stats = trackStatsDatabase.tracks.FirstOrDefault(x =>
+            string.Equals(x.trackId, trackId, StringComparison.OrdinalIgnoreCase));
+        if (stats != null) return stats;
+        stats = new CompanionTrackStatsRecord { trackId = trackId };
+        trackStatsDatabase.tracks.Add(stats);
+        return stats;
+    }
+
+    private void SaveTrackStatsLocked()
+    {
+        try
+        {
+            Directory.CreateDirectory(persistentRoot);
+            string temporary = trackStatsPath + ".tmp";
+            File.WriteAllText(temporary, JsonUtility.ToJson(trackStatsDatabase, true));
+            if (File.Exists(trackStatsPath))
+            {
+                try { File.Replace(temporary, trackStatsPath, null); }
+                catch
+                {
+                    File.Delete(trackStatsPath);
+                    File.Move(temporary, trackStatsPath);
+                }
+            }
+            else File.Move(temporary, trackStatsPath);
+        }
+        catch (Exception ex) { QueueLog("Could not save TrackStats.json: " + ex.Message); }
+    }
+
+    private static CompanionTrackStatsRecord CopyTrackStats(CompanionTrackStatsRecord source, string trackId)
+    {
+        if (source == null) return new CompanionTrackStatsRecord { trackId = trackId ?? string.Empty };
+        return new CompanionTrackStatsRecord
+        {
+            trackId = source.trackId,
+            totalTimesPlayed = source.totalTimesPlayed,
+            timesPlayedByDifficulty = source.timesPlayedByDifficulty?.Select(x => new CompanionDifficultyPlayCount
+            {
+                difficulty = x.difficulty,
+                count = x.count
+            }).ToList() ?? new List<CompanionDifficultyPlayCount>(),
+            likesTotal = source.likesTotal,
+            likedByDeviceIds = source.likedByDeviceIds?.ToList() ?? new List<string>(),
+            likedByUsernames = source.likedByUsernames?.ToList() ?? new List<string>(),
+            lastPlayedAt = source.lastPlayedAt,
+            weeklyChallengeCount = source.weeklyChallengeCount,
+            featuredCount = source.featuredCount
+        };
     }
 
     private static string FindFile(string folder, string name)
@@ -1434,6 +2112,10 @@ public sealed class CompanionServerManager : MonoBehaviour
         public string artist = string.Empty;
         public string sourceType = string.Empty;
         public string sourceUrl = string.Empty;
+        public string sourcePlatform = string.Empty;
+        public string originalSource = string.Empty;
+        public string originalTrackId = string.Empty;
+        public string[] tags = Array.Empty<string>();
         public string originalFileName = string.Empty;
         public string audioFile = "song.mp3";
         public string[] availableDifficulties = Array.Empty<string>();
@@ -1443,6 +2125,8 @@ public sealed class CompanionServerManager : MonoBehaviour
         public string uploaderUsername = string.Empty;
         public string generationStatus = string.Empty;
         public string generationError = string.Empty;
+        public bool allowCompanionDownload = true;
+        public bool overrideCompanionDownload;
     }
 
     private sealed class UploadJob
@@ -1457,6 +2141,7 @@ public sealed class CompanionServerManager : MonoBehaviour
         public string originalFileName;
         public string sourceType;
         public string sourceUrl;
+        public string sourcePlatform;
         public string requestedDifficulty;
         public string stagingPath;
         public bool titleWasProvided;
@@ -1547,7 +2232,7 @@ public sealed class CompanionServerManager : MonoBehaviour
 
                     if (request.method == "GET" && request.path == "/api/events")
                     {
-                        await ServeEvents(stream);
+                        await ServeEvents(stream, request.Query("deviceId"));
                         return;
                     }
 
@@ -1567,7 +2252,9 @@ public sealed class CompanionServerManager : MonoBehaviour
             int status = 200;
             string json;
             if (request.method == "GET" && request.path == "/api/state")
-                await WriteResponse(stream, 200, "application/json", owner.GetStateJson());
+                await WriteResponse(stream, 200, "application/json", owner.GetStateJsonForDevice(request.Query("deviceId")));
+            else if (request.method == "GET" && request.path == "/api/current-track-context")
+                await WriteResponse(stream, 200, "application/json", owner.GetCurrentTrackContext(request.Query("deviceId")));
             else if (request.method == "GET" && request.path == "/api/capabilities")
                 await WriteResponse(stream, 200, "application/json", owner.GetCapabilities());
             else if (request.method == "GET" && request.path == "/api/dog-animation-config")
@@ -1579,9 +2266,70 @@ public sealed class CompanionServerManager : MonoBehaviour
                 else
                     await WriteResponse(stream, 404, "text/plain; charset=utf-8", "Dog animation frame not found.");
             }
+            else if (request.method == "GET" && request.path == "/api/profile")
+            {
+                json = owner.GetProfile(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/profile/avatar")
+            {
+                if (owner.TryGetProfileAvatarPng(request.Query("deviceId"), out byte[] avatar))
+                    await WriteResponse(stream, 200, "image/png", avatar, "private, max-age=300");
+                else
+                    await WriteResponse(stream, 404, "text/plain; charset=utf-8", "Avatar not found.");
+            }
+            else if (request.method == "POST" && request.path == "/api/profile/avatar")
+            {
+                if (!TryParseMultipartFiles(request, out Dictionary<string, string> fields, out List<MultipartFile> files, out string parseError))
+                    await WriteResponse(stream, 400, "application/json", JsonUtility.ToJson(new CompanionErrorResponse { success = false, error = parseError }));
+                else
+                {
+                    json = owner.AcceptAvatarUpload(fields, files, out status);
+                    await WriteResponse(stream, status, "application/json", json);
+                }
+            }
+            else if (request.method == "GET" && request.path == "/api/animation-catalog")
+                await WriteResponse(stream, 200, "application/json", owner.GetAnimationCatalog(request.Query("deviceId")));
+            else if (request.method == "GET" && request.path == "/api/animation-frame")
+            {
+                if (owner.TryGetAnimationFrame(request.Query("deviceId"), request.Query("skinId"), request.Query("state"), request.Query("index"), out byte[] frame))
+                    await WriteResponse(stream, 200, "image/png", frame, "private, max-age=86400");
+                else
+                    await WriteResponse(stream, 404, "text/plain; charset=utf-8", "Animation frame not found.");
+            }
+            else if (request.method == "POST" && request.path == "/api/profile/skin/select")
+            {
+                json = owner.SelectProfileSkin(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/profile/skin/upload-state")
+            {
+                if (!TryParseMultipartFiles(request, out Dictionary<string, string> fields, out List<MultipartFile> files, out string parseError))
+                    await WriteResponse(stream, 400, "application/json", JsonUtility.ToJson(new CompanionErrorResponse { success = false, error = parseError }));
+                else
+                {
+                    json = owner.AcceptAnimationStateUpload(fields, files, out status);
+                    await WriteResponse(stream, status, "application/json", json);
+                }
+            }
             else if (request.method == "POST" && request.path == "/api/register-user")
             {
                 json = owner.RegisterUser(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/session/join")
+            {
+                json = owner.ClaimActivePlayer(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/session")
+            {
+                json = owner.GetSessionStatus(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/session/logout")
+            {
+                json = owner.LogoutActivePlayerFromPhone(request.body, out status);
                 await WriteResponse(stream, status, "application/json", json);
             }
             else if (request.method == "GET" && request.path == "/api/me")
@@ -1611,10 +2359,27 @@ public sealed class CompanionServerManager : MonoBehaviour
             }
             else if (request.method == "GET" && request.path == "/api/audio")
                 await ServeAudio(stream, request);
+            else if (request.method == "GET" && request.path == "/api/track-download")
+                await ServeTrackDownload(stream, request);
             else if (request.method == "GET" && request.path == "/api/tracks")
-                await WriteResponse(stream, 200, "application/json", owner.GetTracks(false));
+                await WriteResponse(stream, 200, "application/json", owner.GetTracks(false, request.Query("deviceId")));
             else if (request.method == "GET" && request.path == "/api/user-tracks")
-                await WriteResponse(stream, 200, "application/json", owner.GetTracks(true));
+                await WriteResponse(stream, 200, "application/json", owner.GetTracks(true, request.Query("deviceId")));
+            else if (request.method == "GET" && request.path == "/api/track-info")
+            {
+                json = owner.GetTrackInfo(request.Query("trackId"), request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/track-like")
+            {
+                json = owner.LikeTrack(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/track-sort")
+            {
+                json = owner.SetTrackSort(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
             else if (request.method == "POST" && request.path == "/api/upload")
             {
                 if (!TryParseMultipart(request, out Dictionary<string, string> fields, out MultipartFile file, out string parseError))
@@ -1694,6 +2459,29 @@ public sealed class CompanionServerManager : MonoBehaviour
             await stream.FlushAsync(cancellation.Token);
         }
 
+        private async Task ServeTrackDownload(NetworkStream stream, HttpRequest request)
+        {
+            if (!owner.TryGetTrackDownload(request.Query("trackId"), out string path, out string name, out int status, out string error))
+            {
+                await WriteResponse(stream, status, "application/json", JsonUtility.ToJson(new CompanionErrorResponse { success = false, error = error }));
+                return;
+            }
+            string extension = Path.GetExtension(path).ToLowerInvariant();
+            string contentType = extension switch { ".mp3" => "audio/mpeg", ".ogg" => "audio/ogg", ".wav" => "audio/wav", _ => "application/octet-stream" };
+            long length = new FileInfo(path).Length;
+            string safeName = name.Replace("\"", string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
+            string headers = "HTTP/1.1 200 OK\r\nContent-Type: " + contentType + "\r\nContent-Length: " + length.ToString(CultureInfo.InvariantCulture) +
+                             "\r\nContent-Disposition: attachment; filename=\"" + safeName + "\"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n";
+            byte[] headerBytes = Encoding.ASCII.GetBytes(headers);
+            await stream.WriteAsync(headerBytes, 0, headerBytes.Length, cancellation.Token);
+            using FileStream file = new(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            byte[] buffer = new byte[64 * 1024];
+            int read;
+            while ((read = await file.ReadAsync(buffer, 0, buffer.Length, cancellation.Token)) > 0)
+                await stream.WriteAsync(buffer, 0, read, cancellation.Token);
+            await stream.FlushAsync(cancellation.Token);
+        }
+
         private static bool TryParseRange(string value, long fileLength, out long start, out long end)
         {
             start = 0;
@@ -1712,7 +2500,7 @@ public sealed class CompanionServerManager : MonoBehaviour
             return true;
         }
 
-        private async Task ServeEvents(NetworkStream stream)
+        private async Task ServeEvents(NetworkStream stream, string deviceId)
         {
             string headers = "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-cache\r\nConnection: keep-alive\r\nX-Content-Type-Options: nosniff\r\n\r\n";
             byte[] headerBytes = Encoding.UTF8.GetBytes(headers);
@@ -1720,7 +2508,7 @@ public sealed class CompanionServerManager : MonoBehaviour
             string previous = null;
             while (!cancellation.IsCancellationRequested)
             {
-                string current = owner.GetStateJson();
+                string current = owner.GetStateJsonForDevice(deviceId);
                 if (!string.Equals(previous, current, StringComparison.Ordinal))
                 {
                     byte[] payload = Encoding.UTF8.GetBytes("event: state\ndata: " + current + "\n\n");
@@ -1785,7 +2573,7 @@ public sealed class CompanionServerManager : MonoBehaviour
 
         private async Task<HttpRequest> ReadRequest(NetworkStream stream)
         {
-            byte[] data = new byte[owner.MaxUploadBytes + HeaderAllowanceBytes];
+            byte[] data = new byte[owner.MaxRequestBytes + HeaderAllowanceBytes];
             int total = 0;
             int headerEnd = -1;
             while (total < data.Length && headerEnd < 0)
@@ -1815,7 +2603,7 @@ public sealed class CompanionServerManager : MonoBehaviour
             }
             int bodyStart = headerEnd + 4;
             if (contentLength < 0) return null;
-            if (contentLength > owner.MaxUploadBytes + 64 * 1024 || bodyStart + contentLength > data.Length)
+            if (contentLength > owner.MaxRequestBytes + 64 * 1024 || bodyStart + contentLength > data.Length)
                 throw new RequestTooLargeException();
             while (total < bodyStart + contentLength)
             {
@@ -1841,8 +2629,20 @@ public sealed class CompanionServerManager : MonoBehaviour
 
         private static bool TryParseMultipart(HttpRequest request, out Dictionary<string, string> fields, out MultipartFile upload, out string error)
         {
+            bool parsed = TryParseMultipartFiles(request, out fields, out List<MultipartFile> uploads, out error);
+            upload = parsed && uploads.Count == 1 ? uploads[0] : null;
+            if (parsed && uploads.Count != 1)
+            {
+                error = "Exactly one file must be uploaded.";
+                return false;
+            }
+            return parsed;
+        }
+
+        private static bool TryParseMultipartFiles(HttpRequest request, out Dictionary<string, string> fields, out List<MultipartFile> uploads, out string error)
+        {
             fields = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            upload = null;
+            uploads = new List<MultipartFile>();
             error = string.Empty;
             string contentType = request.Header("Content-Type");
             int boundaryAt = contentType.IndexOf("boundary=", StringComparison.OrdinalIgnoreCase);
@@ -1893,20 +2693,15 @@ public sealed class CompanionServerManager : MonoBehaviour
                 string fileName = ExtractDispositionValue(disposition, "filename");
                 if (!string.IsNullOrWhiteSpace(fileName))
                 {
-                    if (upload != null)
-                    {
-                        error = "Only one MP3 file may be uploaded at a time.";
-                        return false;
-                    }
                     string partContentType = partHeaders.Split(new[] { "\r\n" }, StringSplitOptions.None)
                         .FirstOrDefault(x => x.StartsWith("Content-Type:", StringComparison.OrdinalIgnoreCase));
-                    upload = new MultipartFile
+                    uploads.Add(new MultipartFile
                     {
                         fieldName = name,
                         fileName = fileName,
                         contentType = partContentType?.Substring(partContentType.IndexOf(':') + 1).Trim() ?? string.Empty,
                         data = CopyBytes(body, dataStart, dataEnd - dataStart)
-                    };
+                    });
                 }
                 else if (!string.IsNullOrWhiteSpace(name))
                 {
@@ -1921,9 +2716,9 @@ public sealed class CompanionServerManager : MonoBehaviour
                 position = dataEnd + 2;
                 if (IndexOf(body, marker, position) != position) break;
             }
-            if (upload == null)
+            if (uploads.Count == 0)
             {
-                error = "The MP3 file field is missing.";
+                error = "The file field is missing.";
                 return false;
             }
             return true;
@@ -1990,7 +2785,7 @@ public sealed class CompanionServerManager : MonoBehaviour
 
         private static async Task WriteResponse(NetworkStream stream, int status, string contentType, byte[] body, string cacheControl = "no-store")
         {
-            string reason = status switch { 200 => "OK", 202 => "Accepted", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 413 => "Payload Too Large", 500 => "Internal Server Error", 501 => "Not Implemented", _ => "OK" };
+            string reason = status switch { 200 => "OK", 202 => "Accepted", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 409 => "Conflict", 410 => "Gone", 413 => "Payload Too Large", 500 => "Internal Server Error", 501 => "Not Implemented", _ => "OK" };
             string headers = "HTTP/1.1 " + status + " " + reason + "\r\n" +
                              "Content-Type: " + contentType + "\r\n" +
                              "Content-Length: " + body.Length + "\r\n" +
@@ -2025,5 +2820,264 @@ public sealed class CompanionServerManager : MonoBehaviour
         }
 
         private sealed class RequestTooLargeException : Exception { }
+    }
+}
+
+/// <summary>Small local QR encoder for the short companion join URL (byte mode, error correction L, versions 1-6).</summary>
+internal static class CompanionQrCode
+{
+    private static readonly int[] DataCodewords = { 0, 19, 34, 55, 80, 108, 136 };
+    private static readonly int[] RawCodewords = { 0, 26, 44, 70, 100, 134, 172 };
+    private static readonly int[] EccPerBlock = { 0, 7, 10, 15, 20, 26, 18 };
+    private static readonly int[] BlockCount = { 0, 1, 1, 1, 1, 1, 2 };
+
+    public static Texture2D CreateTexture(string text, int requestedSize)
+    {
+        bool[,] modules = Encode(text ?? string.Empty);
+        int moduleCount = modules.GetLength(0);
+        const int quiet = 4;
+        int scale = Math.Max(1, requestedSize / (moduleCount + quiet * 2));
+        int size = (moduleCount + quiet * 2) * scale;
+        Texture2D texture = new(size, size, TextureFormat.RGBA32, false)
+        {
+            name = "Companion Join QR",
+            filterMode = FilterMode.Point,
+            wrapMode = TextureWrapMode.Clamp
+        };
+        Color32 black = new(0, 0, 0, 255);
+        Color32 white = new(255, 255, 255, 255);
+        Color32[] pixels = new Color32[size * size];
+        Array.Fill(pixels, white);
+        for (int y = 0; y < moduleCount; y++)
+        for (int x = 0; x < moduleCount; x++)
+        {
+            if (!modules[x, y]) continue;
+            int startX = (x + quiet) * scale;
+            int startY = (moduleCount - 1 - y + quiet) * scale;
+            for (int py = 0; py < scale; py++)
+            for (int px = 0; px < scale; px++)
+                pixels[(startY + py) * size + startX + px] = black;
+        }
+        texture.SetPixels32(pixels);
+        texture.Apply(false, true);
+        return texture;
+    }
+
+    private static bool[,] Encode(string text)
+    {
+        byte[] payload = Encoding.UTF8.GetBytes(text);
+        int version = 1;
+        for (; version <= 6; version++)
+            if (4 + 8 + payload.Length * 8 <= DataCodewords[version] * 8) break;
+        if (version > 6)
+            throw new ArgumentException("Companion join URL is too long for the local QR encoder.");
+
+        List<bool> bits = new();
+        AppendBits(bits, 0x4, 4);
+        AppendBits(bits, payload.Length, 8);
+        foreach (byte value in payload) AppendBits(bits, value, 8);
+        int capacityBits = DataCodewords[version] * 8;
+        AppendBits(bits, 0, Math.Min(4, capacityBits - bits.Count));
+        while ((bits.Count & 7) != 0) bits.Add(false);
+        List<byte> data = new();
+        for (int i = 0; i < bits.Count; i += 8)
+        {
+            int value = 0;
+            for (int j = 0; j < 8; j++) value = value << 1 | (bits[i + j] ? 1 : 0);
+            data.Add((byte)value);
+        }
+        for (int pad = 0; data.Count < DataCodewords[version]; pad++)
+            data.Add((byte)(pad % 2 == 0 ? 0xEC : 0x11));
+
+        byte[] codewords = AddErrorCorrection(data.ToArray(), version);
+        int size = version * 4 + 17;
+        bool[,] modules = new bool[size, size];
+        bool[,] function = new bool[size, size];
+        DrawFunctionPatterns(modules, function, version);
+        DrawCodewords(modules, function, codewords);
+        ApplyMaskZero(modules, function);
+        DrawFormatBits(modules, function, false);
+        return modules;
+    }
+
+    private static void AppendBits(List<bool> bits, int value, int length)
+    {
+        for (int i = length - 1; i >= 0; i--) bits.Add(((value >> i) & 1) != 0);
+    }
+
+    private static byte[] AddErrorCorrection(byte[] data, int version)
+    {
+        int blocks = BlockCount[version];
+        int eccLength = EccPerBlock[version];
+        int raw = RawCodewords[version];
+        int shortBlockLength = raw / blocks;
+        int shortBlockCount = blocks - raw % blocks;
+        int shortDataLength = shortBlockLength - eccLength;
+        byte[] divisor = ReedSolomonDivisor(eccLength);
+        List<byte[]> dataBlocks = new();
+        List<byte[]> eccBlocks = new();
+        int offset = 0;
+        for (int block = 0; block < blocks; block++)
+        {
+            int length = shortDataLength + (block < shortBlockCount ? 0 : 1);
+            byte[] part = new byte[length];
+            Buffer.BlockCopy(data, offset, part, 0, length);
+            offset += length;
+            dataBlocks.Add(part);
+            eccBlocks.Add(ReedSolomonRemainder(part, divisor));
+        }
+        List<byte> result = new(raw);
+        int maxDataLength = dataBlocks.Max(x => x.Length);
+        for (int i = 0; i < maxDataLength; i++)
+            foreach (byte[] block in dataBlocks)
+                if (i < block.Length) result.Add(block[i]);
+        for (int i = 0; i < eccLength; i++)
+            foreach (byte[] block in eccBlocks) result.Add(block[i]);
+        return result.ToArray();
+    }
+
+    private static byte[] ReedSolomonDivisor(int degree)
+    {
+        byte[] result = new byte[degree];
+        result[degree - 1] = 1;
+        int root = 1;
+        for (int i = 0; i < degree; i++)
+        {
+            for (int j = 0; j < result.Length; j++)
+            {
+                result[j] = Multiply(result[j], (byte)root);
+                if (j + 1 < result.Length) result[j] ^= result[j + 1];
+            }
+            root = Multiply((byte)root, 0x02);
+        }
+        return result;
+    }
+
+    private static byte[] ReedSolomonRemainder(byte[] data, byte[] divisor)
+    {
+        byte[] result = new byte[divisor.Length];
+        foreach (byte value in data)
+        {
+            byte factor = (byte)(value ^ result[0]);
+            for (int i = 0; i < result.Length - 1; i++) result[i] = result[i + 1];
+            result[^1] = 0;
+            for (int i = 0; i < result.Length; i++) result[i] ^= Multiply(divisor[i], factor);
+        }
+        return result;
+    }
+
+    private static byte Multiply(byte x, byte y)
+    {
+        int z = 0;
+        for (int i = 7; i >= 0; i--)
+        {
+            z = z << 1 ^ ((z >> 7) * 0x11D);
+            z ^= ((y >> i) & 1) * x;
+        }
+        return (byte)z;
+    }
+
+    private static void DrawFunctionPatterns(bool[,] modules, bool[,] function, int version)
+    {
+        int size = modules.GetLength(0);
+        for (int i = 0; i < size; i++)
+        {
+            SetFunction(modules, function, 6, i, i % 2 == 0);
+            SetFunction(modules, function, i, 6, i % 2 == 0);
+        }
+        DrawFinder(modules, function, 3, 3);
+        DrawFinder(modules, function, size - 4, 3);
+        DrawFinder(modules, function, 3, size - 4);
+        if (version > 1)
+        {
+            int end = size - 7;
+            foreach (int x in new[] { 6, end })
+            foreach (int y in new[] { 6, end })
+                if (!function[x, y]) DrawAlignment(modules, function, x, y);
+        }
+        DrawFormatBits(modules, function, true);
+    }
+
+    private static void DrawFinder(bool[,] modules, bool[,] function, int centerX, int centerY)
+    {
+        for (int dy = -4; dy <= 4; dy++)
+        for (int dx = -4; dx <= 4; dx++)
+        {
+            int x = centerX + dx, y = centerY + dy;
+            if (x < 0 || y < 0 || x >= modules.GetLength(0) || y >= modules.GetLength(1)) continue;
+            int distance = Math.Max(Math.Abs(dx), Math.Abs(dy));
+            SetFunction(modules, function, x, y, distance != 2 && distance != 4);
+        }
+    }
+
+    private static void DrawAlignment(bool[,] modules, bool[,] function, int centerX, int centerY)
+    {
+        for (int dy = -2; dy <= 2; dy++)
+        for (int dx = -2; dx <= 2; dx++)
+            SetFunction(modules, function, centerX + dx, centerY + dy, Math.Max(Math.Abs(dx), Math.Abs(dy)) != 1);
+    }
+
+    private static void DrawFormatBits(bool[,] modules, bool[,] function, bool markFunction)
+    {
+        const int errorCorrectionLow = 1;
+        const int mask = 0;
+        int data = errorCorrectionLow << 3 | mask;
+        int remainder = data;
+        for (int i = 0; i < 10; i++) remainder = remainder << 1 ^ ((remainder >> 9) * 0x537);
+        int bits = (data << 10 | remainder) ^ 0x5412;
+        int size = modules.GetLength(0);
+        Action<int, int, bool> set = (x, y, value) =>
+        {
+            modules[x, y] = value;
+            if (markFunction) function[x, y] = true;
+        };
+        for (int i = 0; i <= 5; i++) set(8, i, GetBit(bits, i));
+        set(8, 7, GetBit(bits, 6));
+        set(8, 8, GetBit(bits, 7));
+        set(7, 8, GetBit(bits, 8));
+        for (int i = 9; i < 15; i++) set(14 - i, 8, GetBit(bits, i));
+        for (int i = 0; i < 8; i++) set(size - 1 - i, 8, GetBit(bits, i));
+        for (int i = 8; i < 15; i++) set(8, size - 15 + i, GetBit(bits, i));
+        set(8, size - 8, true);
+    }
+
+    private static bool GetBit(int value, int index) => ((value >> index) & 1) != 0;
+
+    private static void DrawCodewords(bool[,] modules, bool[,] function, byte[] codewords)
+    {
+        int size = modules.GetLength(0), bitIndex = 0;
+        bool upward = true;
+        for (int right = size - 1; right >= 1; right -= 2)
+        {
+            if (right == 6) right--;
+            for (int vertical = 0; vertical < size; vertical++)
+            {
+                int y = upward ? size - 1 - vertical : vertical;
+                for (int column = 0; column < 2; column++)
+                {
+                    int x = right - column;
+                    if (function[x, y]) continue;
+                    bool value = bitIndex < codewords.Length * 8 &&
+                                 ((codewords[bitIndex >> 3] >> (7 - (bitIndex & 7))) & 1) != 0;
+                    modules[x, y] = value;
+                    bitIndex++;
+                }
+            }
+            upward = !upward;
+        }
+    }
+
+    private static void ApplyMaskZero(bool[,] modules, bool[,] function)
+    {
+        int size = modules.GetLength(0);
+        for (int y = 0; y < size; y++)
+        for (int x = 0; x < size; x++)
+            if (!function[x, y] && ((x + y) & 1) == 0) modules[x, y] = !modules[x, y];
+    }
+
+    private static void SetFunction(bool[,] modules, bool[,] function, int x, int y, bool value)
+    {
+        modules[x, y] = value;
+        function[x, y] = true;
     }
 }

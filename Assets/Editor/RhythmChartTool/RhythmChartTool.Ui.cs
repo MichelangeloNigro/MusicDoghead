@@ -16,6 +16,7 @@ public partial class RhythmChartTool
     {
         RhythmChartToolUi.BeginCard("1. Song and target");
         mp3File = (AudioClip)EditorGUILayout.ObjectField(Tip("Song AudioClip", "Song Unity asset to analyze. Keep it in Assets/Music."), mp3File, typeof(AudioClip), false);
+        sourceUrl = EditorGUILayout.TextField(Tip("Source / YouTube URL", "Optional http/https source saved into matching RhythmChartLibrary metadata."), sourceUrl);
         targetController = (RhythmGameController)EditorGUILayout.ObjectField(Tip("Target Controller", "Optional. Used for default travel time and automatic assignment after generation."), targetController, typeof(RhythmGameController), true);
         pythonPath = EditorGUILayout.TextField(Tip("Python Path", "Python executable used to run Tools/analyze_song.py."), pythonPath);
 

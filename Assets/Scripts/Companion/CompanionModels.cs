@@ -15,8 +15,20 @@ public sealed class CompanionGameState
     public int score;
     public int combo;
     public int rankPosition = -1;
+    public int personalBest;
+    public int personalRank = -1;
+    public bool isCurrentPlayer;
+    public string username = string.Empty;
+    public bool isTrackSelected;
+    public bool canSortTracks;
+    public int likesTotal;
+    public int totalTimesPlayed;
+    public bool likedByCurrentDevice;
     public string dogState = "sleeping";
     public float volume = 1f;
+    public int lastScore;
+    public bool isGlobalBest;
+    public bool isPersonalBest;
 }
 
 [Serializable]
@@ -27,6 +39,7 @@ public sealed class CompanionLeaderboardEntry
     public int score;
 }
 
+[Serializable]
 public sealed class CompanionDifficultyLeaderboard
 {
     public string difficulty = string.Empty;
@@ -44,11 +57,25 @@ public sealed class CompanionTrackInfo
     public float duration;
     public string dateAdded = string.Empty;
     public string sourceType = string.Empty;
+    public string sourceUrl = string.Empty;
+    public string sourcePlatform = string.Empty;
     public string uploaderUsername = string.Empty;
+    public string audioFile = string.Empty;
+    public string originalSource = string.Empty;
+    public string originalTrackId = string.Empty;
+    public string[] tags = Array.Empty<string>();
+    public int totalTimesPlayed;
+    public CompanionDifficultyPlayCount[] timesPlayedByDifficulty = Array.Empty<CompanionDifficultyPlayCount>();
+    public int likesTotal;
+    public bool likedByCurrentDevice;
+    public bool allowCompanionDownload;
+    public bool downloadAllowed;
+    public bool audioAvailable;
 
     [NonSerialized] public string leaderboardKey = string.Empty;
     [NonSerialized] public string uploaderDeviceId = string.Empty;
     [NonSerialized] public string audioFilePath = string.Empty;
+    [NonSerialized] public bool overrideCompanionDownload;
     [NonSerialized] public List<CompanionDifficultyLeaderboard> leaderboards = new();
 }
 
@@ -115,6 +142,9 @@ public sealed class CompanionMeResponse
 {
     public string deviceId = string.Empty;
     public string username = string.Empty;
+    public string avatarUrl = string.Empty;
+    public string selectedSkinId = string.Empty;
+    public string selectedHighscoreAnimationId = string.Empty;
     public List<CompanionScoreRecord> scores = new();
     public List<CompanionUploadRecord> uploads = new();
 }
@@ -126,6 +156,11 @@ public sealed class CompanionUserRecord
     public string username = string.Empty;
     public string firstSeen = string.Empty;
     public string lastSeen = string.Empty;
+    public string avatarFile = string.Empty;
+    public string selectedSkinId = string.Empty;
+    public string selectedHighscoreAnimationId = string.Empty;
+    public string createdAt = string.Empty;
+    public string updatedAt = string.Empty;
 }
 
 [Serializable]
@@ -156,6 +191,147 @@ public sealed class CompanionSuccessResponse
     public string deviceId = string.Empty;
     public string username = string.Empty;
     public float volume;
+}
+
+[Serializable]
+public sealed class CompanionProfileResponse
+{
+    public bool success = true;
+    public string deviceId = string.Empty;
+    public string username = string.Empty;
+    public string avatarUrl = string.Empty;
+    public string selectedSkinId = string.Empty;
+    public string selectedHighscoreAnimationId = string.Empty;
+    public string createdAt = string.Empty;
+    public string updatedAt = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionSkinSelectRequest
+{
+    public string deviceId = string.Empty;
+    public string username = string.Empty;
+    public string skinId = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionAnimationStateInfo
+{
+    public string id = string.Empty;
+    public int frameCount;
+    public string[] frames = Array.Empty<string>();
+}
+
+[Serializable]
+public sealed class CompanionAnimationSkinInfo
+{
+    public string id = string.Empty;
+    public string displayName = string.Empty;
+    public string author = string.Empty;
+    public int fps = 10;
+    public bool isDefault;
+    public bool isPublic;
+    public CompanionAnimationStateInfo[] states = Array.Empty<CompanionAnimationStateInfo>();
+}
+
+[Serializable]
+public sealed class CompanionAnimationCatalogResponse
+{
+    public bool enabled;
+    public string defaultSkinId = string.Empty;
+    public string selectedSkinId = string.Empty;
+    public CompanionAnimationSkinInfo[] skins = Array.Empty<CompanionAnimationSkinInfo>();
+}
+
+[Serializable]
+public sealed class CompanionSkinMetadata
+{
+    public string id = string.Empty;
+    public string displayName = string.Empty;
+    public string author = string.Empty;
+    public int fps = 10;
+    public bool isDefault;
+    public bool isPublic;
+    public string ownerDeviceId = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionActivePlayerSession
+{
+    public string sessionId = string.Empty;
+    public string joinToken = string.Empty;
+    public string deviceId = string.Empty;
+    public string username = string.Empty;
+    public string joinedAt = string.Empty;
+    public string expiresAt = string.Empty;
+    public bool isCurrentPlayer;
+}
+
+[Serializable]
+public sealed class CompanionJoinSessionRequest
+{
+    public string joinToken = string.Empty;
+    public string deviceId = string.Empty;
+    public string username = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionSessionResponse
+{
+    public bool success;
+    public bool isCurrentPlayer;
+    public string message = string.Empty;
+    public CompanionActivePlayerSession session;
+}
+
+[Serializable]
+public sealed class CompanionTrackLikeRequest
+{
+    public string deviceId = string.Empty;
+    public string trackId = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionTrackSortRequest
+{
+    public string deviceId = string.Empty;
+    public string sortMode = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionDifficultyPlayCount
+{
+    public string difficulty = string.Empty;
+    public int count;
+}
+
+[Serializable]
+public sealed class CompanionTrackStatsRecord
+{
+    public string trackId = string.Empty;
+    public int totalTimesPlayed;
+    public List<CompanionDifficultyPlayCount> timesPlayedByDifficulty = new();
+    public int likesTotal;
+    public List<string> likedByDeviceIds = new();
+    public List<string> likedByUsernames = new();
+    public string lastPlayedAt = string.Empty;
+    public int weeklyChallengeCount;
+    public int featuredCount;
+}
+
+[Serializable]
+public sealed class CompanionTrackStatsDatabase
+{
+    public List<CompanionTrackStatsRecord> tracks = new();
+}
+
+[Serializable]
+public sealed class CompanionTrackLikeResponse
+{
+    public bool success;
+    public string trackId = string.Empty;
+    public int likesTotal;
+    public bool likedByCurrentDevice;
 }
 
 [Serializable]
@@ -197,7 +373,38 @@ public sealed class CompanionCapabilitiesResponse
 public sealed class CompanionDogAnimationFrames
 {
     public string[] sleeping = Array.Empty<string>();
+    public string[] selected = Array.Empty<string>();
     public string[] running = Array.Empty<string>();
+}
+
+[Serializable]
+public sealed class CompanionCurrentTrackContext
+{
+    public string mode = "idle";
+    public string screen = string.Empty;
+    public bool isActivePlayer;
+    public bool isRegisteredUser;
+    public string username = string.Empty;
+    public CompanionTrackInfo track;
+    public string difficulty = string.Empty;
+    public List<CompanionLeaderboardEntry> leaderboard = new();
+    public int userBest;
+    public int userRank = -1;
+    public int globalBest;
+    public string globalBestName = string.Empty;
+    public int personalBest;
+    public int personalRank = -1;
+    public int lastScore;
+    public bool isPersonalBest;
+    public bool isGlobalBest;
+    public int liveScore;
+    public int liveCombo;
+    public int liveRank = -1;
+    public bool canLike;
+    public bool canSortTracks;
+    public string dogState = "sleeping";
+    public bool downloadAllowed;
+    public string sourceUrl = string.Empty;
 }
 
 [Serializable]

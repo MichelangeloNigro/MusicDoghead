@@ -12,6 +12,7 @@ public partial class RhythmChartTool : EditorWindow
     private const string DefaultPythonPath = @"C:\Program Files\Python311\python.exe";
 
     private AudioClip mp3File;
+    private string sourceUrl = string.Empty;
     private RhythmGameController targetController;
     private string pythonPath = DefaultPythonPath;
     private int difficultyIndex;

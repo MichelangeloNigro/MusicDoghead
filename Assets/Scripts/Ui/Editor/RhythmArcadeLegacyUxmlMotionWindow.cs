@@ -20,7 +20,7 @@ public class RhythmArcadeLegacyUxmlMotionWindow : EditorWindow
     {
         "TitleScreen", "MainMenuScreen", "SingleTrackSelectionScreen", "PlaylistSelectionScreen", "UserTrackSelectionScreen",
         "OptionsScreen", "AboutScreen", "HowToPlayScreen", "PauseScreen",
-        "ClearScreen", "GameOverScreen", "NameEntryScreen", "LeaderboardScreen"
+        "ClearScreen", "GameOverScreen", "NameEntryScreen", "HighScoreScreen", "LeaderboardScreen"
     };
 
     private static readonly Dictionary<ArcadeUiAnimationProfile.MotionPreset, string> MotionClassNames = new Dictionary<ArcadeUiAnimationProfile.MotionPreset, string>

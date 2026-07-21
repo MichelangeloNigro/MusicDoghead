@@ -18,61 +18,277 @@ MonoBehaviour:
     difficultyRating: 1
     chart: {fileID: 4900000, guid: 21962063f5ada6e448db787d75c22c33, type: 3}
     song: {fileID: 8300000, guid: 205ded9fb6571a442bfb928c0fab8372, type: 3}
+    metadata:
+      id: 
+      title: Sei in un paese meraviglioso
+      artist: Giancane
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   - songName: 'Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]'
     difficulty: medium
     difficultyRating: 6
     chart: {fileID: 4900000, guid: d10f071b0a01c6b4da4fa0f3fc6070bd, type: 3}
     song: {fileID: 8300000, guid: 205ded9fb6571a442bfb928c0fab8372, type: 3}
+    metadata:
+      id: 
+      title: Sei in un paese meraviglioso
+      artist: Giancane
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   - songName: 'Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]'
     difficulty: hard
     difficultyRating: 9
     chart: {fileID: 4900000, guid: 2eabb4066ed4bf848b2a794f04caac82, type: 3}
     song: {fileID: 8300000, guid: 205ded9fb6571a442bfb928c0fab8372, type: 3}
+    metadata:
+      id: 
+      title: Sei in un paese meraviglioso
+      artist: Giancane
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   - songName: Gravity
     difficulty: easy
     difficultyRating: 3
     chart: {fileID: 4900000, guid: 576220db132ac8441b1ecaa814290005, type: 3}
     song: {fileID: 8300000, guid: 72fb2981f84f4b24dbced1575097b469, type: 3}
+    metadata:
+      id: 
+      title: 
+      artist: 
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   - songName: Gravity
     difficulty: medium
     difficultyRating: 6
     chart: {fileID: 4900000, guid: e72dff30f2f9eac43a78f18ddfb88036, type: 3}
     song: {fileID: 8300000, guid: 72fb2981f84f4b24dbced1575097b469, type: 3}
+    metadata:
+      id: 
+      title: 
+      artist: 
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   - songName: Gravity
     difficulty: hard
     difficultyRating: 9
     chart: {fileID: 4900000, guid: abf28badca7167d4290f3a46374f56be, type: 3}
     song: {fileID: 8300000, guid: 72fb2981f84f4b24dbced1575097b469, type: 3}
+    metadata:
+      id: 
+      title: 
+      artist: 
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   - songName: Losing Streak
     difficulty: easy
     difficultyRating: 1
     chart: {fileID: 4900000, guid: c4bb2563720093f409146bc016ed7517, type: 3}
     song: {fileID: 8300000, guid: 124429b8a1f424a488a30349aad57eb0, type: 3}
+    metadata:
+      id: 
+      title: 
+      artist: 
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   - songName: Losing Streak
     difficulty: medium
     difficultyRating: 6
     chart: {fileID: 4900000, guid: 84af05e3e24a9d44b8d089dc2bf70f00, type: 3}
     song: {fileID: 8300000, guid: 124429b8a1f424a488a30349aad57eb0, type: 3}
+    metadata:
+      id: 
+      title: 
+      artist: 
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   - songName: Losing Streak
     difficulty: hard
     difficultyRating: 1
     chart: {fileID: 4900000, guid: d6754b164cad35a439907805169b80e6, type: 3}
     song: {fileID: 8300000, guid: 124429b8a1f424a488a30349aad57eb0, type: 3}
+    metadata:
+      id: 
+      title: 
+      artist: 
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   - songName: Love In A Bottle
     difficulty: easy
     difficultyRating: 1
     chart: {fileID: 4900000, guid: 515cf35ced5b5ad479b32762a44a2bc3, type: 3}
     song: {fileID: 8300000, guid: 213c32ef428e14446aaeee33d9c5a9ec, type: 3}
+    metadata:
+      id: 
+      title: 
+      artist: 
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   - songName: Love In A Bottle
     difficulty: medium
     difficultyRating: 6
     chart: {fileID: 4900000, guid: dc2a476dfe1551448909c47c3ccd7f46, type: 3}
     song: {fileID: 8300000, guid: 213c32ef428e14446aaeee33d9c5a9ec, type: 3}
+    metadata:
+      id: 
+      title: 
+      artist: 
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   - songName: Love In A Bottle
     difficulty: hard
     difficultyRating: 9
     chart: {fileID: 4900000, guid: c9274110a085e294fae063bf130bbaf9, type: 3}
     song: {fileID: 8300000, guid: 213c32ef428e14446aaeee33d9c5a9ec, type: 3}
+    metadata:
+      id: 
+      title: 
+      artist: 
+      sourceType: builtin
+      sourceUrl: 
+      sourcePlatform: 
+      audioFile: 
+      availableDifficulties: []
+      duration: -1
+      dateAdded: 
+      uploaderDeviceId: 
+      uploaderUsername: 
+      originalSource: 
+      originalTrackId: 
+      tags: []
+      overrideCompanionDownload: 0
+      allowCompanionDownload: 1
   playlists:
   - name: Hazbin Hotel
     songNames:

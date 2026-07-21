@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b12">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'">
   <title>Dogbeat Companion</title>
-  <link rel="stylesheet" href="/companion.css?v=3">
+  <link rel="stylesheet" href="/companion.css?v=6">
 </head>
 <body>
   <header class="topbar">
@@ -15,6 +15,9 @@
       <div class="eyebrow">DOGBEAT</div>
       <div id="pageTitle" class="page-title">HOME</div>
     </div>
+    <button id="headerProfile" class="header-profile" type="button" aria-label="Open profile">
+      <img id="headerAvatar" class="profile-avatar hidden" alt=""><span id="headerAvatarFallback">?</span>
+    </button>
     <span id="connectionDot" class="connection-dot offline" title="Disconnected"></span>
   </header>
 
@@ -26,6 +29,7 @@
     </div>
     <nav>
       <button data-page="home">Home</button>
+      <button data-page="profile">Profile</button>
       <button data-page="scores">My Scores</button>
       <button data-page="uploads">My Uploads</button>
       <button data-page="leaderboard">Leaderboard</button>
@@ -36,7 +40,15 @@
 
   <main>
     <section id="page-home" class="page active">
+      <div class="home-tabs" role="tablist">
+        <button class="active" data-home-tab="playing" type="button">Playing</button>
+        <button data-home-tab="home-leaderboard" type="button">Leaderboard</button>
+        <button data-home-tab="info" type="button">Info</button>
+      </div>
+
+      <div id="home-tab-playing" class="home-tab active">
       <article class="hero-card">
+        <span id="sessionBadge" class="session-badge spectator">PUBLIC SPECTATOR</span>
         <div id="dog" class="dog sleeping" role="img" aria-label="Dog sleeping">
           <img id="dogFrame" class="dog-frame hidden" alt="" draggable="false">
           <span class="dog-body"></span><span class="dog-head"></span><span class="dog-ear"></span>
@@ -48,7 +60,7 @@
           <p>The dog is waiting for the next track.</p>
         </div>
         <div id="nowPlaying" class="now-playing hidden">
-          <div class="eyebrow">NOW PLAYING</div>
+          <div id="trackContext" class="eyebrow">NOW PLAYING</div>
           <h1 id="trackTitle">—</h1>
           <p id="trackArtist" class="muted"></p>
           <span id="difficulty" class="pill">—</span>
@@ -61,7 +73,27 @@
         <article><span>SCORE</span><strong id="score">0</strong></article>
         <article><span>COMBO</span><strong id="combo">0</strong></article>
         <article><span>RANK</span><strong id="rank">—</strong></article>
+        <article><span>PERSONAL BEST</span><strong id="personalBest">0</strong></article>
       </div>
+      <p id="otherPlayerNotice" class="panel notice hidden">Another player is playing. Live score, combo, and current-run rank are private.</p>
+
+      <article id="trackStatsPanel" class="panel track-stats-panel hidden">
+        <div><span><b id="playCount">0</b> PLAYS</span><span><b id="likeCount">0</b> LIKES</span></div>
+        <button id="likeButton" class="primary" type="button" disabled>Like this track</button>
+      </article>
+
+      <article id="sortPanel" class="panel sort-panel hidden">
+        <label class="field-label" for="sortMode">SORT ARCADE MUSIC SELECTION</label>
+        <div class="inline-form">
+          <select id="sortMode">
+            <option value="default">Default</option><option value="most_played">Most played</option>
+            <option value="most_liked">Most liked</option><option value="newest">Newest</option>
+            <option value="my_uploads">My uploads first</option>
+          </select>
+          <button id="applySort" class="primary" type="button">Apply</button>
+        </div>
+        <small>Available only while the arcade is on Single Tracks or User Tracks.</small>
+      </article>
 
       <article class="panel volume-panel">
         <div><span class="eyebrow">PHONE AUDIO</span><strong id="volumeValue">100%</strong></div>
@@ -69,6 +101,74 @@
         <input id="volume" type="range" min="0" max="1" step="0.01" value="1" aria-label="Phone music volume">
         <small id="audioStatus">Spectator audio may have a small network delay and does not affect Unity's volume.</small>
         <audio id="spectatorAudio" preload="metadata" playsinline></audio>
+      </article>
+      </div>
+
+      <div id="home-tab-home-leaderboard" class="home-tab">
+        <article id="homePersonalBest" class="panel historical-best hidden">
+          <span class="eyebrow">YOUR HISTORICAL BEST</span>
+          <strong id="historicalBest">0</strong><span id="historicalRank">NO SAVED RANK</span>
+        </article>
+        <div id="homeLeaderboardList" class="leaderboard-list"></div>
+      </div>
+
+      <div id="home-tab-info" class="home-tab">
+        <article id="trackInfoCard" class="panel details-card">
+          <h2 id="infoTitle">No track selected</h2>
+          <dl class="details">
+            <div><dt>ARTIST</dt><dd id="infoArtist">—</dd></div><div><dt>UPLOADER</dt><dd id="infoUploader">—</dd></div>
+            <div><dt>SOURCE TYPE</dt><dd id="infoSourceType">—</dd></div><div><dt>SOURCE PLATFORM</dt><dd id="infoSourcePlatform">—</dd></div>
+            <div><dt>DIFFICULTY</dt><dd id="infoDifficulty">—</dd></div><div><dt>AVAILABLE</dt><dd id="infoDifficulties">—</dd></div>
+            <div><dt>DURATION</dt><dd id="infoDuration">—</dd></div><div><dt>DATE ADDED</dt><dd id="infoDate">—</dd></div>
+            <div><dt>LIKES</dt><dd id="infoLikes">0</dd></div><div><dt>TOTAL PLAYS</dt><dd id="infoPlays">0</dd></div>
+            <div><dt>PLAYS BY DIFFICULTY</dt><dd id="infoDifficultyPlays">—</dd></div><div><dt>TAGS</dt><dd id="infoTags">—</dd></div>
+            <div><dt>ORIGINAL SOURCE</dt><dd id="infoOriginalSource">—</dd></div><div><dt>ORIGINAL TRACK ID</dt><dd id="infoOriginalTrackId">—</dd></div>
+            <div><dt>DOWNLOAD ALLOWED</dt><dd id="infoDownloadAllowed">NO</dd></div>
+          </dl>
+          <div class="info-actions"><a id="sourceLink" class="primary hidden" target="_blank" rel="noopener noreferrer">Open source link</a><a id="downloadLink" class="primary hidden">Download audio</a></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="page-profile" class="page">
+      <article class="panel profile-card">
+        <span class="eyebrow">PLAYER PROFILE</span>
+        <div class="profile-identity">
+          <div class="profile-avatar-large"><img id="profileAvatar" class="hidden" alt="Player avatar"><span id="profileAvatarFallback">?</span></div>
+          <div><h1 id="profileUsername">-----</h1><p id="profileUpdated" class="muted">No profile loaded</p></div>
+        </div>
+        <form id="avatarForm" class="profile-form">
+          <label class="field-label" for="avatarInput">AVATAR (PNG / JPG, MAX 512×512 AFTER RESIZE)</label>
+          <input id="avatarInput" type="file" accept="image/png,image/jpeg,.png,.jpg,.jpeg" required>
+          <button id="avatarButton" class="primary" type="submit">Upload / Change Avatar</button>
+        </form>
+        <p id="avatarStatus" class="form-error" aria-live="polite"></p>
+      </article>
+
+      <article class="panel profile-card">
+        <span class="eyebrow">COMPANION ANIMATION SKIN</span>
+        <label class="field-label" for="skinSelect">SELECTED SKIN</label>
+        <div class="inline-form"><select id="skinSelect"></select><button id="selectSkinButton" class="primary" type="button">Select</button></div>
+        <p id="selectedAnimationInfo" class="muted">Loading animation catalog…</p>
+      </article>
+
+      <article class="panel profile-card">
+        <span class="eyebrow">PRIVATE CUSTOM ANIMATION</span>
+        <p class="notice">Custom frames are shown only in the companion and High Score presentation. They never replace the gameplay character.</p>
+        <form id="animationUploadForm" class="profile-form">
+          <label class="field-label" for="customSkinId">SKIN ID (OPTIONAL)</label>
+          <input id="customSkinId" type="text" maxlength="48" placeholder="my-skin">
+          <label class="field-label" for="customSkinName">DISPLAY NAME (OPTIONAL)</label>
+          <input id="customSkinName" type="text" maxlength="60" placeholder="My Skin">
+          <label class="field-label" for="customStateId">STATE ID</label>
+          <input id="customStateId" type="text" maxlength="48" required placeholder="sleeping, running, global_record…">
+          <label class="field-label" for="customAnimationFps">FPS</label>
+          <input id="customAnimationFps" type="number" min="1" max="60" value="10">
+          <label class="field-label" for="customFrames">PNG FRAMES</label>
+          <input id="customFrames" type="file" accept="image/png,.png" multiple required>
+          <button id="animationUploadButton" class="primary" type="submit">Upload Animation State</button>
+        </form>
+        <p id="animationUploadStatus" class="form-error" aria-live="polite"></p>
       </article>
     </section>
 
@@ -104,6 +204,8 @@
         <input id="uploadTitle" name="title" type="text" maxlength="80" placeholder="Defaults to the filename">
         <label class="field-label" for="uploadArtist">ARTIST (OPTIONAL)</label>
         <input id="uploadArtist" name="artist" type="text" maxlength="80" placeholder="Artist name">
+        <label class="field-label" for="uploadSourceUrl">SOURCE / YOUTUBE LINK (OPTIONAL)</label>
+        <input id="uploadSourceUrl" name="sourceUrl" type="url" maxlength="500" placeholder="https://…">
         <label class="field-label" for="uploadDifficulty">DIFFICULTY</label>
         <select id="uploadDifficulty" name="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="all">All</option></select>
         <button id="uploadButton" class="primary" type="submit">Upload and Generate</button>
@@ -143,12 +245,14 @@
           <div><dt>DEVICE ID</dt><dd id="deviceId">—</dd></div>
           <div><dt>PHONE CONNECTION</dt><dd id="connectionStatus">Offline</dd></div>
           <div><dt>GAME SCREEN</dt><dd id="gameScreen">—</dd></div>
+          <div><dt>PLAYER SESSION</dt><dd id="playerSession">Public spectator</dd></div>
         </dl>
+        <button id="logoutPlayer" class="secondary hidden" type="button">Log out active player</button>
       </article>
     </section>
   </main>
 
-  <div id="setup" class="setup-overlay" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+  <div id="setup" class="setup-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
     <form id="setupForm" class="setup-card">
       <span class="eyebrow">WELCOME TO DOGBEAT</span>
       <h1 id="setupTitle">Choose your arcade name</h1>
@@ -159,6 +263,6 @@
     </form>
   </div>
 
-  <script src="/companion.js?v=3" defer></script>
+  <script src="/companion.js?v=6" defer></script>
 </body>
 </html>

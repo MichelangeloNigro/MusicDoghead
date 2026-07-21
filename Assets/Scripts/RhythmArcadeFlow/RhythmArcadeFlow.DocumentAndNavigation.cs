@@ -112,6 +112,7 @@ public partial class RhythmArcadeFlow
         clearScreenTree ??= LoadScreenTree("ClearScreen");
         gameOverScreenTree ??= LoadScreenTree("GameOverScreen");
         nameEntryScreenTree ??= LoadScreenTree("NameEntryScreen");
+        highScoreScreenTree ??= LoadScreenTree("HighScoreScreen");
         leaderboardScreenTree ??= LoadScreenTree("LeaderboardScreen");
     }
 
@@ -131,6 +132,8 @@ public partial class RhythmArcadeFlow
                 return gameOverScreenTree;
             case ScreenState.NameEntry:
                 return nameEntryScreenTree;
+            case ScreenState.HighScoreCinematic:
+                return highScoreScreenTree;
             case ScreenState.Leaderboard:
                 return leaderboardScreenTree;
             case ScreenState.SingleSelection:
@@ -201,6 +204,9 @@ public partial class RhythmArcadeFlow
             case ScreenState.GameOver:
                 ConfigureResult(true, baseScore, formBonus, finalScore);
                 break;
+            case ScreenState.HighScoreCinematic:
+                DrawHighScoreContents();
+                break;
             case ScreenState.MainMenu:
                 DrawMainMenu();
                 break;
@@ -244,7 +250,7 @@ public partial class RhythmArcadeFlow
         stateEnteredAt = Time.unscaledTime;
         inputEnabledAt = stateEnteredAt + inputDebounceSeconds;
 
-        bool visible = newState != ScreenState.Hidden && newState != ScreenState.HighScoreCinematic;
+        bool visible = newState != ScreenState.Hidden;
         if (document == null)
             BuildDocument();
 
@@ -430,6 +436,9 @@ public partial class RhythmArcadeFlow
                     characterPresentation.ShowResultForm(resultFinalForm);
                     mirrorFinalForm = true;
                     break;
+                case ScreenState.HighScoreCinematic:
+                    characterPresentation.ResetToDefaultForm();
+                    break;
                 case ScreenState.Leaderboard:
                     characterPresentation.ShowLeaderboardForm(resultFinalForm);
                     mirrorFinalForm = true;
@@ -451,6 +460,7 @@ public partial class RhythmArcadeFlow
             case ScreenState.Clear: return "clear-screen";
             case ScreenState.GameOver: return "gameover-screen";
             case ScreenState.NameEntry: return "name-screen";
+            case ScreenState.HighScoreCinematic: return "high-score-screen";
             case ScreenState.Leaderboard: return "leaderboard-screen";
             case ScreenState.SingleSelection: return "single-selection-screen";
             case ScreenState.UserTrackSelection: return "user-track-selection-screen";

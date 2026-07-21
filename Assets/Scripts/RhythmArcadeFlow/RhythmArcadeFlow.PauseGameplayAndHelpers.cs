@@ -76,7 +76,11 @@ public partial class RhythmArcadeFlow
     private void SetMasterVolume(float value) { value = Mathf.Clamp01(value); AudioListener.volume = value; if (volumeSlider != null) volumeSlider.SetValueWithoutNotify(value); PlayerPrefs.SetFloat("MusicDoghead.MasterVolume", value); PlayerPrefs.Save(); }
     private void RestoreLeaderboards()
     {
-        foreach (string name in songNames.Concat(GetPlaylists().Select(p => "PLAYLIST:" + p.name)).Concat(userTracks.Select(t => t.LeaderboardName)).Distinct())
+        IEnumerable<string> legacyNames = songNames.Concat(GetPlaylists().Select(p => "PLAYLIST:" + p.name)).Concat(userTracks.Select(t => t.LeaderboardName));
+        IEnumerable<string> stableIds = songNames.Select(song => CompanionBuiltInTrackId(song, GetEntriesForSong(song).FirstOrDefault()))
+            .Concat(GetPlaylists().Select(p => "playlist:" + p.name))
+            .Concat(userTracks.Select(CompanionUserTrackId));
+        foreach (string name in legacyNames.Concat(stableIds).Distinct(StringComparer.OrdinalIgnoreCase))
         {
             foreach (string difficulty in new[] { "easy", "medium", "hard" })
                 PlayerPrefs.DeleteKey(LeaderboardKey(name, difficulty));
@@ -408,15 +412,59 @@ public partial class RhythmArcadeFlow
     private static string StripDifficultySuffix(string value) { if (string.IsNullOrWhiteSpace(value)) return string.Empty; string result = value.Trim(); foreach (string suffix in new[] { "_easy", "_medium", "_hard", " easy", " medium", " hard" }) if (result.EndsWith(suffix, StringComparison.OrdinalIgnoreCase)) return result.Substring(0, result.Length - suffix.Length).Trim(); return result; }
     private static string LegacyLeaderboardKey(string song) { string safe = string.IsNullOrWhiteSpace(song) ? "UNKNOWN" : song.Replace("/", "_").Replace("\\", "_"); return "MusicDoghead.Leaderboard." + safe; }
     private static string LeaderboardKey(string song, string difficulty) { return LegacyLeaderboardKey(song) + "." + RhythmChartGenerationDefaults.NormalizeDifficulty(difficulty); }
-    private static List<ScoreEntry> LoadScores(string song, string difficulty) { string json = PlayerPrefs.GetString(LeaderboardKey(song, difficulty), string.Empty); if (string.IsNullOrEmpty(json)) return new List<ScoreEntry>(); try { ScoreTable table = JsonUtility.FromJson<ScoreTable>(json); return table != null && table.entries != null ? table.entries : new List<ScoreEntry>(); } catch { return new List<ScoreEntry>(); } }
-    private static bool SaveScore(string song, string difficulty, string playerName, int score)
+    private static List<ScoreEntry> LoadScores(string trackId, string difficulty, string legacyLeaderboardName = null)
     {
-        List<ScoreEntry> scores = LoadScores(song, difficulty);
-        int previousBest = scores.Count > 0 ? scores.Max(x => x.score) : -1;
-        scores.Add(new ScoreEntry { name = string.IsNullOrWhiteSpace(playerName) ? "AAAAA" : playerName, score = score });
-        scores = scores.OrderByDescending(x => x.score).ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase).Take(5).ToList();
-        PlayerPrefs.SetString(LeaderboardKey(song, difficulty), JsonUtility.ToJson(new ScoreTable { entries = scores }));
+        string key = LeaderboardKey(trackId, difficulty);
+        string json = PlayerPrefs.GetString(key, string.Empty);
+        if (string.IsNullOrEmpty(json) && !string.IsNullOrWhiteSpace(legacyLeaderboardName) && !string.Equals(trackId, legacyLeaderboardName, StringComparison.OrdinalIgnoreCase))
+        {
+            json = PlayerPrefs.GetString(LeaderboardKey(legacyLeaderboardName, difficulty), string.Empty);
+            if (!string.IsNullOrEmpty(json))
+            {
+                PlayerPrefs.SetString(key, json);
+                PlayerPrefs.Save();
+            }
+        }
+        if (string.IsNullOrEmpty(json)) return new List<ScoreEntry>();
+        try
+        {
+            ScoreTable table = JsonUtility.FromJson<ScoreTable>(json);
+            return table != null && table.entries != null
+                ? table.entries.OrderByDescending(x => x.score).ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase).ToList()
+                : new List<ScoreEntry>();
+        }
+        catch { return new List<ScoreEntry>(); }
+    }
+
+    private static ScoreSaveResult SaveScore(string trackId, string difficulty, string playerName, int score, string legacyLeaderboardName = null)
+    {
+        string safeName = string.IsNullOrWhiteSpace(playerName) ? "AAAAA" : playerName.Trim().ToUpperInvariant();
+        List<ScoreEntry> scores = LoadScores(trackId, difficulty, legacyLeaderboardName);
+        int previousGlobalBest = scores.Count > 0 ? scores[0].score : -1;
+        int previousPersonalBest = scores.Where(x => string.Equals(x.name, safeName, StringComparison.OrdinalIgnoreCase)).Select(x => x.score).DefaultIfEmpty(-1).Max();
+        bool isGlobalBest = score > previousGlobalBest;
+        bool isPersonalBest = score > previousPersonalBest;
+
+        scores.Add(new ScoreEntry { name = safeName, score = score });
+        scores = scores
+            .GroupBy(x => string.IsNullOrWhiteSpace(x.name) ? "AAAAA" : x.name.Trim().ToUpperInvariant(), StringComparer.OrdinalIgnoreCase)
+            .Select(group => new ScoreEntry { name = group.Key, score = group.Max(x => x.score) })
+            .OrderByDescending(x => x.score)
+            .ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        PlayerPrefs.SetString(LeaderboardKey(trackId, difficulty), JsonUtility.ToJson(new ScoreTable { entries = scores }));
         PlayerPrefs.Save();
-        return score > previousBest;
+
+        ScoreEntry global = scores.FirstOrDefault();
+        int personalIndex = scores.FindIndex(x => string.Equals(x.name, safeName, StringComparison.OrdinalIgnoreCase));
+        int currentRank = 1 + scores.Count(x => x.score > score);
+        return new ScoreSaveResult(
+            isGlobalBest,
+            isPersonalBest,
+            global?.score ?? score,
+            global?.name ?? safeName,
+            personalIndex >= 0 ? scores[personalIndex].score : score,
+            personalIndex >= 0 ? personalIndex + 1 : -1,
+            currentRank);
     }
 }

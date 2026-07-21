@@ -396,6 +396,7 @@ public partial class RhythmChartTool
 
     private void AssignGeneratedAssets(string outputPath)
     {
+        PersistSourceMetadata();
         if (targetController == null)
             return;
 
@@ -425,6 +426,38 @@ public partial class RhythmChartTool
 
         serializedController.ApplyModifiedProperties();
         EditorUtility.SetDirty(targetController);
+    }
+
+    private void PersistSourceMetadata()
+    {
+        if (mp3File == null || string.IsNullOrWhiteSpace(sourceUrl)) return;
+        if (!Uri.TryCreate(sourceUrl.Trim(), UriKind.Absolute, out Uri uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            UnityEngine.Debug.LogWarning("Source URL was not saved because it must use http or https.");
+            return;
+        }
+        bool youtube = uri.Host.Equals("youtu.be", StringComparison.OrdinalIgnoreCase) ||
+                       uri.Host.Equals("youtube.com", StringComparison.OrdinalIgnoreCase) ||
+                       uri.Host.EndsWith(".youtube.com", StringComparison.OrdinalIgnoreCase);
+        int updated = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:RhythmChartLibrary"))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            RhythmChartLibrary library = AssetDatabase.LoadAssetAtPath<RhythmChartLibrary>(path);
+            if (library?.entries == null) continue;
+            foreach (RhythmChartLibraryEntry entry in library.entries)
+            {
+                if (entry == null || entry.song != mp3File) continue;
+                entry.metadata ??= new RhythmTrackMetadata();
+                entry.metadata.sourceUrl = uri.AbsoluteUri;
+                entry.metadata.sourcePlatform = youtube ? "youtube" : "manual";
+                updated++;
+            }
+            if (updated > 0) EditorUtility.SetDirty(library);
+        }
+        if (updated > 0) AssetDatabase.SaveAssets();
+        else UnityEngine.Debug.LogWarning("No RhythmChartLibrary entry using the selected AudioClip was found, so the source URL could not be attached yet.");
     }
 
     private static string ToAssetPath(string fullPath)

@@ -22,6 +22,7 @@ public class RhythmArcadePageTransitionWindow : EditorWindow
         "clear-screen",
         "gameover-screen",
         "name-screen",
+        "high-score-screen",
         "leaderboard-screen"
     };
 

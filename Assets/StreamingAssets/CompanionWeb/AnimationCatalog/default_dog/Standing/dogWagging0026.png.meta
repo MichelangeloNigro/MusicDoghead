@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: 2436528586b5cf74cb879e52d86702e4
+guid: 6ac059d0ff89e094baaba95db3b5acfd
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: -1877149679508456353
-    second: Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]_mediumbkp_timeline_0
+      213: 256491625769490509
+    second: dogWagging0026_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -46,7 +46,7 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 2
+  spriteMode: 1
   spriteExtrude: 1
   spriteMeshType: 1
   alignment: 0
@@ -100,13 +100,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]_mediumbkp_timeline_0
+      name: dogWagging0026_0
       rect:
         serializedVersion: 2
-        x: 0
-        y: 0
-        width: 8547
-        height: 266
+        x: 772
+        y: 198
+        width: 2587
+        height: 2221
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -115,8 +115,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: f5cf8a2ef4603f5e0800000000000000
-      internalID: -1877149679508456353
+      spriteID: d485ad156cd3f8300800000000000000
+      internalID: 256491625769490509
       vertices: []
       indices: 
       edges: []
@@ -125,7 +125,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 
+    spriteID: 5e97eb03825dee720800000000000000
     internalID: 0
     vertices: []
     indices: 
@@ -135,7 +135,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      Giancane - Sei in un paese meraviglioso [ZyhfSealmyc]_mediumbkp_timeline_0: -1877149679508456353
+      dogWagging0026_0: 256491625769490509
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 

@@ -1101,10 +1101,12 @@ MonoBehaviour:
   clearScreenTree: {fileID: 9197481963319205126, guid: 1cd1b73fcac5495b89135e79852efd92, type: 3}
   gameOverScreenTree: {fileID: 9197481963319205126, guid: 4eebf406d8484ae58c4014befc39b101, type: 3}
   nameEntryScreenTree: {fileID: 9197481963319205126, guid: aa45c00da90f4f1297da33c9c9a63103, type: 3}
+  highScoreScreenTree: {fileID: 0}
   leaderboardScreenTree: {fileID: 9197481963319205126, guid: ce188ed1a30845678b3f446b8c087165, type: 3}
   showSongSelectionOnAwake: 0
   showTitleScreenOnAwake: 1
   clearScreenSeconds: 10
+  activePlayerResultTimeoutSeconds: 30
   inputDebounceSeconds: 0.2
   nameCharacters: ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-
   nameSlotCount: 5
@@ -1290,11 +1292,20 @@ MonoBehaviour:
   port: 8080
   showDebugLogs: 1
   webRootOverride: 
+  defaultAllowCompanionDownloads: 1
+  joinTokenLifetimeSeconds: 120
+  activeSessionLifetimeMinutes: 120
+  qrTextureSize: 384
   sleepingDogFramesPath: Assets/StreamingAssets/CompanionWeb/Sleeping
+  selectedDogFramesPath: 
   runningDogFramesPath: Assets/StreamingAssets/CompanionWeb/Running
   dogAnimationFps: 10
   dogFrameFilePattern: '*.png'
   enableDogPngSequenceAnimation: 1
+  companionAnimationSourceRoot: Assets/StreamingAssets/CompanionWeb/
+  maxAvatarMegabytes: 2
+  maxCustomAnimationFrames: 120
+  maxCustomAnimationMegabytes: 25
   maxUploadMegabytes: 50
   pythonExecutable: 
   analyzerScriptPath: 
