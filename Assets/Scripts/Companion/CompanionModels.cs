@@ -372,6 +372,80 @@ public sealed class CompanionPlayerSearchResponse
 }
 
 [Serializable]
+public sealed class WeeklyChallenge
+{
+    public string id = string.Empty;
+    public string trackId = string.Empty;
+    public string difficulty = string.Empty;
+    public string title = string.Empty;
+    public string artist = string.Empty;
+    public string sourceType = string.Empty;
+    public string sourceUrl = string.Empty;
+    public string startUtc = string.Empty;
+    public string endUtc = string.Empty;
+    public bool isActive;
+    public string createdByUsername = string.Empty;
+    public string createdFrom = "auto";
+    public string archivedAt = string.Empty;
+}
+
+[Serializable]
+public sealed class WeeklyChallengeDatabase
+{
+    public WeeklyChallenge activeChallenge;
+    public List<WeeklyChallenge> archivedChallenges = new();
+}
+
+[Serializable]
+public sealed class CompanionWeeklyProfileInfo
+{
+    public string username = string.Empty;
+    public bool hasPublicProfile;
+    public bool hasAvatar;
+    public string avatarUrl = string.Empty;
+    public string selectedTitle = string.Empty;
+    public CompanionPublicAchievementInfo featuredAchievement;
+}
+
+[Serializable]
+public sealed class CompanionWeeklyLeaderboardEntry
+{
+    public int rank;
+    public CompanionWeeklyProfileInfo profile = new();
+    public int score;
+    public string timestampUtc = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionWeeklyResponse
+{
+    public WeeklyChallenge challenge;
+    public long timeRemainingSeconds;
+    public bool trackAvailable;
+    public bool difficultyAvailable;
+    public int likesTotal;
+    public int totalTimesPlayed;
+    public int weeklyBest;
+    public int weeklyRank = -1;
+    public bool canSelectOnArcade;
+    public string status = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionWeeklyLeaderboardResponse
+{
+    public WeeklyChallenge challenge;
+    public string mode = "best";
+    public List<CompanionWeeklyLeaderboardEntry> rows = new();
+}
+
+[Serializable]
+public sealed class CompanionWeeklySelectRequest
+{
+    public string deviceId = string.Empty;
+}
+
+[Serializable]
 public sealed class CompanionRunHistoryResponse
 {
     public string username = string.Empty;

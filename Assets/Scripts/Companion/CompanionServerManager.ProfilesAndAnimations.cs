@@ -143,8 +143,7 @@ public sealed partial class CompanionServerManager
             if (!IsInsideRoot(target, deviceRoot)) throw new InvalidOperationException("Invalid avatar path.");
             string temporary = target + ".tmp";
             File.WriteAllBytes(temporary, normalized);
-            if (File.Exists(target)) File.Delete(target);
-            File.Move(temporary, target);
+            CommitTemporaryFile(temporary, target);
             lock (usersLock)
             {
                 CompanionUserRecord stored = userDatabase.users.First(x => string.Equals(x.deviceId, deviceId, StringComparison.Ordinal));

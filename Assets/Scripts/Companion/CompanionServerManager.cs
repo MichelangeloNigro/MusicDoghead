@@ -133,6 +133,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         InitializeProfileProgress();
         RefreshAnimationCatalog();
         LoadTrackStats();
+        InitializeWeeklyChallenge();
         EnsureFreshJoinToken();
     }
 
@@ -186,6 +187,9 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                     Debug.LogWarning("Could not update companion state: " + ex.Message, this);
             }
         }
+
+        if (flow != null)
+            UpdateWeeklyChallengeLifecycle();
     }
 
     private void OnDisable()
@@ -1818,7 +1822,8 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 Debug.LogWarning("Could not load CompanionUsers.json: " + ex.Message, this);
             }
             userDatabase.users ??= new List<CompanionUserRecord>();
-            foreach (CompanionUserRecord user in userDatabase.users.Where(x => x != null))
+            userDatabase.users.RemoveAll(x => x == null);
+            foreach (CompanionUserRecord user in userDatabase.users)
             {
                 user.createdAt = string.IsNullOrWhiteSpace(user.createdAt) ? user.firstSeen : user.createdAt;
                 user.updatedAt = string.IsNullOrWhiteSpace(user.updatedAt) ? user.lastSeen : user.updatedAt;
@@ -1835,17 +1840,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             Directory.CreateDirectory(companionProfilesRoot);
             string temporary = usersPath + ".tmp";
             File.WriteAllText(temporary, JsonUtility.ToJson(userDatabase, true));
-            if (File.Exists(usersPath))
-            {
-                try { File.Replace(temporary, usersPath, null); }
-                catch
-                {
-                    File.Delete(usersPath);
-                    File.Move(temporary, usersPath);
-                }
-            }
-            else
-                File.Move(temporary, usersPath);
+            CommitTemporaryFile(temporary, usersPath);
         }
         catch (Exception ex)
         {
@@ -1868,6 +1863,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 Debug.LogWarning("Could not load TrackStats.json: " + ex.Message, this);
             }
             trackStatsDatabase.tracks ??= new List<CompanionTrackStatsRecord>();
+            trackStatsDatabase.tracks.RemoveAll(x => x == null);
             foreach (CompanionTrackStatsRecord stats in trackStatsDatabase.tracks)
             {
                 stats.timesPlayedByDifficulty ??= new List<CompanionDifficultyPlayCount>();
@@ -1898,18 +1894,33 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             Directory.CreateDirectory(persistentRoot);
             string temporary = trackStatsPath + ".tmp";
             File.WriteAllText(temporary, JsonUtility.ToJson(trackStatsDatabase, true));
-            if (File.Exists(trackStatsPath))
-            {
-                try { File.Replace(temporary, trackStatsPath, null); }
-                catch
-                {
-                    File.Delete(trackStatsPath);
-                    File.Move(temporary, trackStatsPath);
-                }
-            }
-            else File.Move(temporary, trackStatsPath);
+            CommitTemporaryFile(temporary, trackStatsPath);
         }
         catch (Exception ex) { QueueLog("Could not save TrackStats.json: " + ex.Message); }
+    }
+
+    private static void CommitTemporaryFile(string temporaryPath, string targetPath)
+    {
+        if (!File.Exists(targetPath))
+        {
+            File.Move(temporaryPath, targetPath);
+            return;
+        }
+
+        try
+        {
+            File.Replace(temporaryPath, targetPath, null);
+        }
+        catch (PlatformNotSupportedException)
+        {
+            File.Copy(temporaryPath, targetPath, true);
+            File.Delete(temporaryPath);
+        }
+        catch (IOException)
+        {
+            File.Copy(temporaryPath, targetPath, true);
+            File.Delete(temporaryPath);
+        }
     }
 
     private static CompanionTrackStatsRecord CopyTrackStats(CompanionTrackStatsRecord source, string trackId)
@@ -2196,6 +2207,27 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 await WriteResponse(stream, 200, "application/json", owner.GetCurrentTrackContext(request.Query("deviceId")));
             else if (request.method == "GET" && request.path == "/api/capabilities")
                 await WriteResponse(stream, 200, "application/json", owner.GetCapabilities());
+            else if (request.method == "POST" && request.path == "/api/admin/login")
+            {
+                json = owner.AdminLogin(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.path.StartsWith("/api/admin/", StringComparison.OrdinalIgnoreCase))
+            {
+                string token = request.Header("X-Admin-Token");
+                if (!owner.ValidateAdminToken(token, out string adminUsername))
+                    await WriteResponse(stream, 401, "application/json", "{\"success\":false,\"error\":\"Admin session is missing or expired.\"}");
+                else if (request.method == "POST" && request.path == "/api/admin/logout")
+                {
+                    json = owner.AdminLogout(token, out status);
+                    await WriteResponse(stream, status, "application/json", json);
+                }
+                else
+                {
+                    json = owner.HandleAdminRequest(request.method, request.path, request.body, request.Query, adminUsername, out status);
+                    await WriteResponse(stream, status, "application/json", json);
+                }
+            }
             else if (request.method == "GET" && request.path == "/api/profile")
             {
                 json = owner.GetProfile(request.Query("deviceId"), out status);
@@ -2346,6 +2378,21 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             else if (request.method == "GET" && request.path == "/api/leaderboard")
             {
                 json = owner.GetLeaderboard(request.Query("trackId"), request.Query("difficulty"), request.Query("deviceId"), request.Query("view"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/weekly")
+            {
+                json = owner.GetWeeklyChallenge(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/weekly/leaderboard")
+            {
+                json = owner.GetWeeklyLeaderboard(request.Query("mode"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/weekly/select")
+            {
+                json = owner.SelectWeeklyChallenge(request.body, out status);
                 await WriteResponse(stream, status, "application/json", json);
             }
             else if (request.method == "POST" && request.path == "/api/volume")

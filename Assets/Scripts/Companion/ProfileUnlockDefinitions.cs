@@ -11,7 +11,9 @@ public enum UnlockProfileMetric
 {
     TotalPlays, TotalClears, TotalFails, TotalQuits, PlayableUploadCount, TotalUploadCount,
     FailedUploadCount, TotalLikesReceived, AchievementsUnlockedCount, TitlesUnlockedCount,
-    CustomAnimationSkinCount, CustomAnimationStateCount
+    CustomAnimationSkinCount, CustomAnimationStateCount,
+    // Appended to preserve the serialized numeric values of existing definition assets.
+    TotalAborted
 }
 public enum UnlockRecordMetric { GlobalRecordsHeld, GlobalRecordsEverAchieved, PersonalBestCount, BestGlobalRank, BestScoreOnTrack }
 public enum RunEndReason { Cleared, Failed, Quit, Aborted }

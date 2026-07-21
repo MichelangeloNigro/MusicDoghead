@@ -1,6 +1,7 @@
 (() => {
   'use strict';
-  const storage = { device: 'dogbeat.companion.deviceId', username: 'dogbeat.companion.username', volume: 'dogbeat.companion.phoneVolume', leaderboardView: 'dogbeat.companion.leaderboardView' };
+  const storage = { device: 'dogbeat.companion.deviceId', username: 'dogbeat.companion.username', volume: 'dogbeat.companion.phoneVolume', leaderboardView: 'dogbeat.companion.leaderboardView', weeklyMode: 'dogbeat.companion.weeklyMode' };
+  const adminTokenStorage = 'dogbeat.companion.adminToken';
   const $ = id => document.getElementById(id);
   const storedVolume = Number(localStorage.getItem(storage.volume) ?? 1);
   const initialJoinToken = new URLSearchParams(location.search).get('join') || '';
@@ -31,7 +32,14 @@
     leaderboardView: localStorage.getItem(storage.leaderboardView) || 'all',
     animationStates: [],
     profileAttempts: [],
-    scoreFilter: 'all'
+    scoreFilter: 'all',
+    weeklyMode: localStorage.getItem(storage.weeklyMode) === 'all' ? 'all' : 'best',
+    weeklyEndsAt: 0,
+    adminToken: sessionStorage.getItem(adminTokenStorage) || '',
+    adminTab: 'people',
+    adminUserTab: 'overview',
+    adminUsername: '',
+    adminUserRuns: []
   };
   localStorage.setItem(storage.device, app.deviceId);
 
@@ -47,14 +55,20 @@
     return url.pathname + url.search;
   }
   async function api(path, options = {}) {
+    const headers = {};
+    if (options.body) headers['Content-Type'] = 'application/json';
+    if (path.startsWith('/api/admin/') && app.adminToken) headers['X-Admin-Token'] = app.adminToken;
     const response = await fetch(query(path, options.query), {
       method: options.method || 'GET',
-      headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: options.body ? JSON.stringify({ deviceId: app.deviceId, ...options.body }) : undefined,
       cache: 'no-store'
     });
     const data = await response.json().catch(() => ({ error: 'Invalid response from game.' }));
-    if (!response.ok) throw new Error(data.error || `Request failed (${response.status})`);
+    if (!response.ok) {
+      if (response.status === 401 && path.startsWith('/api/admin/') && path !== '/api/admin/login') clearAdminSession();
+      throw new Error(data.error || `Request failed (${response.status})`);
+    }
     return data;
   }
   function setConnected(value) {
@@ -103,6 +117,9 @@
     $('headerAvatarFallback').textContent = initial;
     $('profileAvatarFallback').textContent = initial;
     $('deviceId').textContent = app.deviceId.length > 18 ? `${app.deviceId.slice(0, 8)}…${app.deviceId.slice(-6)}` : app.deviceId;
+    const isAdminIdentity = String(app.username || '').toUpperCase() === 'MICHE';
+    $('adminMenuButton').classList.toggle('hidden', !isAdminIdentity);
+    if (!isAdminIdentity) clearAdminSession();
   }
   function formatTime(seconds) {
     const safe = Math.max(0, Number(seconds) || 0);
@@ -447,6 +464,16 @@
   function escapeHtml(value) {
     const node = document.createElement('span'); node.textContent = value == null ? '' : String(value); return node.innerHTML;
   }
+  function imageWithFallback(url, alt, fallback) {
+    return `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" data-image-fallback="${escapeHtml(fallback)}">`;
+  }
+  document.addEventListener('error', event => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || image.dataset.imageFallback === undefined) return;
+    const fallback = document.createElement('span');
+    fallback.textContent = image.dataset.imageFallback;
+    image.replaceWith(fallback);
+  }, true);
   function safeExternalUrl(value) {
     try { const url = new URL(value); return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : ''; }
     catch (_) { return ''; }
@@ -524,7 +551,7 @@
     $('profileFeaturedAchievement').classList.toggle('hidden', !summary.featuredAchievementId);
     $('profileFeaturedAchievement').title = summary.featuredAchievementName || 'Featured achievement';
     $('profileFeaturedAchievement').innerHTML = summary.featuredAchievementIconUrl
-      ? `<img src="${escapeHtml(summary.featuredAchievementIconUrl)}" alt="">` : '&#9733;';
+      ? imageWithFallback(summary.featuredAchievementIconUrl, '', '\u2605') : '&#9733;';
     const stats = [
       ['Achievements', `${summary.achievementsCollected || 0} / ${summary.totalAchievements || 0}`],
       ['Total plays', summary.totalPlays || 0], ['Clears', summary.totalClears || 0],
@@ -569,7 +596,7 @@
 
   function renderAchievements(data) {
     const items = data.items || [];
-    $('achievementGrid').innerHTML = items.length ? items.map(item => `<article class="achievement-card ${item.unlocked ? 'unlocked' : 'locked'} ${item.selected ? 'selected' : ''}"><div class="achievement-icon">${item.iconUrl ? `<img src="${escapeHtml(item.iconUrl)}" alt="">` : '&#9733;'}</div><h3>${escapeHtml(item.displayName)}</h3><p>${escapeHtml(item.description)}</p><button class="primary" data-feature-achievement="${escapeHtml(item.id)}" type="button" ${item.unlocked ? '' : 'disabled'}>${item.selected ? 'Featured' : item.unlocked ? 'Feature' : 'Locked'}</button></article>`).join('') : emptyCard('No achievement definitions are configured.');
+    $('achievementGrid').innerHTML = items.length ? items.map(item => `<article class="achievement-card ${item.unlocked ? 'unlocked' : 'locked'} ${item.selected ? 'selected' : ''}"><div class="achievement-icon">${item.iconUrl ? imageWithFallback(item.iconUrl, '', '\u2605') : '&#9733;'}</div><h3>${escapeHtml(item.displayName)}</h3><p>${escapeHtml(item.description)}</p><button class="primary" data-feature-achievement="${escapeHtml(item.id)}" type="button" ${item.unlocked ? '' : 'disabled'}>${item.selected ? 'Featured' : item.unlocked ? 'Feature' : 'Locked'}</button></article>`).join('') : emptyCard('No achievement definitions are configured.');
   }
 
   function renderTitles(data) {
@@ -586,11 +613,11 @@
   function publicAvatarHtml(profile, compact = false) {
     const username = String(profile.username || '-----');
     const avatar = profile.hasAvatar && profile.avatarUrl
-      ? `<img src="${escapeHtml(profile.avatarUrl)}" alt="${escapeHtml(username)} avatar">`
+      ? imageWithFallback(profile.avatarUrl, `${username} avatar`, username[0] || '?')
       : `<span>${escapeHtml(username[0] || '?')}</span>`;
     const featured = profile.featuredAchievement;
     const featuredHtml = featured
-      ? `<span class="${compact ? 'compact-featured-achievement' : 'profile-card-featured-achievement'}" title="${escapeHtml(featured.displayName || 'Featured achievement')}">${featured.iconUrl ? `<img src="${escapeHtml(featured.iconUrl)}" alt="">` : '&#9733;'}</span>`
+      ? `<span class="${compact ? 'compact-featured-achievement' : 'profile-card-featured-achievement'}" title="${escapeHtml(featured.displayName || 'Featured achievement')}">${featured.iconUrl ? imageWithFallback(featured.iconUrl, '', '\u2605') : '&#9733;'}</span>`
       : '';
     return `<span class="${compact ? 'compact-profile-avatar-wrap' : 'profile-card-avatar-wrap'}"><span class="${compact ? 'compact-profile-avatar' : 'profile-card-avatar'}">${avatar}</span>${featuredHtml}</span>`;
   }
@@ -636,7 +663,7 @@
     const featured = profile.featuredAchievement;
     $('publicProfileFeaturedAchievement').classList.toggle('hidden', !featured);
     $('publicProfileFeaturedAchievement').title = featured ? featured.displayName || 'Featured achievement' : '';
-    $('publicProfileFeaturedAchievement').innerHTML = featured && featured.iconUrl ? `<img src="${escapeHtml(featured.iconUrl)}" alt="">` : '&#9733;';
+    $('publicProfileFeaturedAchievement').innerHTML = featured && featured.iconUrl ? imageWithFallback(featured.iconUrl, '', '\u2605') : '&#9733;';
 
     const stats = [
       ['Total plays', profile.totalPlays || 0], ['Total clears', profile.totalClears || 0],
@@ -646,7 +673,7 @@
     $('publicProfileStats').innerHTML = stats.map(([label, value]) => `<article class="panel"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></article>`).join('');
 
     const achievements = profile.visibleAchievements || [];
-    $('publicProfileAchievements').innerHTML = achievements.length ? achievements.map(item => `<article class="achievement-card unlocked"><div class="achievement-icon">${item.iconUrl ? `<img src="${escapeHtml(item.iconUrl)}" alt="">` : '&#9733;'}</div><h3>${escapeHtml(item.displayName)}</h3><p>${escapeHtml(item.description)}</p></article>`).join('') : emptyCard('No visible achievements collected yet.');
+    $('publicProfileAchievements').innerHTML = achievements.length ? achievements.map(item => `<article class="achievement-card unlocked"><div class="achievement-icon">${item.iconUrl ? imageWithFallback(item.iconUrl, '', '\u2605') : '&#9733;'}</div><h3>${escapeHtml(item.displayName)}</h3><p>${escapeHtml(item.description)}</p></article>`).join('') : emptyCard('No visible achievements collected yet.');
 
     const summary = profile.scoreSummary || {};
     const scoreStats = [
@@ -886,15 +913,402 @@
       renderLeaderboardRows(target, data.entries || [], 'No scores yet.');
     } catch (error) { target.innerHTML = emptyCard(error.message); }
   }
+
+  function formatWeeklyRemaining(totalSeconds) {
+    const seconds = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+    const days = Math.floor(seconds / 86400);
+    const hours = Math.floor(seconds % 86400 / 3600);
+    const minutes = Math.floor(seconds % 3600 / 60);
+    const secs = seconds % 60;
+    return days > 0 ? `${days}d ${hours}h ${minutes}m` : `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  function updateWeeklyCountdown() {
+    if (!$('weeklyTimeRemaining')) return;
+    const remaining = app.weeklyEndsAt ? (app.weeklyEndsAt - Date.now()) / 1000 : 0;
+    $('weeklyTimeRemaining').textContent = app.weeklyEndsAt ? formatWeeklyRemaining(remaining) : '—';
+  }
+  function renderWeeklyChallenge(data) {
+    const challenge = data.challenge || {};
+    $('weeklyTitle').textContent = challenge.title || 'No weekly challenge';
+    $('weeklyArtist').textContent = challenge.artist || 'Unknown artist';
+    $('weeklyDifficulty').textContent = String(challenge.difficulty || '—').toUpperCase();
+    app.weeklyEndsAt = challenge.endUtc ? new Date(challenge.endUtc).getTime() : 0;
+    updateWeeklyCountdown();
+    $('weeklyLikes').textContent = Number(data.likesTotal || 0).toLocaleString();
+    $('weeklyPlays').textContent = Number(data.totalTimesPlayed || 0).toLocaleString();
+    $('weeklyBest').textContent = Number(data.weeklyBest) > 0 ? Number(data.weeklyBest).toLocaleString() : '—';
+    $('weeklyRank').textContent = Number(data.weeklyRank) > 0 ? `#${Number(data.weeklyRank)}` : '—';
+    $('weeklySourceType').textContent = challenge.sourceType || '—';
+    const start = challenge.startUtc ? new Date(challenge.startUtc).toLocaleString() : '—';
+    const end = challenge.endUtc ? new Date(challenge.endUtc).toLocaleString() : '—';
+    $('weeklyWindow').textContent = `${start} – ${end}`;
+    const source = safeHttpUrl(challenge.sourceUrl);
+    $('weeklySourceLink').classList.toggle('hidden', !source);
+    if (source) $('weeklySourceLink').href = source;
+    else $('weeklySourceLink').removeAttribute('href');
+    $('weeklySelectButton').disabled = !data.canSelectOnArcade;
+    $('weeklyStatus').textContent = data.status || '';
+  }
+  async function loadWeeklyChallenge() {
+    $('weeklyStatus').textContent = 'Loading weekly challenge…';
+    try { renderWeeklyChallenge(await api('/api/weekly')); }
+    catch (error) {
+      app.weeklyEndsAt = 0;
+      $('weeklyTitle').textContent = 'Weekly challenge unavailable';
+      $('weeklyTimeRemaining').textContent = '—';
+      $('weeklyStatus').textContent = error.message;
+      $('weeklySelectButton').disabled = true;
+    }
+  }
+  function renderWeeklyRows(rows) {
+    const target = $('weeklyLeaderboardList');
+    target.innerHTML = rows.length ? rows.map(row => {
+      const profile = row.profile || {};
+      const username = String(profile.username || '-----').toUpperCase();
+      const tag = profile.hasPublicProfile ? 'button' : 'div';
+      const action = profile.hasPublicProfile ? ` data-public-profile="${escapeHtml(username)}" type="button" aria-label="Open ${escapeHtml(username)} public profile"` : '';
+      const title = profile.selectedTitle ? `<span class="compact-profile-title">${escapeHtml(profile.selectedTitle)}</span>` : '';
+      const timestamp = row.timestampUtc ? new Date(row.timestampUtc).toLocaleString() : 'Unknown time';
+      return `<${tag} class="weekly-rank-row ${username === app.username ? 'me' : ''}"${action}><strong class="weekly-rank-number">#${Number(row.rank || 0)}</strong>${publicAvatarHtml(profile, true)}<span class="weekly-player-identity"><strong>${escapeHtml(username)}</strong>${title}</span><span class="weekly-score-block"><strong>${Number(row.score || 0).toLocaleString()} PTS</strong><small>${escapeHtml(timestamp)}</small></span></${tag}>`;
+    }).join('') : emptyCard('No valid leaderboard scores have been set during this challenge yet.');
+  }
+  async function loadWeeklyLeaderboard() {
+    $('weeklyLeaderboardList').innerHTML = emptyCard('Loading weekly leaderboard…');
+    try {
+      const data = await api('/api/weekly/leaderboard', { query: { mode: app.weeklyMode } });
+      renderWeeklyRows(data.rows || []);
+    } catch (error) { $('weeklyLeaderboardList').innerHTML = emptyCard(error.message); }
+  }
+
+  function clearAdminSession() {
+    app.adminToken = '';
+    sessionStorage.removeItem(adminTokenStorage);
+    if ($('adminShell')) $('adminShell').classList.add('hidden');
+    if ($('adminLoginForm')) $('adminLoginForm').classList.remove('hidden');
+    if ($('adminPasswordInput')) $('adminPasswordInput').value = '';
+  }
+
+  function showAdminShell() {
+    $('adminLoginForm').classList.add('hidden');
+    $('adminShell').classList.remove('hidden');
+  }
+
+  async function openAdmin() {
+    if (String(app.username || '').toUpperCase() !== 'MICHE') return;
+    if (!app.adminToken) { clearAdminSession(); setTimeout(() => $('adminPasswordInput').focus(), 0); return; }
+    try {
+      await api('/api/admin/status');
+      showAdminShell();
+      await loadAdminTab(app.adminTab);
+    } catch (error) {
+      clearAdminSession();
+      $('adminLoginStatus').textContent = error.message;
+    }
+  }
+
+  function adminDate(value) {
+    if (!value) return '—';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? escapeHtml(value) : date.toLocaleString();
+  }
+
+  function adminAvatar(user, large = false) {
+    const name = String(user.username || '-----').toUpperCase();
+    const image = user.hasAvatar && user.avatarUrl ? imageWithFallback(user.avatarUrl, `${name} avatar`, name[0] || '?') : escapeHtml(name[0] || '?');
+    return `<span class="admin-avatar ${large ? 'large' : ''}">${image}</span>`;
+  }
+
+  function adminButtons(buttons) {
+    return `<div class="admin-actions">${buttons.filter(Boolean).join('')}</div>`;
+  }
+
+  function actionButton(label, action, data = '', danger = false) {
+    return `<button class="${danger ? 'danger' : 'secondary'} compact-action" type="button" data-admin-action="${action}" ${data}>${escapeHtml(label)}</button>`;
+  }
+
+  function metricGrid(items) {
+    return `<div class="admin-metric-grid">${items.map(([label, value]) => `<article><span>${escapeHtml(label)}</span><strong>${escapeHtml(String(value ?? '—'))}</strong></article>`).join('')}</div>`;
+  }
+
+  function adminUserCard(user) {
+    const username = escapeHtml(user.username);
+    return `<article class="panel admin-person-card">
+      <div class="admin-person-heading">${adminAvatar(user)}<div><h3>${username}</h3><p>${escapeHtml(user.selectedTitle || 'No selected title')}</p></div><span class="admin-presence ${user.hasAvatar ? 'ok' : ''}">${user.hasAvatar ? 'Avatar' : 'No avatar'}</span></div>
+      ${metricGrid([['Uploads', user.uploadCount], ['Runs', user.runAttemptCount], ['Scores', user.scoreAttemptCount], ['Achievements', `${user.achievementsCollected}/${user.totalAchievements}`], ['Plays', user.totalPlays], ['Clears / Fails', `${user.totalClears} / ${user.totalFails}`]])}
+      <dl class="details"><div><dt>FEATURED</dt><dd>${escapeHtml(user.featuredAchievement || 'None')}</dd></div><div><dt>ANIMATION SKIN</dt><dd>${escapeHtml(user.selectedSkin || 'None')}</dd></div><div><dt>LAST SEEN</dt><dd>${adminDate(user.lastSeen)}</dd></div></dl>
+      ${adminButtons([
+        actionButton('Admin User Details', 'open-user', `data-username="${username}"`),
+        actionButton('Public profile', 'public-profile', `data-username="${username}"`),
+        actionButton('Clear title', 'clear-title', `data-username="${username}"`),
+        actionButton('Clear featured', 'clear-featured', `data-username="${username}"`),
+        actionButton('Clear skin', 'clear-skin', `data-username="${username}"`),
+        actionButton('Reset avatar', 'reset-avatar', `data-username="${username}"`, true)
+      ])}</article>`;
+  }
+
+  async function loadAdminTab(tab) {
+    app.adminTab = tab;
+    app.adminUsername = '';
+    $('adminMainView').classList.remove('hidden');
+    $('adminUserView').classList.add('hidden');
+    document.querySelectorAll('[data-admin-tab]').forEach(button => button.classList.toggle('active', button.dataset.adminTab === tab));
+    $('adminToolbar').innerHTML = '';
+    $('adminStatus').textContent = 'Loading admin data…';
+    $('adminContent').innerHTML = emptyCard('Loading…');
+    try {
+      if (tab === 'people') await renderAdminPeople();
+      else if (tab === 'uploads') await renderAdminUploads();
+      else if (tab === 'tracks') await renderAdminTracks();
+      else if (tab === 'animations') await renderAdminAnimations();
+      else if (tab === 'avatars') await renderAdminAvatars();
+      else if (tab === 'weekly') await renderAdminWeekly();
+      else await renderAdminDefinitions();
+      $('adminStatus').textContent = '';
+    } catch (error) {
+      $('adminStatus').textContent = error.message;
+      $('adminContent').innerHTML = emptyCard(error.message);
+    }
+  }
+
+  async function renderAdminPeople() {
+    const data = await api('/api/admin/users');
+    const users = data.users || [];
+    $('adminToolbar').innerHTML = `<span class="eyebrow">${users.length} REGISTERED PROFILE${users.length === 1 ? '' : 'S'}</span>`;
+    $('adminContent').innerHTML = users.length ? `<div class="admin-card-list">${users.map(adminUserCard).join('')}</div>` : emptyCard('No registered users.');
+  }
+
+  function uploadCard(upload, includeOwner) {
+    const id = escapeHtml(upload.id);
+    const owner = includeOwner ? `<div><dt>UPLOADER</dt><dd>${escapeHtml(upload.uploaderUsername || 'Unknown')}</dd></div>` : '';
+    const sourceUrl = /^https?:\/\//i.test(upload.sourceUrl || '') ? `<a class="text-link" href="${escapeHtml(upload.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open source</a>` : '—';
+    return `<article class="panel admin-data-card"><div class="admin-card-title"><div><h3>${escapeHtml(upload.title || id)}</h3><p>${escapeHtml(upload.artist || 'Unknown artist')}</p></div><span class="admin-presence ${upload.filesAvailable ? 'ok' : 'bad'}">${upload.filesAvailable ? 'Files ready' : 'Files missing'}</span></div>
+      <dl class="details">${owner}<div><dt>TRACK ID</dt><dd>${id}</dd></div><div><dt>SOURCE TYPE</dt><dd>${escapeHtml(upload.sourceType || '—')}</dd></div><div><dt>SOURCE URL</dt><dd>${sourceUrl}</dd></div><div><dt>DIFFICULTIES</dt><dd>${escapeHtml((upload.availableDifficulties || []).join(', ') || '—')}</dd></div><div><dt>UPLOADED</dt><dd>${adminDate(upload.uploadDate)}</dd></div><div><dt>PLAYS / LIKES</dt><dd>${Number(upload.plays || 0)} / ${Number(upload.likes || 0)}</dd></div><div><dt>GENERATION</dt><dd>${escapeHtml(upload.generationStatus || 'unknown')}</dd></div><div><dt>ERROR</dt><dd>${escapeHtml(upload.generationError || '—')}</dd></div></dl>
+      ${adminButtons([actionButton('Open track info', 'track-info', `data-track-id="${id}"`), actionButton('Select on Arcade', 'select-track', `data-track-id="${id}" data-difficulty="${escapeHtml((upload.availableDifficulties || [])[0] || '')}"`), actionButton('Delete upload', 'delete-upload', `data-track-id="${id}"`, true)])}</article>`;
+  }
+
+  async function renderAdminUploads() {
+    const data = await api('/api/admin/uploads');
+    $('adminToolbar').innerHTML = actionButton('Rescan user tracks', 'rescan-tracks');
+    $('adminContent').innerHTML = (data.uploads || []).length ? `<div class="admin-card-list">${data.uploads.map(x => uploadCard(x, true)).join('')}</div>` : emptyCard('No user uploads found.');
+  }
+
+  function trackCard(track) {
+    const id = escapeHtml(track.id);
+    const sourceUrl = /^https?:\/\//i.test(track.sourceUrl || '') ? `<a class="text-link" href="${escapeHtml(track.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open source</a>` : '—';
+    return `<article class="panel admin-data-card"><div class="admin-card-title"><div><h3>${escapeHtml(track.title)}</h3><p>${escapeHtml(track.artist || 'Unknown artist')}</p></div><span class="admin-presence ${track.filesAvailable ? 'ok' : 'bad'}">${track.isUserTrack ? 'User upload' : 'Built-in'}</span></div>
+      <dl class="details"><div><dt>TRACK ID</dt><dd>${id}</dd></div><div><dt>SOURCE TYPE</dt><dd>${escapeHtml(track.sourceType || '—')}</dd></div><div><dt>DIFFICULTIES</dt><dd>${escapeHtml((track.availableDifficulties || []).join(', ') || '—')}</dd></div><div><dt>LIKES / PLAYS</dt><dd>${Number(track.likes || 0)} / ${Number(track.plays || 0)}</dd></div><div><dt>DOWNLOAD</dt><dd>${track.downloadAllowed ? 'Allowed' : 'Not allowed'}</dd></div><div><dt>FILES</dt><dd>${track.filesAvailable ? 'Available' : 'Missing'}</dd></div><div><dt>SOURCE URL</dt><dd>${sourceUrl}</dd></div></dl>
+      ${adminButtons([actionButton('Open track info', 'track-info', `data-track-id="${id}"`), actionButton('Select on Arcade', 'select-track', `data-track-id="${id}" data-difficulty="${escapeHtml((track.availableDifficulties || [])[0] || '')}"`), actionButton('Set weekly challenge', 'weekly-from-track', `data-track-id="${id}" data-difficulty="${escapeHtml((track.availableDifficulties || [])[0] || '')}"`)])}</article>`;
+  }
+
+  async function renderAdminTracks() {
+    const data = await api('/api/admin/tracks');
+    $('adminToolbar').innerHTML = actionButton('Refresh track catalog', 'rescan-tracks');
+    $('adminContent').innerHTML = (data.tracks || []).length ? `<div class="admin-card-list">${data.tracks.map(trackCard).join('')}</div>` : emptyCard('No tracks found.');
+  }
+
+  function animationCard(skin, userView = false) {
+    const skinId = escapeHtml(skin.skinId);
+    const owner = escapeHtml(skin.ownerUsername || (skin.isPublic ? 'Built-in' : 'Unknown'));
+    const states = (skin.states || []).map(state => `<li><strong>${escapeHtml(state.label)}</strong><span>${Number(state.frameCount || 0)} frames</span>${!skin.isPublic ? actionButton('Delete state', 'delete-animation-state', `data-username="${escapeHtml(skin.ownerUsername)}" data-skin-id="${skinId}" data-state="${escapeHtml(state.state)}"`, true) : ''}</li>`).join('');
+    const select = userView ? actionButton(skin.selected ? 'Selected' : 'Select skin', 'select-skin', `data-username="${escapeHtml(app.adminUsername)}" data-skin-id="${skinId}"`) : '';
+    return `<article class="panel admin-data-card"><div class="admin-card-title"><div><h3>${escapeHtml(skin.displayName)}</h3><p>${owner}</p></div><span class="admin-presence ${skin.isPublic ? 'ok' : ''}">${skin.isPublic ? 'Public' : 'Private'}</span></div><dl class="details"><div><dt>SKIN ID</dt><dd>${skinId}</dd></div><div><dt>FPS</dt><dd>${Number(skin.fps || 0)}</dd></div><div><dt>SELECTED</dt><dd>${skin.selected ? 'Yes' : 'No'}</dd></div></dl><ul class="admin-state-list">${states || '<li>No valid states</li>'}</ul>${adminButtons([select])}</article>`;
+  }
+
+  async function renderAdminAnimations() {
+    const data = await api('/api/admin/animations');
+    $('adminToolbar').innerHTML = `<button class="secondary compact-action" type="button" data-admin-action="rescan-animations" title="Scans the companion animation folders again and refreshes the list of available skins, states, and PNG frames. Use this after manually adding, removing, or fixing animation files.">Rescan Animation Files</button>`;
+    $('adminContent').innerHTML = (data.skins || []).length ? `<div class="admin-card-list">${data.skins.map(x => animationCard(x)).join('')}</div>` : emptyCard('No animation skins found.');
+  }
+
+  async function renderAdminAvatars() {
+    const data = await api('/api/admin/avatars');
+    $('adminContent').innerHTML = (data.users || []).length ? `<div class="admin-avatar-grid">${data.users.map(user => `<article class="panel">${adminAvatar(user, true)}<h3>${escapeHtml(user.username)}</h3><p class="muted">Upload date unavailable · last seen ${adminDate(user.lastSeen)}</p>${actionButton('Reset avatar', 'reset-avatar', `data-username="${escapeHtml(user.username)}"`, true)}</article>`).join('')}</div>` : emptyCard('No users have avatars.');
+  }
+
+  async function renderAdminWeekly() {
+    const data = await api('/api/admin/weekly');
+    const now = new Date();
+    const end = new Date(now.getTime() + 7 * 86400000);
+    const localValue = date => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    const trackOptions = (data.tracks || []).map(track => `<option value="${escapeHtml(track.id)}" data-difficulties="${escapeHtml((track.availableDifficulties || []).join(','))}">${escapeHtml(track.title)} · ${escapeHtml(track.artist || 'Unknown')}</option>`).join('');
+    const current = data.current;
+    const currentCard = current ? `<article class="panel"><span class="eyebrow">CURRENT CHALLENGE</span><h2>${escapeHtml(current.title)}</h2><p>${escapeHtml(current.artist)} · ${escapeHtml(current.difficulty)}</p><p class="muted">${adminDate(current.startUtc)} — ${adminDate(current.endUtc)}</p>${adminButtons([actionButton('Select on Arcade', 'select-track', `data-track-id="${escapeHtml(current.trackId)}" data-difficulty="${escapeHtml(current.difficulty)}"`), actionButton('Archive challenge', 'archive-weekly', '', true)])}</article>` : emptyCard('No current challenge.');
+    const leaderboard = (data.leaderboard || []).map(row => `<tr><td>#${Number(row.rank || 0)}</td><td>${escapeHtml(row.profile?.username || '-----')}</td><td>${Number(row.score || 0).toLocaleString()}</td><td>${adminDate(row.timestampUtc)}</td></tr>`).join('');
+    $('adminContent').innerHTML = `${currentCard}<form id="adminWeeklyForm" class="panel admin-weekly-form"><span class="eyebrow">CREATE OR REPLACE</span><label class="field-label" for="adminWeeklyTrack">TRACK</label><select id="adminWeeklyTrack" required>${trackOptions}</select><label class="field-label" for="adminWeeklyDifficulty">DIFFICULTY</label><select id="adminWeeklyDifficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select><label class="field-label" for="adminWeeklyStart">START</label><input id="adminWeeklyStart" type="datetime-local" value="${localValue(now)}" required><label class="field-label" for="adminWeeklyEnd">END</label><input id="adminWeeklyEnd" type="datetime-local" value="${localValue(end)}" required><button class="primary" type="submit">Set Weekly Challenge</button></form><section class="panel"><h2>Current Weekly Leaderboard</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Rank</th><th>User</th><th>Score</th><th>Time</th></tr></thead><tbody>${leaderboard || '<tr><td colspan="4">No scores yet.</td></tr>'}</tbody></table></div></section>`;
+    updateAdminWeeklyDifficulty();
+  }
+
+  function definitionCard(item) {
+    const requirements = (item.requirements || []).map(req => {
+      const resultClass = item.evaluated ? (req.passed ? 'pass' : 'fail') : '';
+      const resultText = item.evaluated ? req.summary : `${req.metric} ${req.comparison} ${req.expectedValue}`;
+      return `<li class="${resultClass}"><strong>${escapeHtml(req.conditionType)} · ${escapeHtml(req.metric)}</strong><span>${escapeHtml(resultText)}</span><small>Aggregation: ${escapeHtml(req.aggregation || 'n/a')} · Filters: track ${escapeHtml(req.trackId || 'any')}, difficulty ${escapeHtml(req.difficulty || 'any')}, end ${escapeHtml(req.endReason || 'any')}, progress ${Number(req.minProgress || 0).toFixed(2)}–${Number(req.maxProgress || 0).toFixed(2)}, weekly ${req.weeklyOnly ? 'only' : 'no'}</small></li>`;
+    }).join('');
+    return `<details class="panel admin-definition"><summary><span>${escapeHtml(item.kind)} · ${escapeHtml(item.displayName || item.id)}</span><span class="admin-presence ${item.iconAssigned ? 'ok' : 'bad'}">${item.iconAssigned ? 'Icon' : 'No icon'}</span></summary><p>${escapeHtml(item.description || 'No description')}</p><dl class="details"><div><dt>ID</dt><dd>${escapeHtml(item.id)}</dd></div><div><dt>HIDDEN UNTIL UNLOCKED</dt><dd>${item.hiddenUntilUnlocked ? 'Yes' : 'No'}</dd></div><div><dt>SORT ORDER</dt><dd>${Number(item.sortOrder || 0)}</dd></div><div><dt>MATCH MODE</dt><dd>${escapeHtml(item.matchMode)}</dd></div></dl><ul class="admin-condition-list">${requirements || '<li>No requirements.</li>'}</ul></details>`;
+  }
+
+  async function renderAdminDefinitions() {
+    const data = await api('/api/admin/definitions');
+    $('adminToolbar').innerHTML = `${actionButton('Recalculate unlocks for all users', 'recalculate-all')}${actionButton('Clear invalid selections', 'clear-invalid')}`;
+    const all = [...(data.titles || []), ...(data.achievements || [])];
+    $('adminContent').innerHTML = all.length ? `<div class="admin-definition-list">${all.map(definitionCard).join('')}</div>` : emptyCard('No title or achievement definitions are loaded.');
+  }
+
+  async function openAdminUser(username, tab = 'overview') {
+    app.adminUsername = String(username || '').toUpperCase();
+    app.adminUserTab = tab;
+    $('adminMainView').classList.add('hidden');
+    $('adminUserView').classList.remove('hidden');
+    $('adminUserStatus').textContent = 'Loading user details…';
+    try {
+      const data = await api('/api/admin/user', { query: { username: app.adminUsername } });
+      const user = data.user;
+      $('adminUserHeader').innerHTML = `<div class="admin-user-header">${adminAvatar(user)}<div><span class="eyebrow">ADMIN-ONLY USER DETAILS</span><h2>${escapeHtml(user.username)}</h2><p>${escapeHtml(user.selectedTitle || 'No title')} · ${escapeHtml(user.featuredAchievement || 'No featured achievement')}</p><small>Device/profile ID: ${escapeHtml(user.deviceId)}</small></div></div>`;
+      await loadAdminUserTab(tab, user);
+      $('adminUserStatus').textContent = '';
+    } catch (error) { $('adminUserStatus').textContent = error.message; }
+  }
+
+  async function loadAdminUserTab(tab, knownUser) {
+    app.adminUserTab = tab;
+    document.querySelectorAll('[data-admin-user-tab]').forEach(button => button.classList.toggle('active', button.dataset.adminUserTab === tab));
+    $('adminUserFilters').innerHTML = '';
+    $('adminUserContent').innerHTML = emptyCard('Loading…');
+    const username = app.adminUsername;
+    if (tab === 'overview' || tab === 'safety') {
+      const user = knownUser || (await api('/api/admin/user', { query: { username } })).user;
+      if (tab === 'overview') renderAdminUserOverview(user); else renderAdminUserSafety(user);
+    } else if (tab === 'metrics') renderAdminUserMetrics(await api('/api/admin/user/metrics', { query: { username } }));
+    else if (tab === 'runs') {
+      const data = await api('/api/admin/user/runs', { query: { username } });
+      app.adminUserRuns = data.attempts || [];
+      renderAdminUserRuns();
+    } else if (tab === 'uploads') {
+      const data = await api('/api/admin/user/uploads', { query: { username } });
+      $('adminUserContent').innerHTML = (data.uploads || []).length ? `<div class="admin-card-list">${data.uploads.map(x => uploadCard(x, false)).join('')}</div>` : emptyCard('This user has no uploads.');
+    } else if (tab === 'animations') {
+      const data = await api('/api/admin/user/animations', { query: { username } });
+      $('adminUserFilters').innerHTML = `${actionButton('Clear selected skin', 'clear-skin', `data-username="${escapeHtml(username)}"`)}<button class="secondary compact-action" type="button" data-admin-action="rescan-animations" title="Scans the companion animation folders again and refreshes the list of available skins, states, and PNG frames. Use this after manually adding, removing, or fixing animation files.">Rescan Animation Files</button>`;
+      $('adminUserContent').innerHTML = (data.skins || []).length ? `<div class="admin-card-list">${data.skins.map(x => animationCard(x, true)).join('')}</div>` : emptyCard('This user has no private animation skins.');
+    } else renderAdminUserUnlocks(await api('/api/admin/user/unlocks', { query: { username } }));
+  }
+
+  function renderAdminUserOverview(user) {
+    $('adminUserContent').innerHTML = `<article class="panel admin-overview">${metricGrid([['Uploads', user.uploadCount], ['Run attempts', user.runAttemptCount], ['Score attempts', user.scoreAttemptCount], ['Achievements', `${user.achievementsCollected}/${user.totalAchievements}`], ['Titles', `${user.titlesUnlocked}/${user.totalTitles}`], ['Plays', user.totalPlays]])}<dl class="details"><div><dt>AVATAR</dt><dd>${user.hasAvatar ? 'Present' : 'Missing'}</dd></div><div><dt>SELECTED TITLE</dt><dd>${escapeHtml(user.selectedTitle || 'None')}</dd></div><div><dt>FEATURED ACHIEVEMENT</dt><dd>${escapeHtml(user.featuredAchievement || 'None')}</dd></div><div><dt>SELECTED SKIN</dt><dd>${escapeHtml(user.selectedSkin || 'None')}</dd></div><div><dt>CREATED</dt><dd>${adminDate(user.createdAt)}</dd></div><div><dt>LAST SEEN</dt><dd>${adminDate(user.lastSeen)}</dd></div></dl>${adminButtons([actionButton('Open public profile', 'public-profile', `data-username="${escapeHtml(user.username)}"`), actionButton('Clear title', 'clear-title', `data-username="${escapeHtml(user.username)}"`), actionButton('Clear featured', 'clear-featured', `data-username="${escapeHtml(user.username)}"`), actionButton('Clear skin', 'clear-skin', `data-username="${escapeHtml(user.username)}"`), actionButton('Reset avatar', 'reset-avatar', `data-username="${escapeHtml(user.username)}"`, true)])}</article>`;
+  }
+
+  function renderAdminUserMetrics(data) {
+    const run = data.aggregateRunMetrics || {};
+    const runItems = Object.entries(run).map(([key, value]) => {
+      const notTracked = value === -1 && ['globalRecordsEverAchieved', 'weeklyChallengesWon'].includes(key);
+      const formatted = notTracked ? 'Not tracked' : value === -1 && key.toLowerCase().includes('rank') ? 'No rank' : typeof value === 'number' && !Number.isInteger(value) ? value.toFixed(3) : value;
+      return [key.replace(/([A-Z])/g, ' $1'), formatted];
+    });
+    const profiles = (data.profileMetrics || []).map(item => [item.name, item.available ? item.value : 'Unavailable']);
+    const breakdown = (title, rows) => `<section class="panel"><h2>${title}</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Group</th><th>Attempts</th><th>C/F/Q/A</th><th>Best</th><th>Avg progress</th></tr></thead><tbody>${(rows || []).map(row => `<tr><td>${escapeHtml(row.key)}</td><td>${row.attempts}</td><td>${row.clears}/${row.fails}/${row.quits}/${row.aborted}</td><td>${Number(row.bestScore || 0).toLocaleString()}</td><td>${(Number(row.averageProgress || 0) * 100).toFixed(1)}%</td></tr>`).join('')}</tbody></table></div></section>`;
+    const debug = [...(data.titles || []), ...(data.achievements || [])].map(item => `<details class="panel admin-definition ${item.conditionPassed ? 'condition-pass' : 'condition-fail'}"><summary><span>${escapeHtml(item.kind)} · ${escapeHtml(item.displayName)}</span><span class="admin-presence ${item.unlocked ? 'ok' : ''}">${item.unlocked ? 'Unlocked' : 'Locked'} · ${item.conditionPassed ? 'PASS' : 'FAIL'}</span></summary><p>${escapeHtml(item.conditionSummary)}</p><ul class="admin-condition-list">${(item.requirements || []).map(req => `<li class="${req.passed ? 'pass' : 'fail'}"><strong>${req.passed ? 'PASS' : 'FAIL'} · ${escapeHtml(req.metric)}</strong><span>Current ${Number(req.currentValue).toFixed(3)} · ${escapeHtml(req.comparison)} ${Number(req.expectedValue).toFixed(3)}</span><small>${escapeHtml(req.summary)}</small></li>`).join('') || '<li>No requirements.</li>'}</ul></details>`).join('');
+    $('adminUserContent').innerHTML = `<section><h2>Profile Metrics</h2>${metricGrid(profiles)}</section><section><h2>Aggregate Run Metrics</h2>${metricGrid(runItems)}</section>${breakdown('Metrics by Difficulty', data.byDifficulty)}${breakdown('Metrics by End Reason', data.byEndReason)}${breakdown('Top Tracks', data.topTracks)}<section><h2>Unlock Condition Debug</h2><div class="admin-definition-list">${debug || emptyCard('No unlock definitions.')}</div></section>`;
+  }
+
+  function renderAdminUserRuns() {
+    const reasons = ['all', 'leaderboard', 'cleared', 'failed', 'quit', 'aborted'];
+    const difficulties = [...new Set(app.adminUserRuns.map(x => x.difficulty).filter(Boolean))].sort();
+    const tracks = [...new Set(app.adminUserRuns.map(x => x.trackTitle || x.trackId).filter(Boolean))].sort();
+    $('adminUserFilters').innerHTML = `<select id="adminRunReason" data-admin-run-filter>${reasons.map(x => `<option value="${x}">${x}</option>`).join('')}</select><select id="adminRunDifficulty" data-admin-run-filter><option value="">All difficulties</option>${difficulties.map(x => `<option>${escapeHtml(x)}</option>`).join('')}</select><select id="adminRunTrack" data-admin-run-filter><option value="">All tracks</option>${tracks.map(x => `<option>${escapeHtml(x)}</option>`).join('')}</select>`;
+    renderAdminFilteredRuns();
+  }
+
+  function renderAdminFilteredRuns() {
+    const reason = $('adminRunReason')?.value || 'all';
+    const difficulty = $('adminRunDifficulty')?.value || '';
+    const track = $('adminRunTrack')?.value || '';
+    const rows = app.adminUserRuns.filter(run => {
+      const end = String(run.endReason || '').toLowerCase();
+      if (reason === 'leaderboard' && !run.isLeaderboardScore) return false;
+      if (!['all', 'leaderboard'].includes(reason) && end !== reason) return false;
+      if (difficulty && run.difficulty !== difficulty) return false;
+      if (track && (run.trackTitle || run.trackId) !== track) return false;
+      return true;
+    });
+    $('adminUserContent').innerHTML = rows.length ? `<div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Date</th><th>Track</th><th>Difficulty</th><th>End</th><th>Progress</th><th>Score</th><th>Combo</th><th>P/G/B/M</th><th>Flags</th></tr></thead><tbody>${rows.map(run => `<tr><td>${adminDate(run.endedAtUtc || run.startedAtUtc)}</td><td>${escapeHtml(run.trackTitle || run.trackId)}</td><td>${escapeHtml(run.difficulty)}</td><td>${escapeHtml(run.endReason)}</td><td>${(Number(run.progressNormalized || 0) * 100).toFixed(1)}%</td><td>${Number(run.score || 0).toLocaleString()}</td><td>${Number(run.maxCombo || 0)}</td><td>${run.perfectCount}/${run.goodCount}/${run.badCount}/${run.missCount}</td><td>${run.isLeaderboardScore ? 'Leaderboard ' : ''}${run.wasWeeklyChallenge ? `Weekly ${escapeHtml(run.weeklyChallengeId || '')}` : ''}</td></tr>`).join('')}</tbody></table></div>` : emptyCard('No attempts match these filters.');
+  }
+
+  function renderAdminUserUnlocks(data) {
+    const renderSection = (title, items) => `<section><h2>${title}</h2><div class="admin-definition-list">${items.map(definitionCard).join('') || emptyCard('None.')}</div></section>`;
+    const titles = data.titles || [], achievements = data.achievements || [];
+    $('adminUserFilters').innerHTML = `${actionButton('Recalculate this user’s unlocks', 'recalculate-user', `data-username="${escapeHtml(app.adminUsername)}"`)}${actionButton('Clear invalid selected title', 'clear-invalid-title', `data-username="${escapeHtml(app.adminUsername)}"`)}${actionButton('Clear invalid featured achievement', 'clear-invalid-featured', `data-username="${escapeHtml(app.adminUsername)}"`)}`;
+    const selected = titles.find(x => x.id === data.selectedTitleId);
+    const featured = achievements.find(x => x.id === data.featuredAchievementId);
+    $('adminUserContent').innerHTML = `${metricGrid([['Selected Title', selected?.displayName || 'None'], ['Featured Achievement', featured?.displayName || 'None']])}${renderSection('Unlocked Titles', titles.filter(x => x.unlocked))}${renderSection('Locked Titles', titles.filter(x => !x.unlocked))}${renderSection('Unlocked Achievements', achievements.filter(x => x.unlocked))}${renderSection('Locked Achievements', achievements.filter(x => !x.unlocked))}`;
+  }
+
+  function renderAdminUserSafety(user) {
+    $('adminUserContent').innerHTML = `<article class="panel"><span class="eyebrow">SAFE MAINTENANCE · ${escapeHtml(user.username)}</span><p class="muted">Destructive actions require confirmation. No account-wide delete is available.</p>${adminButtons([actionButton('Reset avatar', 'reset-avatar', `data-username="${escapeHtml(user.username)}"`, true), actionButton('Clear selected title', 'clear-title', `data-username="${escapeHtml(user.username)}"`), actionButton('Clear featured achievement', 'clear-featured', `data-username="${escapeHtml(user.username)}"`), actionButton('Clear selected animation skin', 'clear-skin', `data-username="${escapeHtml(user.username)}"`), actionButton('Recalculate unlocks', 'recalculate-user', `data-username="${escapeHtml(user.username)}"`), actionButton('Rebuild / recompute metrics', 'rebuild-metrics', `data-username="${escapeHtml(user.username)}"`)])}</article>`;
+  }
+
+  function updateAdminWeeklyDifficulty() {
+    const track = $('adminWeeklyTrack');
+    const difficulty = $('adminWeeklyDifficulty');
+    if (!track || !difficulty) return;
+    const values = (track.selectedOptions[0]?.dataset.difficulties || '').split(',').filter(Boolean);
+    [...difficulty.options].forEach(option => option.disabled = !values.includes(option.value));
+    if (!values.includes(difficulty.value)) difficulty.value = values[0] || '';
+  }
+
+  async function adminPost(path, body, messageTarget = $('adminStatus')) {
+    const result = await api(path, { method: 'POST', body });
+    if (messageTarget) messageTarget.textContent = result.message || 'Admin action completed.';
+    return result;
+  }
+
+  async function handleAdminAction(button) {
+    const action = button.dataset.adminAction;
+    const username = button.dataset.username || app.adminUsername;
+    const trackId = button.dataset.trackId || '';
+    const difficulty = button.dataset.difficulty || '';
+    try {
+      if (action === 'open-user') return openAdminUser(username);
+      if (action === 'public-profile') { showPage('players'); return openPublicProfile(username); }
+      if (action === 'track-info') {
+        const data = await api('/api/track-info', { query: { trackId } });
+        $('adminStatus').textContent = `${data.title || trackId} · ${data.artist || 'Unknown'} · ${(data.availableDifficulties || []).join(', ')}`;
+        return;
+      }
+      if (action === 'weekly-from-track') { app.adminTab = 'weekly'; await loadAdminTab('weekly'); $('adminWeeklyTrack').value = trackId; updateAdminWeeklyDifficulty(); $('adminWeeklyDifficulty').value = difficulty; return; }
+      if (action === 'clear-title') await adminPost('/api/admin/user/clear-title', { username });
+      else if (action === 'clear-featured') await adminPost('/api/admin/user/clear-featured-achievement', { username });
+      else if (action === 'clear-invalid-title') await adminPost('/api/admin/user/clear-invalid-title', { username });
+      else if (action === 'clear-invalid-featured') await adminPost('/api/admin/user/clear-invalid-featured-achievement', { username });
+      else if (action === 'clear-skin') await adminPost('/api/admin/user/clear-skin', { username });
+      else if (action === 'select-skin') await adminPost('/api/admin/user/select-skin', { username, skinId: button.dataset.skinId });
+      else if (action === 'reset-avatar') { if (!confirm(`Reset ${username}'s avatar?`)) return; await adminPost('/api/admin/user/reset-avatar', { username, confirm: true }); }
+      else if (action === 'delete-upload') { if (!confirm(`Permanently delete uploaded track ${trackId}?`)) return; await adminPost('/api/admin/upload/delete', { trackId, confirm: true }); }
+      else if (action === 'delete-animation-state') { if (!confirm('Delete this private uploaded animation state?')) return; await adminPost('/api/admin/user/delete-animation-state', { username, skinId: button.dataset.skinId, state: button.dataset.state, confirm: true }); }
+      else if (action === 'rescan-tracks') await adminPost('/api/admin/rescan-tracks', {});
+      else if (action === 'rescan-animations') await adminPost('/api/admin/rescan-animations', {});
+      else if (action === 'select-track') await adminPost('/api/admin/track/select', { trackId, difficulty });
+      else if (action === 'archive-weekly') { if (!confirm('Archive the current weekly challenge?')) return; await adminPost('/api/admin/weekly/archive', { confirm: true }); }
+      else if (action === 'recalculate-all') await adminPost('/api/admin/recalculate-unlocks', {});
+      else if (action === 'clear-invalid') await adminPost('/api/admin/clear-invalid-selections', {});
+      else if (action === 'recalculate-user') await adminPost('/api/admin/user/recalculate-unlocks', { username }, $('adminUserStatus'));
+      else if (action === 'rebuild-metrics') await adminPost('/api/admin/user/rebuild-metrics', { username }, $('adminUserStatus'));
+      if (app.adminUsername) await openAdminUser(app.adminUsername, app.adminUserTab); else await loadAdminTab(app.adminTab);
+    } catch (error) {
+      (app.adminUsername ? $('adminUserStatus') : $('adminStatus')).textContent = error.message;
+    }
+  }
   function showPage(name) {
+    if (name === 'admin' && String(app.username || '').toUpperCase() !== 'MICHE') name = 'home';
     document.querySelectorAll('.page').forEach(page => page.classList.toggle('active', page.id === `page-${name}`));
     document.querySelectorAll('nav button').forEach(button => button.classList.toggle('active', button.dataset.page === name));
-    $('pageTitle').textContent = ({ home:'HOME', profile:'PROFILE', players:'PLAYER SEARCH', scores:'MY SCORES', uploads:'MY UPLOADS', leaderboard:'LEADERBOARD', upload:'UPLOAD MUSIC', settings:'SETTINGS' })[name] || name.toUpperCase();
+    $('pageTitle').textContent = ({ home:'HOME', profile:'PROFILE', players:'PLAYER SEARCH', scores:'MY SCORES', uploads:'MY UPLOADS', weekly:'WEEKLY CHALLENGE', leaderboard:'LEADERBOARD', upload:'UPLOAD MUSIC', settings:'SETTINGS', admin:'ADMIN' })[name] || name.toUpperCase();
     closeMenu();
     if (name === 'scores') renderScores();
     if (name === 'profile') { loadProfile(); loadAnimationStates(); loadDogAnimations(); }
     if (name === 'uploads') renderUploads();
+    if (name === 'weekly') { loadWeeklyChallenge(); loadWeeklyLeaderboard(); }
     if (name === 'leaderboard') renderLeaderboard();
+    if (name === 'admin') openAdmin();
   }
   function toggleMenu() {
     const open = !$('sideMenu').classList.contains('open');
@@ -914,6 +1328,49 @@
     const target = event.target.closest('[data-public-profile]');
     if (target) openPublicProfile(target.dataset.publicProfile);
   });
+  document.addEventListener('click', event => {
+    const target = event.target.closest('[data-admin-action]');
+    if (target) handleAdminAction(target);
+  });
+  document.addEventListener('change', event => {
+    if (event.target.matches('[data-admin-run-filter]')) renderAdminFilteredRuns();
+    if (event.target.id === 'adminWeeklyTrack') updateAdminWeeklyDifficulty();
+  });
+  document.addEventListener('submit', async event => {
+    if (event.target.id !== 'adminWeeklyForm') return;
+    event.preventDefault();
+    try {
+      await adminPost('/api/admin/weekly/set', {
+        trackId: $('adminWeeklyTrack').value,
+        difficulty: $('adminWeeklyDifficulty').value,
+        startUtc: new Date($('adminWeeklyStart').value).toISOString(),
+        endUtc: new Date($('adminWeeklyEnd').value).toISOString()
+      });
+      await loadAdminTab('weekly');
+    } catch (error) { $('adminStatus').textContent = error.message; }
+  });
+  document.querySelectorAll('[data-admin-tab]').forEach(button => button.addEventListener('click', () => loadAdminTab(button.dataset.adminTab)));
+  document.querySelectorAll('[data-admin-user-tab]').forEach(button => button.addEventListener('click', () => loadAdminUserTab(button.dataset.adminUserTab)));
+  $('adminUserBack').addEventListener('click', () => loadAdminTab('people'));
+  $('adminLoginForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    $('adminLoginButton').disabled = true;
+    $('adminLoginStatus').textContent = '';
+    try {
+      const result = await api('/api/admin/login', { method: 'POST', body: { username: app.username, password: $('adminPasswordInput').value } });
+      app.adminToken = result.token || '';
+      if (!app.adminToken) throw new Error('The server did not issue an admin token.');
+      sessionStorage.setItem(adminTokenStorage, app.adminToken);
+      $('adminPasswordInput').value = '';
+      showAdminShell();
+      await loadAdminTab('people');
+    } catch (error) { clearAdminSession(); $('adminLoginStatus').textContent = error.message; }
+    finally { $('adminLoginButton').disabled = false; }
+  });
+  $('adminLogoutButton').addEventListener('click', async () => {
+    try { await api('/api/admin/logout', { method: 'POST', body: {} }); } catch (_) {}
+    clearAdminSession();
+  });
   $('playerSearchInput').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); });
   $('playerSearchForm').addEventListener('submit', searchPlayers);
   $('publicProfileBack').addEventListener('click', showPlayerSearch);
@@ -926,6 +1383,12 @@
     document.querySelectorAll('[data-profile-tab]').forEach(item => item.classList.toggle('active', item === button));
     document.querySelectorAll('.profile-tab').forEach(tab => tab.classList.toggle('active', tab.id === `profile-tab-${button.dataset.profileTab}`));
     if (button.dataset.profileTab === 'animation') { loadAnimationStates(); loadDogAnimations(); }
+  }));
+  document.querySelectorAll('[data-weekly-tab]').forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('[data-weekly-tab]').forEach(item => item.classList.toggle('active', item === button));
+    document.querySelectorAll('.weekly-tab').forEach(tab => tab.classList.toggle('active', tab.id === `weekly-tab-${button.dataset.weeklyTab}`));
+    if (button.dataset.weeklyTab === 'leaderboard') loadWeeklyLeaderboard();
+    else loadWeeklyChallenge();
   }));
   document.querySelectorAll('[data-score-filter]').forEach(button => button.addEventListener('click', () => {
     app.scoreFilter = button.dataset.scoreFilter;
@@ -961,11 +1424,27 @@
   }));
   document.querySelector('[data-difficulty="medium"]').classList.add('active');
   $('trackSelect').addEventListener('change', renderLeaderboard);
+  $('weeklyLeaderboardMode').addEventListener('change', event => {
+    app.weeklyMode = event.target.value === 'all' ? 'all' : 'best';
+    localStorage.setItem(storage.weeklyMode, app.weeklyMode);
+    loadWeeklyLeaderboard();
+  });
+  $('weeklySelectButton').addEventListener('click', async () => {
+    const button = $('weeklySelectButton');
+    button.disabled = true;
+    $('weeklyStatus').textContent = 'Selecting challenge on the arcade…';
+    try {
+      const result = await api('/api/weekly/select', { method: 'POST', body: {} });
+      $('weeklyStatus').textContent = result.message || 'Weekly challenge selected.';
+      setTimeout(() => { loadWeeklyChallenge(); fallbackState(); }, 350);
+    } catch (error) { $('weeklyStatus').textContent = error.message; loadWeeklyChallenge(); }
+  });
   ['homeLeaderboardView','leaderboardView'].forEach(id => $(id).addEventListener('change', event => {
     app.leaderboardView = normalizeLeaderboardView(event.target.value);
     localStorage.setItem(storage.leaderboardView, app.leaderboardView);
     $('homeLeaderboardView').value = app.leaderboardView;
     $('leaderboardView').value = app.leaderboardView;
+    $('weeklyLeaderboardMode').value = app.weeklyMode;
     loadCurrentContext();
     renderLeaderboard();
   }));
@@ -1079,5 +1558,6 @@
   }
   setInterval(() => { if (!app.connected) fallbackState(); }, 2500);
   setInterval(() => { if (app.connected) loadCurrentContext(); }, 1000);
+  setInterval(updateWeeklyCountdown, 1000);
   boot();
 })();

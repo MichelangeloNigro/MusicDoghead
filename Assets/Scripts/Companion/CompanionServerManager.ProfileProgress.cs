@@ -107,13 +107,16 @@ public sealed partial class CompanionServerManager
                 deviceId = activePlayerSession.deviceId;
                 username = activePlayerSession.username;
             }
-        return new RunAttempt
+        RunAttempt attempt = new RunAttempt
         {
             attemptId = Guid.NewGuid().ToString("N"), username = username, profileId = deviceId,
             trackId = trackId ?? string.Empty, trackTitle = trackTitle ?? string.Empty,
             difficulty = RhythmChartGenerationDefaults.NormalizeDifficulty(difficulty),
             startedAtUtc = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture), wasQrRegistered = !string.IsNullOrEmpty(deviceId)
         };
+        attempt.wasWeeklyChallenge = IsActiveWeeklyChallenge(attempt.trackId, attempt.difficulty, out string weeklyChallengeId);
+        attempt.weeklyChallengeId = weeklyChallengeId;
+        return attempt;
     }
 
     public string CompleteRunAttempt(RunAttempt attempt, RunEndReason reason, float progressNormalized, int score,
@@ -161,8 +164,7 @@ public sealed partial class CompanionServerManager
             Directory.CreateDirectory(companionProfilesRoot);
             string temporary = runAttemptsPath + ".tmp";
             File.WriteAllText(temporary, JsonUtility.ToJson(runAttemptDatabase, true));
-            if (File.Exists(runAttemptsPath)) { File.Delete(runAttemptsPath); }
-            File.Move(temporary, runAttemptsPath);
+            CommitTemporaryFile(temporary, runAttemptsPath);
         }
         catch (Exception ex) { QueueLog("Could not save run history: " + ex.Message); }
     }
@@ -267,13 +269,14 @@ public sealed partial class CompanionServerManager
 
     private double ProfileMetricValue(UnlockProfileMetric metric, CompanionUserRecord user, List<RunAttempt> attempts)
     {
-        List<CompanionUploadRecord> uploads = BuildUploads(user.deviceId, user.username);
+        List<CompanionAdminUploadInfo> uploads = ScanAdminUploads(user);
         return metric switch
         {
             UnlockProfileMetric.TotalPlays => attempts.Count(x => x.endReason != RunEndReason.Aborted),
             UnlockProfileMetric.TotalClears => attempts.Count(x => x.endReason == RunEndReason.Cleared),
             UnlockProfileMetric.TotalFails => attempts.Count(x => x.endReason == RunEndReason.Failed),
             UnlockProfileMetric.TotalQuits => attempts.Count(x => x.endReason == RunEndReason.Quit),
+            UnlockProfileMetric.TotalAborted => attempts.Count(x => x.endReason == RunEndReason.Aborted),
             UnlockProfileMetric.PlayableUploadCount => uploads.Count(x => x.chartAvailable && x.audioAvailable),
             UnlockProfileMetric.TotalUploadCount => uploads.Count,
             UnlockProfileMetric.FailedUploadCount => uploads.Count(x => x.generationStatus == "failed"),

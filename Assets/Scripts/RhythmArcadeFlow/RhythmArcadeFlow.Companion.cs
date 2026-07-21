@@ -221,6 +221,54 @@ public partial class RhythmArcadeFlow
         DrawSongSelection();
     }
 
+    public bool TrySelectCompanionTrack(string trackId, string difficulty, out string message)
+    {
+        if (state != ScreenState.MainMenu && state != ScreenState.SingleSelection &&
+            state != ScreenState.UserTrackSelection && state != ScreenState.PlaylistSelection)
+        {
+            message = "The arcade must be on the main menu or a music-selection screen.";
+            return false;
+        }
+
+        string normalizedDifficulty = RhythmChartGenerationDefaults.NormalizeDifficulty(difficulty);
+        bool userTrack = trackId?.StartsWith("user:", StringComparison.OrdinalIgnoreCase) == true;
+        if (userTrack)
+        {
+            ShowSelection(false, true);
+            int trackIndex = userTracks.FindIndex(x => string.Equals(CompanionUserTrackId(x), trackId, StringComparison.OrdinalIgnoreCase));
+            if (trackIndex < 0)
+            {
+                message = "The weekly user-uploaded track is not available.";
+                return false;
+            }
+            selectedUserTrack = trackIndex;
+        }
+        else
+        {
+            ShowSelection(false);
+            int trackIndex = songNames.FindIndex(x => string.Equals(GetBuiltInId(x), trackId, StringComparison.OrdinalIgnoreCase));
+            if (trackIndex < 0)
+            {
+                message = "The weekly built-in track is not available.";
+                return false;
+            }
+            selectedSong = trackIndex;
+        }
+
+        RefreshDifficultyEntriesForCurrentSelection(normalizedDifficulty);
+        int difficultyIndex = difficultyEntries.FindIndex(x =>
+            string.Equals(x.difficulty, normalizedDifficulty, StringComparison.OrdinalIgnoreCase));
+        if (difficultyIndex < 0)
+        {
+            message = "The weekly challenge difficulty is not available for this track.";
+            return false;
+        }
+        selectedDifficulty = difficultyIndex;
+        DrawSongSelection();
+        message = "Weekly challenge selected. Press confirm on the arcade when ready.";
+        return true;
+    }
+
     private string GetBuiltInId(string songName)
     {
         return CompanionBuiltInTrackId(songName, GetEntriesForSong(songName).FirstOrDefault());
