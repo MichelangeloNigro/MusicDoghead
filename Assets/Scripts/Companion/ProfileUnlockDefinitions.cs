@@ -56,15 +56,6 @@ public abstract class ProfileUnlockDefinition : ScriptableObject
     public UnlockConditionGroup unlockConditionGroup = new();
 }
 
-[CreateAssetMenu(fileName = "PlayerTitle", menuName = "Dogbeat/Profile/Player Title")]
-public sealed class PlayerTitleDefinition : ProfileUnlockDefinition
-{
-    public Color color = Color.white;
-}
-
-[CreateAssetMenu(fileName = "Achievement", menuName = "Dogbeat/Profile/Achievement")]
-public sealed class AchievementDefinition : ProfileUnlockDefinition { }
-
 [Serializable]
 public sealed class RunAttempt
 {

@@ -90,9 +90,37 @@ public sealed partial class CompanionServerManager
         return profileIconPng.TryGetValue((kind?.Trim() ?? string.Empty) + ":" + (id?.Trim() ?? string.Empty), out png) && png?.Length > 0;
     }
 
-    private static string BuildProfileIconUrl(ProfileUnlockDefinition definition)
+    public bool TryGetActivePlayerProfilePresentation(out string selectedTitle, out byte[] featuredAchievementIconPng)
     {
-        if (definition?.icon == null) return string.Empty;
+        selectedTitle = string.Empty;
+        featuredAchievementIconPng = Array.Empty<byte>();
+        string deviceId;
+        lock (sessionLock)
+            deviceId = ActiveSessionValidLocked() ? activePlayerSession.deviceId : string.Empty;
+        CompanionUserRecord user = GetRegisteredUser(deviceId);
+        if (user == null) return false;
+
+        PlayerTitleDefinition title = Titles.FirstOrDefault(x =>
+            ContainsId(user.unlockedTitleIds, x.id) && IdEquals(x.id, user.selectedTitleId));
+        AchievementDefinition featured = Achievements.FirstOrDefault(x =>
+            ContainsId(user.unlockedAchievementIds, x.id) && IdEquals(x.id, user.featuredAchievementId));
+        selectedTitle = title?.displayName ?? string.Empty;
+        if (featured != null)
+            TryGetProfileIcon("achievement", featured.id, out featuredAchievementIconPng);
+        featuredAchievementIconPng ??= Array.Empty<byte>();
+        return true;
+    }
+
+    private bool HasProfileIcon(ProfileUnlockDefinition definition)
+    {
+        if (ReferenceEquals(definition, null) || string.IsNullOrWhiteSpace(definition.id)) return false;
+        string kind = definition is PlayerTitleDefinition ? "title" : "achievement";
+        return profileIconPng.ContainsKey(kind + ":" + definition.id.Trim());
+    }
+
+    private string BuildProfileIconUrl(ProfileUnlockDefinition definition)
+    {
+        if (!HasProfileIcon(definition)) return string.Empty;
         string kind = definition is PlayerTitleDefinition ? "title" : "achievement";
         return "/api/profile/icon?kind=" + kind + "&id=" + Uri.EscapeDataString(definition.id);
     }
@@ -148,13 +176,16 @@ public sealed partial class CompanionServerManager
     public void MarkRunAttemptAsLeaderboardScore(string attemptId)
     {
         if (string.IsNullOrWhiteSpace(attemptId)) return;
+        RunAttempt marked = null;
         lock (runAttemptsLock)
         {
             RunAttempt attempt = runAttemptDatabase.attempts.FirstOrDefault(x => x.attemptId == attemptId);
             if (attempt == null || attempt.endReason != RunEndReason.Cleared) return;
             attempt.isLeaderboardScore = true;
+            marked = attempt;
             SaveRunAttemptsLocked();
         }
+        NotifyWeeklyScoreChanges(marked);
     }
 
     private void SaveRunAttemptsLocked()
@@ -182,6 +213,8 @@ public sealed partial class CompanionServerManager
         CompanionUserRecord user = GetRegisteredUser(deviceId);
         if (user == null) return;
         List<RunAttempt> attempts = AttemptsFor(deviceId);
+        List<AchievementDefinition> newlyUnlockedAchievements = new();
+        List<PlayerTitleDefinition> newlyUnlockedTitles = new();
         lock (usersLock)
         {
             CompanionUserRecord stored = userDatabase.users.FirstOrDefault(x => x.deviceId == user.deviceId);
@@ -195,10 +228,10 @@ public sealed partial class CompanionServerManager
                 changed = false;
                 foreach (AchievementDefinition definition in Achievements)
                     if (!ContainsId(stored.unlockedAchievementIds, definition.id) && Evaluate(definition.unlockConditionGroup, stored, attempts))
-                    { stored.unlockedAchievementIds.Add(definition.id); changed = true; anyChanged = true; }
+                    { stored.unlockedAchievementIds.Add(definition.id); newlyUnlockedAchievements.Add(definition); changed = true; anyChanged = true; }
                 foreach (PlayerTitleDefinition definition in Titles)
                     if (!ContainsId(stored.unlockedTitleIds, definition.id) && Evaluate(definition.unlockConditionGroup, stored, attempts))
-                    { stored.unlockedTitleIds.Add(definition.id); changed = true; anyChanged = true; }
+                    { stored.unlockedTitleIds.Add(definition.id); newlyUnlockedTitles.Add(definition); changed = true; anyChanged = true; }
             } while (changed);
 
             if (!ContainsId(stored.unlockedAchievementIds, stored.featuredAchievementId) || Achievements.All(x => !IdEquals(x.id, stored.featuredAchievementId)))
@@ -211,6 +244,7 @@ public sealed partial class CompanionServerManager
                 SaveUsersLocked();
             }
         }
+        NotifyUnlocks(user.username, newlyUnlockedAchievements, newlyUnlockedTitles);
     }
 
     private bool Evaluate(UnlockConditionGroup group, CompanionUserRecord user, List<RunAttempt> attempts)
@@ -545,9 +579,9 @@ public sealed partial class CompanionServerManager
         return "/api/profile/public-avatar?username=" + Uri.EscapeDataString(username);
     }
 
-    private static CompanionPublicAchievementInfo BuildPublicAchievement(AchievementDefinition definition)
+    private CompanionPublicAchievementInfo BuildPublicAchievement(AchievementDefinition definition)
     {
-        if (definition == null) return null;
+        if (ReferenceEquals(definition, null)) return null;
         return new CompanionPublicAchievementInfo
         {
             id = definition.id,

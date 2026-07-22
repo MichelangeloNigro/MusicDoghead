@@ -39,7 +39,9 @@
     adminTab: 'people',
     adminUserTab: 'overview',
     adminUsername: '',
-    adminUserRuns: []
+    adminUserRuns: [],
+    notifications: [],
+    unreadNotifications: 0
   };
   localStorage.setItem(storage.device, app.deviceId);
 
@@ -85,6 +87,7 @@
     app.isRegistered = true;
     localStorage.setItem(storage.username, app.username);
     updateIdentity();
+    await Promise.all([loadNotifications(), loadNotificationSettings()]);
     return result;
   }
   async function claimSessionIfPresent() {
@@ -129,20 +132,21 @@
     if (app.dogAnimationTimer) clearInterval(app.dogAnimationTimer);
     app.dogAnimationTimer = null;
   }
-  function useCssDog() {
+  function hideDogAnimation() {
     stopDogSequence();
-    $('dog').classList.remove('png-sequence');
+    app.dogAnimationState = '';
+    $('dog').classList.add('hidden');
     $('dogFrame').classList.add('hidden');
+    $('dogFrame').onerror = null;
     $('dogFrame').removeAttribute('src');
   }
   function playDogSequence(requestedState) {
     const resolved = resolveDogAnimation(requestedState);
     if (!resolved || !resolved.frames.length || app.dogFailedStates.has(resolved.key)) {
-      app.dogAnimationState = requestedState || 'sleeping';
-      useCssDog();
+      hideDogAnimation();
       return;
     }
-    if (app.dogAnimationState === resolved.key && $('dog').classList.contains('png-sequence')) return;
+    if (app.dogAnimationState === resolved.key && !$('dogFrame').classList.contains('hidden')) return;
     stopDogSequence();
     app.dogAnimationState = resolved.key;
     app.dogAnimationFrame = 0;
@@ -151,7 +155,7 @@
       app.dogFailedStates.add(resolved.key);
       playDogSequence(requestedState);
     };
-    $('dog').classList.add('png-sequence');
+    $('dog').classList.remove('hidden');
     image.classList.remove('hidden');
     image.src = resolved.frames[0];
     if (resolved.frames.length > 1) {
@@ -275,7 +279,7 @@
       app.animationSkins = [];
       app.defaultSkinId = '';
       app.selectedSkinId = '';
-      useCssDog();
+      hideDogAnimation();
       renderAnimationCatalog();
     }
   }
@@ -296,9 +300,6 @@
     $('sortPanel').classList.toggle('hidden', !app.isCurrentPlayer || !state.canSortTracks);
     $('otherPlayerNotice').classList.toggle('hidden', !state.isPlaying || app.isCurrentPlayer || !app.isRegistered);
     const dogState = normalizeDogState(state.dogState);
-    $('dog').classList.toggle('running', dogState === 'running');
-    $('dog').classList.toggle('standing', dogState === 'standing');
-    $('dog').classList.toggle('sleeping', dogState === 'sleeping');
     $('dog').setAttribute('aria-label', dogState === 'running' ? 'Dog running' : dogState === 'standing' ? 'Dog ready for selected track' : 'Dog sleeping');
     playDogSequence(dogState);
     const stateDifficulty = String(state.difficulty || '').toLowerCase();
@@ -463,6 +464,70 @@
   function emptyCard(text) { return `<article class="empty-card">${escapeHtml(text)}</article>`; }
   function escapeHtml(value) {
     const node = document.createElement('span'); node.textContent = value == null ? '' : String(value); return node.innerHTML;
+  }
+
+  const notificationLabels = {
+    title_unlocked: 'Title unlocked', achievement_unlocked: 'Achievement unlocked',
+    weekly_score_beaten: 'Weekly score beaten', upload_liked: 'Song liked', admin_announcement: 'Announcement'
+  };
+  function renderNotifications() {
+    const count = Math.max(0, Number(app.unreadNotifications || 0));
+    $('notificationCount').textContent = count > 99 ? '99+' : String(count);
+    $('notificationCount').classList.toggle('hidden', count === 0);
+    $('notificationBell').setAttribute('aria-label', count ? `Open notifications, ${count} unread` : 'Open notifications');
+    $('markAllNotificationsRead').disabled = count === 0;
+    $('deleteAllNotifications').disabled = app.notifications.length === 0;
+    $('notificationList').innerHTML = app.notifications.length ? app.notifications.map(item => {
+      const unread = !item.readUtc;
+      const date = item.createdUtc ? new Date(item.createdUtc).toLocaleString() : 'Unknown time';
+      const action = item.actionType && item.actionType !== 'none'
+        ? `<button class="secondary compact-action" type="button" data-notification-action="${escapeHtml(item.actionType)}" data-notification-target="${escapeHtml(item.actionTarget || '')}" data-notification-id="${escapeHtml(item.id)}">Open</button>` : '';
+      const read = unread ? `<button class="text-button" type="button" data-notification-read="${escapeHtml(item.id)}">Mark read</button>` : '<span>Read</span>';
+      const remove = `<button class="text-button danger-text" type="button" data-notification-delete="${escapeHtml(item.id)}" aria-label="Delete notification">Delete</button>`;
+      return `<article class="notification-item ${unread ? 'unread' : ''}" data-notification-item="${escapeHtml(item.id)}"><span class="notification-item-category">${escapeHtml(notificationLabels[item.category] || item.category || 'Notification')}</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.message)}</p><footer><time>${escapeHtml(date)}</time>${read}${action}${remove}</footer></article>`;
+    }).join('') : '<p class="muted">No notifications yet.</p>';
+  }
+  async function loadNotifications() {
+    if (!app.isRegistered) { app.notifications = []; app.unreadNotifications = 0; renderNotifications(); return; }
+    try {
+      const data = await api('/api/notifications');
+      app.notifications = data.notifications || [];
+      app.unreadNotifications = Number(data.unreadCount || 0);
+      renderNotifications();
+    } catch (_) {}
+  }
+  async function loadNotificationSettings() {
+    if (!app.isRegistered) return;
+    try {
+      const data = await api('/api/notifications/settings');
+      $('notifyTitles').checked = data.titleUnlockedEnabled !== false;
+      $('notifyAchievements').checked = data.achievementUnlockedEnabled !== false;
+      $('notifyWeekly').checked = data.weeklyScoreBeatenEnabled !== false;
+      $('notifyLikes').checked = data.uploadLikedEnabled !== false;
+      $('notifyAnnouncements').checked = data.adminAnnouncementEnabled !== false;
+    } catch (error) { $('notificationSettingsStatus').textContent = error.message; }
+  }
+  async function markNotificationRead(id) {
+    await api('/api/notifications/read', { method: 'POST', body: { id } });
+    await loadNotifications();
+  }
+  async function deleteNotification(id) {
+    await api('/api/notifications/delete', { method: 'POST', body: { id } });
+    await loadNotifications();
+  }
+  function openNotificationAction(type, target) {
+    if (type === 'weekly') showPage('weekly');
+    else if (type === 'profile') {
+      showPage('profile');
+      const tab = document.querySelector(`[data-profile-tab="${CSS.escape(target || 'home')}"]`) || document.querySelector('[data-profile-tab="home"]');
+      if (tab) tab.click();
+    } else if (type === 'track') {
+      showPage('leaderboard');
+      if ([...$('trackSelect').options].some(option => option.value === target)) $('trackSelect').value = target;
+      renderLeaderboard();
+    } else if (type === 'url' && /^https?:\/\//i.test(target || '')) window.open(target, '_blank', 'noopener,noreferrer');
+    $('notificationPanel').classList.add('hidden');
+    $('notificationBell').setAttribute('aria-expanded', 'false');
   }
   function imageWithFallback(url, alt, fallback) {
     return `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" data-image-fallback="${escapeHtml(fallback)}">`;
@@ -710,7 +775,8 @@
     select.replaceChildren(...skins.map(skin => {
       const option = document.createElement('option');
       option.value = skin.id;
-      option.textContent = `${skin.displayName || skin.id}${skin.isPublic ? '' : ' · PRIVATE'}`;
+      const access = skin.isDefault ? ' - DEFAULT / SYSTEM / READ-ONLY' : skin.isReadOnly ? ' - SYSTEM / READ-ONLY' : skin.isPublic ? ' - PUBLIC' : ' - PRIVATE';
+      option.textContent = `${skin.displayName || skin.id}${access}`;
       return option;
     }));
     if (skins.some(skin => skin.id === app.selectedSkinId)) select.value = app.selectedSkinId;
@@ -718,9 +784,9 @@
     $('selectSkinButton').disabled = skins.length === 0 || !app.isRegistered;
     const selected = skinById(app.selectedSkinId);
     $('selectedAnimationInfo').textContent = selected
-      ? `${selected.displayName || selected.id} · ${selected.author || 'Unknown author'} · ${(selected.states || []).map(state => state.id).join(', ') || 'no states'}`
-      : 'No PNG animation skin is available. The CSS dog will be used.';
-    $('animationSkinList').innerHTML = skins.length ? skins.map(skin => `<article class="animation-state-card"><strong>${escapeHtml(skin.displayName || skin.id)}</strong><small>${escapeHtml((skin.states || []).map(state => `${state.id}: ${state.frameCount} frame${state.frameCount === 1 ? '' : 's'}`).join(' / ') || 'No states')}</small></article>`).join('') : emptyCard('No animation skins are available.');
+      ? `${selected.displayName || selected.id} - ${selected.author || 'Unknown author'} - ${(selected.states || []).map(state => state.id).join(', ') || 'no states'}${selected.isReadOnly ? ' - System read-only' : ''}`
+      : 'No PNG/catalog animation is available. The companion preview stays hidden.';
+    $('animationSkinList').innerHTML = skins.length ? skins.map(skin => `<article class="animation-state-card"><strong>${escapeHtml(skin.displayName || skin.id)}</strong><small>${skin.isDefault ? 'System / Default / Read-only<br>' : skin.isReadOnly ? 'System / Read-only<br>' : 'User-owned custom skin<br>'}${escapeHtml((skin.states || []).map(state => `${state.id}: ${state.frameCount} frame${state.frameCount === 1 ? '' : 's'}`).join(' / ') || 'No states')}</small></article>`).join('') : emptyCard('No animation skins are available.');
   }
 
   async function submitAvatar(event) {
@@ -1038,6 +1104,7 @@
       <dl class="details"><div><dt>FEATURED</dt><dd>${escapeHtml(user.featuredAchievement || 'None')}</dd></div><div><dt>ANIMATION SKIN</dt><dd>${escapeHtml(user.selectedSkin || 'None')}</dd></div><div><dt>LAST SEEN</dt><dd>${adminDate(user.lastSeen)}</dd></div></dl>
       ${adminButtons([
         actionButton('Admin User Details', 'open-user', `data-username="${username}"`),
+        actionButton('Manage unlocks', 'open-user-unlocks', `data-username="${username}"`),
         actionButton('Public profile', 'public-profile', `data-username="${username}"`),
         actionButton('Clear title', 'clear-title', `data-username="${username}"`),
         actionButton('Clear featured', 'clear-featured', `data-username="${username}"`),
@@ -1062,7 +1129,8 @@
       else if (tab === 'animations') await renderAdminAnimations();
       else if (tab === 'avatars') await renderAdminAvatars();
       else if (tab === 'weekly') await renderAdminWeekly();
-      else await renderAdminDefinitions();
+      else if (tab === 'definitions') await renderAdminDefinitions();
+      else await renderAdminNotifications();
       $('adminStatus').textContent = '';
     } catch (error) {
       $('adminStatus').textContent = error.message;
@@ -1109,9 +1177,11 @@
   function animationCard(skin, userView = false) {
     const skinId = escapeHtml(skin.skinId);
     const owner = escapeHtml(skin.ownerUsername || (skin.isPublic ? 'Built-in' : 'Unknown'));
-    const states = (skin.states || []).map(state => `<li><strong>${escapeHtml(state.label)}</strong><span>${Number(state.frameCount || 0)} frames</span>${!skin.isPublic ? actionButton('Delete state', 'delete-animation-state', `data-username="${escapeHtml(skin.ownerUsername)}" data-skin-id="${skinId}" data-state="${escapeHtml(state.state)}"`, true) : ''}</li>`).join('');
+    const readOnly = Boolean(skin.isReadOnly || skin.isPublic);
+    const states = (skin.states || []).map(state => `<li><strong>${escapeHtml(state.label)}</strong><span>${Number(state.frameCount || 0)} frames</span>${!readOnly ? actionButton('Delete state', 'delete-animation-state', `data-username="${escapeHtml(skin.ownerUsername)}" data-skin-id="${skinId}" data-state="${escapeHtml(state.state)}"`, true) : ''}</li>`).join('');
     const select = userView ? actionButton(skin.selected ? 'Selected' : 'Select skin', 'select-skin', `data-username="${escapeHtml(app.adminUsername)}" data-skin-id="${skinId}"`) : '';
-    return `<article class="panel admin-data-card"><div class="admin-card-title"><div><h3>${escapeHtml(skin.displayName)}</h3><p>${owner}</p></div><span class="admin-presence ${skin.isPublic ? 'ok' : ''}">${skin.isPublic ? 'Public' : 'Private'}</span></div><dl class="details"><div><dt>SKIN ID</dt><dd>${skinId}</dd></div><div><dt>FPS</dt><dd>${Number(skin.fps || 0)}</dd></div><div><dt>SELECTED</dt><dd>${skin.selected ? 'Yes' : 'No'}</dd></div></dl><ul class="admin-state-list">${states || '<li>No valid states</li>'}</ul>${adminButtons([select])}</article>`;
+    const access = skin.isDefault ? 'System / Default / Read-only' : readOnly ? 'System / Read-only' : 'User custom';
+    return `<article class="panel admin-data-card"><div class="admin-card-title"><div><h3>${escapeHtml(skin.displayName)}</h3><p>${owner}</p></div><span class="admin-presence ${readOnly ? 'ok' : ''}">${access}</span></div><dl class="details"><div><dt>SKIN ID</dt><dd>${skinId}</dd></div><div><dt>FPS</dt><dd>${Number(skin.fps || 0)}</dd></div><div><dt>ACCESS</dt><dd>${access}</dd></div><div><dt>SELECTED</dt><dd>${skin.selected ? 'Yes' : 'No'}</dd></div></dl><ul class="admin-state-list">${states || '<li>No valid states</li>'}</ul>${adminButtons([select])}</article>`;
   }
 
   async function renderAdminAnimations() {
@@ -1138,20 +1208,43 @@
     updateAdminWeeklyDifficulty();
   }
 
-  function definitionCard(item) {
+  async function renderAdminNotifications() {
+    const data = await api('/api/admin/notifications');
+    const recent = (data.announcements || []).map(item => `<article class="panel admin-data-card"><span class="eyebrow">ANNOUNCEMENT</span><h3>${escapeHtml(item.title)}</h3><p>${escapeHtml(item.message)}</p><small>${adminDate(item.createdUtc)} · ${escapeHtml(item.actionType || 'none')}${item.actionTarget ? ` · ${escapeHtml(item.actionTarget)}` : ''}</small>${adminButtons([actionButton('Delete announcement', 'delete-announcement', `data-source-id="${escapeHtml(item.sourceId)}"`, true)])}</article>`).join('');
+    $('adminContent').innerHTML = `<form id="adminNotificationForm" class="panel admin-notification-form"><span class="eyebrow">BROADCAST TO PLAYERS</span><label class="field-label" for="adminNotificationTitle">TITLE</label><input id="adminNotificationTitle" type="text" maxlength="80" required><label class="field-label" for="adminNotificationMessage">MESSAGE</label><textarea id="adminNotificationMessage" maxlength="500" rows="5" required></textarea><label class="field-label" for="adminNotificationActionType">ACTION</label><select id="adminNotificationActionType"><option value="none">None</option><option value="weekly">Weekly challenge</option><option value="track">Track</option><option value="profile">Profile</option><option value="url">URL</option></select><label class="field-label" for="adminNotificationActionTarget">ACTION TARGET (OPTIONAL)</label><input id="adminNotificationActionTarget" type="text" maxlength="500"><div id="adminNotificationPreview" class="admin-notification-preview"><span class="eyebrow">PREVIEW</span><h3>Announcement title</h3><p>Announcement message</p></div><button class="primary" type="submit">Send announcement</button></form><section><h2>Recent announcements</h2><div class="admin-card-list">${recent || emptyCard('No announcements sent yet.')}</div></section>`;
+    updateAdminNotificationPreview();
+  }
+  function updateAdminNotificationPreview() {
+    if (!$('adminNotificationPreview')) return;
+    const title = $('adminNotificationTitle')?.value.trim() || 'Announcement title';
+    const message = $('adminNotificationMessage')?.value.trim() || 'Announcement message';
+    $('adminNotificationPreview').querySelector('h3').textContent = title;
+    $('adminNotificationPreview').querySelector('p').textContent = message;
+  }
+
+  function definitionCard(item, manageUsername = '') {
     const requirements = (item.requirements || []).map(req => {
       const resultClass = item.evaluated ? (req.passed ? 'pass' : 'fail') : '';
       const resultText = item.evaluated ? req.summary : `${req.metric} ${req.comparison} ${req.expectedValue}`;
       return `<li class="${resultClass}"><strong>${escapeHtml(req.conditionType)} · ${escapeHtml(req.metric)}</strong><span>${escapeHtml(resultText)}</span><small>Aggregation: ${escapeHtml(req.aggregation || 'n/a')} · Filters: track ${escapeHtml(req.trackId || 'any')}, difficulty ${escapeHtml(req.difficulty || 'any')}, end ${escapeHtml(req.endReason || 'any')}, progress ${Number(req.minProgress || 0).toFixed(2)}–${Number(req.maxProgress || 0).toFixed(2)}, weekly ${req.weeklyOnly ? 'only' : 'no'}</small></li>`;
     }).join('');
-    return `<details class="panel admin-definition"><summary><span>${escapeHtml(item.kind)} · ${escapeHtml(item.displayName || item.id)}</span><span class="admin-presence ${item.iconAssigned ? 'ok' : 'bad'}">${item.iconAssigned ? 'Icon' : 'No icon'}</span></summary><p>${escapeHtml(item.description || 'No description')}</p><dl class="details"><div><dt>ID</dt><dd>${escapeHtml(item.id)}</dd></div><div><dt>HIDDEN UNTIL UNLOCKED</dt><dd>${item.hiddenUntilUnlocked ? 'Yes' : 'No'}</dd></div><div><dt>SORT ORDER</dt><dd>${Number(item.sortOrder || 0)}</dd></div><div><dt>MATCH MODE</dt><dd>${escapeHtml(item.matchMode)}</dd></div></dl><ul class="admin-condition-list">${requirements || '<li>No requirements.</li>'}</ul></details>`;
+    const kind = String(item.kind || '').toLowerCase() === 'title' ? 'title' : 'achievement';
+    const validDefinition = Boolean(String(item.id || '').trim());
+    const management = manageUsername && validDefinition ? adminButtons([
+      item.unlocked
+        ? actionButton(`Revoke ${kind}`, `revoke-${kind}`, `data-username="${escapeHtml(manageUsername)}" data-definition-id="${escapeHtml(item.id)}"`, true)
+        : actionButton(`Grant ${kind}`, `grant-${kind}`, `data-username="${escapeHtml(manageUsername)}" data-definition-id="${escapeHtml(item.id)}"`)
+    ]) : '';
+    const stateText = !validDefinition ? 'Invalid: missing ID' : item.evaluated ? (item.unlocked ? 'Unlocked' : 'Locked') : (item.iconAssigned ? 'Icon' : 'No icon');
+    const stateClass = !validDefinition ? 'bad' : item.evaluated && item.unlocked ? 'ok' : !item.iconAssigned ? 'bad' : '';
+    return `<details class="panel admin-definition"><summary><span>${escapeHtml(item.kind)} · ${escapeHtml(item.displayName || item.id)}</span><span class="admin-presence ${stateClass}">${stateText}</span></summary><p>${escapeHtml(item.description || 'No description')}</p><dl class="details"><div><dt>ID</dt><dd>${escapeHtml(item.id)}</dd></div><div><dt>HIDDEN UNTIL UNLOCKED</dt><dd>${item.hiddenUntilUnlocked ? 'Yes' : 'No'}</dd></div><div><dt>SORT ORDER</dt><dd>${Number(item.sortOrder || 0)}</dd></div><div><dt>MATCH MODE</dt><dd>${escapeHtml(item.matchMode)}</dd></div></dl><ul class="admin-condition-list">${requirements || '<li>No requirements.</li>'}</ul>${management}</details>`;
   }
 
   async function renderAdminDefinitions() {
     const data = await api('/api/admin/definitions');
-    $('adminToolbar').innerHTML = `${actionButton('Recalculate unlocks for all users', 'recalculate-all')}${actionButton('Clear invalid selections', 'clear-invalid')}`;
+    $('adminToolbar').innerHTML = `${actionButton('Recalculate unlocks for all users', 'recalculate-all')}${actionButton('Clear invalid selections', 'clear-invalid')}<span class="muted">Assign definitions from People → Manage unlocks.</span>`;
     const all = [...(data.titles || []), ...(data.achievements || [])];
-    $('adminContent').innerHTML = all.length ? `<div class="admin-definition-list">${all.map(definitionCard).join('')}</div>` : emptyCard('No title or achievement definitions are loaded.');
+    $('adminContent').innerHTML = all.length ? `<div class="admin-definition-list">${all.map(item => definitionCard(item)).join('')}</div>` : emptyCard('No title or achievement definitions are loaded.');
   }
 
   async function openAdminUser(username, tab = 'overview') {
@@ -1164,8 +1257,7 @@
       const data = await api('/api/admin/user', { query: { username: app.adminUsername } });
       const user = data.user;
       $('adminUserHeader').innerHTML = `<div class="admin-user-header">${adminAvatar(user)}<div><span class="eyebrow">ADMIN-ONLY USER DETAILS</span><h2>${escapeHtml(user.username)}</h2><p>${escapeHtml(user.selectedTitle || 'No title')} · ${escapeHtml(user.featuredAchievement || 'No featured achievement')}</p><small>Device/profile ID: ${escapeHtml(user.deviceId)}</small></div></div>`;
-      await loadAdminUserTab(tab, user);
-      $('adminUserStatus').textContent = '';
+      if (await loadAdminUserTab(tab, user)) $('adminUserStatus').textContent = '';
     } catch (error) { $('adminUserStatus').textContent = error.message; }
   }
 
@@ -1175,6 +1267,7 @@
     $('adminUserFilters').innerHTML = '';
     $('adminUserContent').innerHTML = emptyCard('Loading…');
     const username = app.adminUsername;
+    try {
     if (tab === 'overview' || tab === 'safety') {
       const user = knownUser || (await api('/api/admin/user', { query: { username } })).user;
       if (tab === 'overview') renderAdminUserOverview(user); else renderAdminUserSafety(user);
@@ -1191,6 +1284,13 @@
       $('adminUserFilters').innerHTML = `${actionButton('Clear selected skin', 'clear-skin', `data-username="${escapeHtml(username)}"`)}<button class="secondary compact-action" type="button" data-admin-action="rescan-animations" title="Scans the companion animation folders again and refreshes the list of available skins, states, and PNG frames. Use this after manually adding, removing, or fixing animation files.">Rescan Animation Files</button>`;
       $('adminUserContent').innerHTML = (data.skins || []).length ? `<div class="admin-card-list">${data.skins.map(x => animationCard(x, true)).join('')}</div>` : emptyCard('This user has no private animation skins.');
     } else renderAdminUserUnlocks(await api('/api/admin/user/unlocks', { query: { username } }));
+      return true;
+    } catch (error) {
+      $('adminUserFilters').innerHTML = '';
+      $('adminUserContent').innerHTML = emptyCard(error.message || 'Could not load this admin section.');
+      $('adminUserStatus').textContent = error.message || 'Could not load this admin section.';
+      return false;
+    }
   }
 
   function renderAdminUserOverview(user) {
@@ -1234,7 +1334,7 @@
   }
 
   function renderAdminUserUnlocks(data) {
-    const renderSection = (title, items) => `<section><h2>${title}</h2><div class="admin-definition-list">${items.map(definitionCard).join('') || emptyCard('None.')}</div></section>`;
+    const renderSection = (title, items) => `<section><h2>${title}</h2><div class="admin-definition-list">${items.map(item => definitionCard(item, app.adminUsername)).join('') || emptyCard('None.')}</div></section>`;
     const titles = data.titles || [], achievements = data.achievements || [];
     $('adminUserFilters').innerHTML = `${actionButton('Recalculate this user’s unlocks', 'recalculate-user', `data-username="${escapeHtml(app.adminUsername)}"`)}${actionButton('Clear invalid selected title', 'clear-invalid-title', `data-username="${escapeHtml(app.adminUsername)}"`)}${actionButton('Clear invalid featured achievement', 'clear-invalid-featured', `data-username="${escapeHtml(app.adminUsername)}"`)}`;
     const selected = titles.find(x => x.id === data.selectedTitleId);
@@ -1266,8 +1366,10 @@
     const username = button.dataset.username || app.adminUsername;
     const trackId = button.dataset.trackId || '';
     const difficulty = button.dataset.difficulty || '';
+    const sourceId = button.dataset.sourceId || '';
     try {
       if (action === 'open-user') return openAdminUser(username);
+      if (action === 'open-user-unlocks') return openAdminUser(username, 'unlocks');
       if (action === 'public-profile') { showPage('players'); return openPublicProfile(username); }
       if (action === 'track-info') {
         const data = await api('/api/track-info', { query: { trackId } });
@@ -1279,6 +1381,10 @@
       else if (action === 'clear-featured') await adminPost('/api/admin/user/clear-featured-achievement', { username });
       else if (action === 'clear-invalid-title') await adminPost('/api/admin/user/clear-invalid-title', { username });
       else if (action === 'clear-invalid-featured') await adminPost('/api/admin/user/clear-invalid-featured-achievement', { username });
+      else if (action === 'grant-title') await adminPost('/api/admin/user/grant-title', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus'));
+      else if (action === 'revoke-title') { if (!confirm(`Revoke this title from ${username}?`)) return; await adminPost('/api/admin/user/revoke-title', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus')); }
+      else if (action === 'grant-achievement') await adminPost('/api/admin/user/grant-achievement', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus'));
+      else if (action === 'revoke-achievement') { if (!confirm(`Revoke this achievement from ${username}?`)) return; await adminPost('/api/admin/user/revoke-achievement', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus')); }
       else if (action === 'clear-skin') await adminPost('/api/admin/user/clear-skin', { username });
       else if (action === 'select-skin') await adminPost('/api/admin/user/select-skin', { username, skinId: button.dataset.skinId });
       else if (action === 'reset-avatar') { if (!confirm(`Reset ${username}'s avatar?`)) return; await adminPost('/api/admin/user/reset-avatar', { username, confirm: true }); }
@@ -1288,6 +1394,7 @@
       else if (action === 'rescan-animations') await adminPost('/api/admin/rescan-animations', {});
       else if (action === 'select-track') await adminPost('/api/admin/track/select', { trackId, difficulty });
       else if (action === 'archive-weekly') { if (!confirm('Archive the current weekly challenge?')) return; await adminPost('/api/admin/weekly/archive', { confirm: true }); }
+      else if (action === 'delete-announcement') { if (!confirm('Delete this announcement from every player inbox?')) return; await adminPost('/api/admin/notifications/delete', { sourceId }); }
       else if (action === 'recalculate-all') await adminPost('/api/admin/recalculate-unlocks', {});
       else if (action === 'clear-invalid') await adminPost('/api/admin/clear-invalid-selections', {});
       else if (action === 'recalculate-user') await adminPost('/api/admin/user/recalculate-unlocks', { username }, $('adminUserStatus'));
@@ -1308,6 +1415,7 @@
     if (name === 'uploads') renderUploads();
     if (name === 'weekly') { loadWeeklyChallenge(); loadWeeklyLeaderboard(); }
     if (name === 'leaderboard') renderLeaderboard();
+    if (name === 'settings') loadNotificationSettings();
     if (name === 'admin') openAdmin();
   }
   function toggleMenu() {
@@ -1319,6 +1427,52 @@
 
   $('menuButton').addEventListener('click', toggleMenu);
   $('headerProfile').addEventListener('click', () => showPage('profile'));
+  $('notificationBell').addEventListener('click', async event => {
+    event.stopPropagation();
+    const opening = $('notificationPanel').classList.contains('hidden');
+    $('notificationPanel').classList.toggle('hidden', !opening);
+    $('notificationBell').setAttribute('aria-expanded', String(opening));
+    if (opening) await loadNotifications();
+  });
+  $('notificationPanel').addEventListener('click', event => event.stopPropagation());
+  document.addEventListener('click', () => { $('notificationPanel').classList.add('hidden'); $('notificationBell').setAttribute('aria-expanded', 'false'); });
+  $('notificationList').addEventListener('click', async event => {
+    const read = event.target.closest('[data-notification-read]');
+    const action = event.target.closest('[data-notification-action]');
+    const remove = event.target.closest('[data-notification-delete]');
+    try {
+      if (read) await markNotificationRead(read.dataset.notificationRead);
+      if (action) { await markNotificationRead(action.dataset.notificationId); openNotificationAction(action.dataset.notificationAction, action.dataset.notificationTarget); }
+      if (remove) await deleteNotification(remove.dataset.notificationDelete);
+    } catch (_) {}
+  });
+  let notificationSwipe = null;
+  $('notificationList').addEventListener('touchstart', event => {
+    const item = event.target.closest('[data-notification-item]');
+    const touch = event.changedTouches[0];
+    notificationSwipe = item && touch ? { item, x: touch.clientX, y: touch.clientY } : null;
+  }, { passive: true });
+  $('notificationList').addEventListener('touchmove', event => {
+    if (!notificationSwipe) return;
+    const touch = event.changedTouches[0];
+    notificationSwipe.item.classList.toggle('swiping', Boolean(touch && touch.clientX < notificationSwipe.x - 25));
+  }, { passive: true });
+  $('notificationList').addEventListener('touchend', async event => {
+    if (!notificationSwipe) return;
+    const swipe = notificationSwipe;
+    notificationSwipe = null;
+    swipe.item.classList.remove('swiping');
+    const touch = event.changedTouches[0];
+    if (!touch || swipe.x - touch.clientX < 70 || Math.abs(swipe.x - touch.clientX) <= Math.abs(swipe.y - touch.clientY)) return;
+    try { await deleteNotification(swipe.item.dataset.notificationItem); } catch (_) {}
+  }, { passive: true });
+  $('markAllNotificationsRead').addEventListener('click', async () => {
+    try { await api('/api/notifications/read-all', { method: 'POST', body: {} }); await loadNotifications(); } catch (_) {}
+  });
+  $('deleteAllNotifications').addEventListener('click', async () => {
+    if (!app.notifications.length || !confirm('Delete all of your notifications?')) return;
+    try { await api('/api/notifications/delete-all', { method: 'POST', body: {} }); await loadNotifications(); } catch (_) {}
+  });
   $('menuShade').addEventListener('click', closeMenu);
   document.querySelectorAll('nav button').forEach(button => button.addEventListener('click', () => {
     showPage(button.dataset.page);
@@ -1336,7 +1490,23 @@
     if (event.target.matches('[data-admin-run-filter]')) renderAdminFilteredRuns();
     if (event.target.id === 'adminWeeklyTrack') updateAdminWeeklyDifficulty();
   });
+  document.addEventListener('input', event => {
+    if (event.target.closest('#adminNotificationForm')) updateAdminNotificationPreview();
+  });
   document.addEventListener('submit', async event => {
+    if (event.target.id === 'adminNotificationForm') {
+      event.preventDefault();
+      if (!confirm('Send this in-app notification to all eligible registered players?')) return;
+      const button = event.target.querySelector('button[type="submit"]');
+      button.disabled = true;
+      try {
+        const result = await adminPost('/api/admin/notifications/broadcast', { title: $('adminNotificationTitle').value, message: $('adminNotificationMessage').value, actionType: $('adminNotificationActionType').value, actionTarget: $('adminNotificationActionTarget').value });
+        $('adminStatus').textContent = result.duplicateSuppressed ? 'Duplicate send suppressed.' : `Sent to ${Number(result.recipientCount || 0)} player(s).`;
+        await renderAdminNotifications();
+      } catch (error) { $('adminStatus').textContent = error.message; }
+      finally { button.disabled = false; }
+      return;
+    }
     if (event.target.id !== 'adminWeeklyForm') return;
     event.preventDefault();
     try {
@@ -1509,6 +1679,18 @@
     try { await register($('settingsUsername').value); await refreshSession(); await loadCurrentContext(); await loadProfile(); await loadAnimationStates(); await loadDogAnimations(); $('settingsError').textContent = 'Username updated.'; }
     catch (error) { $('settingsError').textContent = error.message; }
   });
+  $('notificationSettingsForm').addEventListener('submit', async event => {
+    event.preventDefault();
+    const button = $('saveNotificationSettings');
+    button.disabled = true;
+    $('notificationSettingsStatus').textContent = '';
+    try {
+      const result = await api('/api/notifications/settings', { method: 'POST', body: { titleUnlockedEnabled: $('notifyTitles').checked, achievementUnlockedEnabled: $('notifyAchievements').checked, weeklyScoreBeatenEnabled: $('notifyWeekly').checked, uploadLikedEnabled: $('notifyLikes').checked, adminAnnouncementEnabled: $('notifyAnnouncements').checked } });
+      $('notificationSettingsStatus').textContent = result.message || 'Notification settings saved.';
+      await loadNotifications();
+    } catch (error) { $('notificationSettingsStatus').textContent = error.message; }
+    finally { button.disabled = false; }
+  });
   $('uploadForm').addEventListener('submit', submitUpload);
   $('youtubeButton').addEventListener('click', submitYouTubeImport);
   $('avatarForm').addEventListener('submit', submitAvatar);
@@ -1558,6 +1740,7 @@
   }
   setInterval(() => { if (!app.connected) fallbackState(); }, 2500);
   setInterval(() => { if (app.connected) loadCurrentContext(); }, 1000);
+  setInterval(() => { if (app.connected && app.isRegistered) loadNotifications(); }, 15000);
   setInterval(updateWeeklyCountdown, 1000);
   boot();
 })();

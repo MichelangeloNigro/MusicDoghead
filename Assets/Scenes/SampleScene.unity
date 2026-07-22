@@ -1291,6 +1291,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: aa6d44a305774a38ad9cce697b42946a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CompanionServerManager
+  adminPassword: alastor
+  adminSessionMinutes: 30
+  playerTitleDefinitions:
+  - {fileID: 11400000, guid: 638634921af672d4996788e2c010a410, type: 2}
+  achievementDefinitions:
+  - {fileID: 11400000, guid: d5e168b5931b3f948a902ace8bf63f63, type: 2}
   enableCompanionServer: 1
   port: 8080
   showDebugLogs: 1

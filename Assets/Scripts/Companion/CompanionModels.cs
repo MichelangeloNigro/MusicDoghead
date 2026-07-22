@@ -165,7 +165,6 @@ public sealed class CompanionMeResponse
     public string username = string.Empty;
     public string avatarUrl = string.Empty;
     public string selectedSkinId = string.Empty;
-    public string selectedHighscoreAnimationId = string.Empty;
     public List<CompanionScoreRecord> scores = new();
     public List<CompanionUploadRecord> uploads = new();
 }
@@ -179,7 +178,6 @@ public sealed class CompanionUserRecord
     public string lastSeen = string.Empty;
     public string avatarFile = string.Empty;
     public string selectedSkinId = string.Empty;
-    public string selectedHighscoreAnimationId = string.Empty;
     public string selectedTitleId = string.Empty;
     public string featuredAchievementId = string.Empty;
     public List<string> unlockedTitleIds = new();
@@ -225,7 +223,6 @@ public sealed class CompanionProfileResponse
     public string username = string.Empty;
     public string avatarUrl = string.Empty;
     public string selectedSkinId = string.Empty;
-    public string selectedHighscoreAnimationId = string.Empty;
     public string selectedTitleId = string.Empty;
     public string selectedTitle = string.Empty;
     public string featuredAchievementId = string.Empty;
@@ -477,6 +474,7 @@ public sealed class CompanionAnimationSkinInfo
     public int fps = 10;
     public bool isDefault;
     public bool isPublic;
+    public bool isReadOnly;
     public CompanionAnimationStateInfo[] states = Array.Empty<CompanionAnimationStateInfo>();
 }
 

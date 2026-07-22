@@ -75,6 +75,7 @@ public partial class RhythmGameController : MonoBehaviour
     public IReadOnlyList<RhythmObstacle> ActiveObstacles => activeObstacles;
     public int ActiveObstacleCount => activeObstacles.Count;
     private RhythmTrackLineController TrackLineController;
+    private bool audioPlayedThisRun;
     public float TimeUntilNextObstacle
     {
         get
@@ -107,6 +108,20 @@ public partial class RhythmGameController : MonoBehaviour
             return;
 
         float songTime = audioSource.time;
+
+        if (audioSource != null)
+        {
+            if (audioSource.isPlaying)
+            {
+                audioPlayedThisRun = true;
+            }
+            else if (audioPlayedThisRun && audioSource.clip != null && songTime <= 0.001f)
+            {
+                // Some runtime-loaded/compressed clips reset AudioSource.time to 0
+                // when they naturally finish. Treat that as clip end.
+                songTime = audioSource.clip.length;
+            }
+        }
         UpdateCurrentSection(songTime);
         SpawnDueObstacles(songTime);
         UpdateActiveObstacles(songTime);
@@ -151,7 +166,7 @@ public partial class RhythmGameController : MonoBehaviour
                     case "calm": TrackLineController.SetState(RhythmTrackLineState.Calm); break;
                     case "normal": TrackLineController.SetState(RhythmTrackLineState.Vibrating); break;
                     case "chorus": TrackLineController.SetState(RhythmTrackLineState.Excited); break;
-                    case "chaotic": TrackLineController.SetState(RhythmTrackLineState.Danger);break;
+                    case "chaotic": TrackLineController.SetState(RhythmTrackLineState.Danger); break;
 
                 }
                 break;

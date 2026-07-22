@@ -59,7 +59,6 @@ public sealed partial class CompanionServerManager
             username = user.username,
             avatarUrl = BuildAvatarUrl(user.deviceId, user.avatarFile),
             selectedSkinId = user.selectedSkinId ?? string.Empty,
-            selectedHighscoreAnimationId = user.selectedHighscoreAnimationId ?? string.Empty,
             selectedTitleId = title?.id ?? string.Empty,
             selectedTitle = title?.displayName ?? string.Empty,
             featuredAchievementId = user.featuredAchievementId ?? string.Empty,
@@ -341,6 +340,7 @@ public sealed partial class CompanionServerManager
                 fps = skin.fps,
                 isDefault = skin.id == defaultId,
                 isPublic = skin.isPublic,
+                isReadOnly = skin.isPublic,
                 states = skin.states.Select(state => new CompanionAnimationStateInfo
                 {
                     id = state.id,
@@ -389,6 +389,15 @@ public sealed partial class CompanionServerManager
         }
     }
 
+    private bool IsProtectedSystemSkinId(string skinId)
+    {
+        string safeSkin = SanitizeIdentifier(skinId, 48);
+        if (string.IsNullOrEmpty(safeSkin)) return false;
+        lock (animationCatalogLock)
+            return IdEquals(safeSkin, defaultAnimationSkinId) ||
+                   animationCatalog.Any(x => x.isPublic && IdEquals(x.id, safeSkin));
+    }
+
     internal string SelectProfileSkin(string body, out int statusCode)
     {
         CompanionSkinSelectRequest request;
@@ -432,6 +441,8 @@ public sealed partial class CompanionServerManager
 
         string skinId = SanitizeIdentifier(Field(fields, "skinId"), 48);
         if (string.IsNullOrEmpty(skinId)) skinId = "custom-" + deviceId.Substring(0, Math.Min(8, deviceId.Length)).ToLowerInvariant();
+        if (IsProtectedSystemSkinId(skinId))
+            return ErrorJson("System/default animation skins are read-only. Choose a different custom skin ID.", out statusCode, 403);
         string stateId = SanitizeIdentifier(Field(fields, "stateId"), 48);
         if (string.IsNullOrEmpty(stateId) || !IsKnownAnimationState(stateId))
             return ErrorJson("Choose one of the listed animation states.", out statusCode, 400);
@@ -497,8 +508,6 @@ public sealed partial class CompanionServerManager
         AnimationSkinRuntime skin = FindAccessibleSkin(deviceId, skinId);
         if (skin == null) return false;
         IEnumerable<string> requestedStates = preferredStates ?? Array.Empty<string>();
-        if (!string.IsNullOrWhiteSpace(user.selectedHighscoreAnimationId))
-            requestedStates = new[] { user.selectedHighscoreAnimationId }.Concat(requestedStates);
         foreach (string requested in requestedStates.Distinct(StringComparer.OrdinalIgnoreCase))
         {
             string stateId = SanitizeIdentifier(requested, 48);

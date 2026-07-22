@@ -28,11 +28,13 @@
                 <ui:Label name="main-menu-description" text="PICK ONE TRACK. LEFT / RIGHT CHANGES DIFFICULTY." class="detail-copy"/>
             </ui:VisualElement>
             <ui:Label name="main-menu-prompt" text="UP / DOWN: CHOOSE    A: ENTER" class="wheel-prompt"/>
-            <ui:VisualElement name="companion-join-panel" class="companion-join-panel" style="top: 75px; right: 809px; height: 207px; width: 172px;">
+            <ui:VisualElement name="companion-join-panel" class="companion-join-panel">
                 <ui:Label name="companion-join-title" text="SCAN TO JOIN" class="companion-join-title"/>
-                <ui:VisualElement name="companion-qr-image" picking-mode="Ignore" class="companion-qr-image" style="width: 136px;"/>
-                <ui:VisualElement name="companion-player-avatar" picking-mode="Ignore" class="companion-player-avatar"/>
-                <ui:Label name="companion-player-status" text="NO PHONE PLAYER" class="companion-player-status"/>
+                <ui:VisualElement name="companion-qr-image" picking-mode="Ignore" class="companion-qr-image"/>
+                <ui:VisualElement name="companion-player-row" class="companion-player-row">
+                    <ui:Label name="companion-player-status" text="NO PHONE PLAYER" class="companion-player-status"/>
+                    <ui:VisualElement name="companion-player-avatar" picking-mode="Ignore" class="companion-player-avatar"/>
+                </ui:VisualElement>
                 <ui:Label name="companion-join-url" text="PHONE COMPANION OFFLINE" class="companion-join-url"/>
             </ui:VisualElement>
         </ui:VisualElement>

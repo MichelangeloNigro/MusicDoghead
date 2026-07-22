@@ -26,7 +26,7 @@ public partial class RhythmGameController
 
         runtimeStatePrepared = false;
         ApplyAudioTime(0f);
-
+        audioPlayedThisRun = false;
         audioSource.Play();
         started = true;
         songEndRaised = false;
@@ -292,7 +292,8 @@ public partial class RhythmGameController
         nextEventIndex = 0;
         songEndRaised = false;
         LastResolvedSongTime = 0f;
-
+        audioPlayedThisRun = false;
+    
         for (int i = activeObstacles.Count - 1; i >= 0; i--)
         {
             if (activeObstacles[i] != null)

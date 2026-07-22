@@ -33,4 +33,9 @@ public partial class RhythmArcadeFlow
     {
         companionServer?.MarkRunAttemptAsLeaderboardScore(lastCompletedAttemptId);
     }
+
+    private void PrepareWeeklyScoreNotification()
+    {
+        companionServer?.PrepareWeeklyScoreNotification(lastCompletedAttemptId);
+    }
 }

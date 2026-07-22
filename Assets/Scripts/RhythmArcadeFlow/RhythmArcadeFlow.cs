@@ -157,6 +157,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private string resultSongName = "UNKNOWN SONG", resultLeaderboardName = "UNKNOWN SONG", resultLegacyLeaderboardName = string.Empty, resultDifficulty = "easy", resultPlayerName = "AAAAA", resultGlobalBestName = "-----", activePlaylistName = string.Empty, playlistStartingSongName = string.Empty;
     private readonly List<PlaylistTrackScore> playlistTrackScores = new List<PlaylistTrackScore>();
     private Texture2D resultAvatarTexture;
+    private Texture2D resultFeaturedAchievementTexture;
     private Texture2D companionMenuAvatarTexture;
     private readonly List<Texture2D> resultPresentationTextures = new List<Texture2D>();
     private Coroutine resultPresentationAnimation;

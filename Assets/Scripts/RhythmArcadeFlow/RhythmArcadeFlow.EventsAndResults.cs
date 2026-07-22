@@ -205,6 +205,7 @@ public partial class RhythmArcadeFlow
             ScoreSaveResult saved = default;
             if (!resultWasGameOver)
             {
+                PrepareWeeklyScoreNotification();
                 foreach (PlaylistTrackScore track in playlistTrackScores)
                     SaveScore(track.trackId, track.difficulty, playerName, track.score, track.legacyLeaderboardName, resultHasRegisteredPlayer);
                 saved = SaveScore(resultLeaderboardName, resultDifficulty, playerName, finalScore, resultLegacyLeaderboardName, resultHasRegisteredPlayer);
@@ -318,7 +319,7 @@ public partial class RhythmArcadeFlow
         SetText("highscore-global-score", resultGlobalBest.ToString("N0"));
         SetText("highscore-global-name", resultGlobalBestName);
         SetText("highscore-current-score", finalScore.ToString("N0"));
-        SetText("highscore-player-name", resultPlayerName);
+        SetText("highscore-profile-name", resultPlayerName);
         SetText("highscore-current-rank", resultCurrentRank > 0 ? "RUN RANK  #" + resultCurrentRank : string.Empty);
 
         VisualElement personalPanel = root?.Q<VisualElement>("highscore-personal-panel");
@@ -337,10 +338,41 @@ public partial class RhythmArcadeFlow
 
     private void RefreshHighScoreAvatar()
     {
-        VisualElement avatar = root?.Q<VisualElement>("highscore-avatar");
-        Label placeholder = root?.Q<Label>("highscore-avatar-placeholder");
+        VisualElement avatar = root?.Q<VisualElement>("highscore-profile-avatar");
+        Label placeholder = root?.Q<Label>("highscore-profile-avatar-placeholder");
+        VisualElement featuredAchievement = root?.Q<VisualElement>("highscore-profile-featured-achievement");
+        Label selectedTitle = root?.Q<Label>("highscore-profile-title");
         VisualElement presentation = root?.Q<VisualElement>("highscore-presentation-animation");
         StopHighScoreProfileVisual();
+
+        string titleText = string.Empty;
+        byte[] featuredIconPng = Array.Empty<byte>();
+        if (resultHasRegisteredPlayer && companionServer != null)
+            companionServer.TryGetActivePlayerProfilePresentation(out titleText, out featuredIconPng);
+        if (selectedTitle != null)
+        {
+            selectedTitle.text = titleText ?? string.Empty;
+            SetVisible(selectedTitle, !string.IsNullOrWhiteSpace(titleText));
+        }
+
+        bool featuredShown = false;
+        if (featuredAchievement != null && featuredIconPng?.Length > 0)
+        {
+            Texture2D texture = new(2, 2, TextureFormat.RGBA32, false) { name = "Companion Featured Achievement" };
+            if (texture.LoadImage(featuredIconPng, true))
+            {
+                resultFeaturedAchievementTexture = texture;
+                featuredAchievement.style.backgroundImage = new StyleBackground(texture);
+                SetVisible(featuredAchievement, true);
+                featuredShown = true;
+            }
+            else Destroy(texture);
+        }
+        if (featuredAchievement != null && !featuredShown)
+        {
+            featuredAchievement.style.backgroundImage = StyleKeyword.None;
+            SetVisible(featuredAchievement, false);
+        }
 
         if (avatar != null)
         {
@@ -441,6 +473,11 @@ public partial class RhythmArcadeFlow
         {
             Destroy(resultAvatarTexture);
             resultAvatarTexture = null;
+        }
+        if (resultFeaturedAchievementTexture != null)
+        {
+            Destroy(resultFeaturedAchievementTexture);
+            resultFeaturedAchievementTexture = null;
         }
     }
 

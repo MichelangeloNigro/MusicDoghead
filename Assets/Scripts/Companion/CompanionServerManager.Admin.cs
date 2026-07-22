@@ -122,6 +122,12 @@ public sealed partial class CompanionServerManager
         if (method == "GET" && path == "/api/admin/avatars") return GetAdminAvatars(out statusCode);
         if (method == "GET" && path == "/api/admin/weekly") return GetAdminWeekly(out statusCode);
         if (method == "GET" && path == "/api/admin/definitions") return GetAdminDefinitions(out statusCode);
+        if (method == "GET" && path == "/api/admin/notifications") return GetAdminNotifications(out statusCode);
+
+        if (method == "POST" && path == "/api/admin/notifications/broadcast")
+            return BroadcastAdminNotification(body, adminUsername, out statusCode);
+        if (method == "POST" && path == "/api/admin/notifications/delete")
+            return DeleteAdminAnnouncement(body, out statusCode);
 
         if (method != "POST") return ErrorJson("Admin endpoint not found.", out statusCode, 404);
         CompanionAdminActionRequest request;
@@ -136,6 +142,10 @@ public sealed partial class CompanionServerManager
             "/api/admin/user/clear-featured-achievement" => AdminClearUserSelection(request.username, "achievement", out statusCode),
             "/api/admin/user/clear-invalid-title" => AdminClearInvalidUserSelection(request.username, true, out statusCode),
             "/api/admin/user/clear-invalid-featured-achievement" => AdminClearInvalidUserSelection(request.username, false, out statusCode),
+            "/api/admin/user/grant-title" => AdminSetUserUnlock(request, true, true, out statusCode),
+            "/api/admin/user/revoke-title" => AdminSetUserUnlock(request, true, false, out statusCode),
+            "/api/admin/user/grant-achievement" => AdminSetUserUnlock(request, false, true, out statusCode),
+            "/api/admin/user/revoke-achievement" => AdminSetUserUnlock(request, false, false, out statusCode),
             "/api/admin/user/clear-skin" => AdminClearUserSelection(request.username, "skin", out statusCode),
             "/api/admin/user/select-skin" => AdminSelectUserSkin(request, out statusCode),
             "/api/admin/user/reset-avatar" => AdminResetAvatar(request, out statusCode),
@@ -255,14 +265,14 @@ public sealed partial class CompanionServerManager
     {
         bool isTitle = definition is PlayerTitleDefinition;
         bool unlocked = user != null && ContainsId(isTitle ? user.unlockedTitleIds : user.unlockedAchievementIds, definition.id);
-        UnlockConditionGroup group = definition.unlockConditionGroup;
+        UnlockConditionGroup group = definition.unlockConditionGroup ?? new UnlockConditionGroup();
         CompanionAdminDefinitionDebug result = new()
         {
             kind = isTitle ? "Title" : "Achievement",
             id = definition.id,
             displayName = definition.displayName,
             description = definition.description,
-            iconAssigned = definition.icon != null,
+            iconAssigned = HasProfileIcon(definition),
             hiddenUntilUnlocked = definition.hiddenUntilUnlocked,
             evaluated = user != null,
             sortOrder = definition.sortOrder,
@@ -394,6 +404,7 @@ public sealed partial class CompanionServerManager
                     skinId = skin.id, displayName = skin.displayName,
                     ownerUsername = skin.isPublic ? "Built-in" : owner?.username ?? "Unknown",
                     ownerDeviceId = skin.ownerDeviceId, isPublic = skin.isPublic, fps = skin.fps,
+                    isDefault = IdEquals(skin.id, defaultAnimationSkinId), isReadOnly = skin.isPublic,
                     selected = filter != null ? IdEquals(filter.selectedSkinId, skin.id) : owners.Values.Any(x => IdEquals(x.selectedSkinId, skin.id))
                 };
                 foreach (AnimationStateRuntime state in skin.states)
@@ -480,10 +491,16 @@ public sealed partial class CompanionServerManager
 
     private string GetAdminDefinitions(out int statusCode)
     {
+        IEnumerable<PlayerTitleDefinition> adminTitles = (playerTitleDefinitions ?? Array.Empty<PlayerTitleDefinition>())
+            .Concat(Titles).Where(x => x is not null)
+            .GroupBy(x => x.id ?? string.Empty, StringComparer.OrdinalIgnoreCase).Select(x => x.First());
+        IEnumerable<AchievementDefinition> adminAchievements = (achievementDefinitions ?? Array.Empty<AchievementDefinition>())
+            .Concat(Achievements).Where(x => x is not null)
+            .GroupBy(x => x.id ?? string.Empty, StringComparer.OrdinalIgnoreCase).Select(x => x.First());
         CompanionAdminDefinitionsResponse response = new()
         {
-            titles = Titles.OrderBy(x => x.sortOrder).ThenBy(x => x.displayName).Select(x => BuildDefinitionDebug(x, null, null)).ToList(),
-            achievements = Achievements.OrderBy(x => x.sortOrder).ThenBy(x => x.displayName).Select(x => BuildDefinitionDebug(x, null, null)).ToList()
+            titles = adminTitles.OrderBy(x => x.sortOrder).ThenBy(x => x.displayName).Select(x => BuildDefinitionDebug(x, null, null)).ToList(),
+            achievements = adminAchievements.OrderBy(x => x.sortOrder).ThenBy(x => x.displayName).Select(x => BuildDefinitionDebug(x, null, null)).ToList()
         };
         statusCode = 200;
         return JsonUtility.ToJson(response);
@@ -508,12 +525,71 @@ public sealed partial class CompanionServerManager
             if (stored == null) return ErrorJson("User not found.", out statusCode, 404);
             if (selection == "title") stored.selectedTitleId = string.Empty;
             else if (selection == "achievement") stored.featuredAchievementId = string.Empty;
-            else if (selection == "skin") { stored.selectedSkinId = string.Empty; stored.selectedHighscoreAnimationId = string.Empty; }
+            else if (selection == "skin") stored.selectedSkinId = string.Empty;
             stored.updatedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
             SaveUsersLocked();
         }
         statusCode = 200;
         return SuccessAdminJson("Selection cleared.");
+    }
+
+    private string AdminSetUserUnlock(CompanionAdminActionRequest request, bool title, bool grant, out int statusCode)
+    {
+        CompanionUserRecord user = FindUserByUsername(request?.username);
+        if (user == null) return ErrorJson("User not found.", out statusCode, 404);
+
+        string requestedId = request?.definitionId?.Trim() ?? string.Empty;
+        ProfileUnlockDefinition definition = title
+            ? Titles.FirstOrDefault(x => IdEquals(x.id, requestedId))
+            : Achievements.FirstOrDefault(x => IdEquals(x.id, requestedId));
+        if (ReferenceEquals(definition, null) || string.IsNullOrWhiteSpace(definition.id))
+            return ErrorJson(title ? "Title definition not found." : "Achievement definition not found.", out statusCode, 404);
+
+        bool changed = false;
+        lock (usersLock)
+        {
+            CompanionUserRecord stored = userDatabase.users.FirstOrDefault(x => x.deviceId == user.deviceId);
+            if (stored == null) return ErrorJson("User not found.", out statusCode, 404);
+            stored.unlockedTitleIds ??= new List<string>();
+            stored.unlockedAchievementIds ??= new List<string>();
+            List<string> unlocked = title ? stored.unlockedTitleIds : stored.unlockedAchievementIds;
+
+            if (grant)
+            {
+                if (!ContainsId(unlocked, definition.id))
+                {
+                    unlocked.Add(definition.id);
+                    changed = true;
+                }
+            }
+            else
+            {
+                changed = unlocked.RemoveAll(x => IdEquals(x, definition.id)) > 0;
+                if (title && IdEquals(stored.selectedTitleId, definition.id))
+                {
+                    stored.selectedTitleId = string.Empty;
+                    changed = true;
+                }
+                if (!title && IdEquals(stored.featuredAchievementId, definition.id))
+                {
+                    stored.featuredAchievementId = string.Empty;
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                stored.updatedAt = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
+                SaveUsersLocked();
+            }
+        }
+
+        statusCode = 200;
+        string kind = title ? "title" : "achievement";
+        string displayName = string.IsNullOrWhiteSpace(definition.displayName) ? definition.id : definition.displayName;
+        return SuccessAdminJson(changed
+            ? displayName + " " + kind + " " + (grant ? "granted to " : "revoked from ") + user.username + "."
+            : displayName + " " + kind + " was already " + (grant ? "granted to " : "not granted to ") + user.username + ".");
     }
 
     private string AdminClearInvalidUserSelection(string username, bool title, out int statusCode)
@@ -627,12 +703,17 @@ public sealed partial class CompanionServerManager
         string stateId = SanitizeIdentifier(request.state, 48);
         if (skinId.Length == 0 || stateId.Length == 0 || !IsKnownAnimationState(stateId))
             return ErrorJson("Choose a valid private skin and animation state.", out statusCode, 400);
+        if (IsProtectedSystemSkinId(skinId))
+            return ErrorJson("System/default animation skins are read-only and cannot be deleted.", out statusCode, 403);
         string deviceRoot = GetProfileDeviceRoot(user.deviceId);
         string skinsRoot = SafeRoot(Path.Combine(deviceRoot, "skins"));
         string skinRoot = SafeRoot(Path.Combine(skinsRoot, skinId));
         string stateRoot = Path.GetFullPath(Path.Combine(skinRoot, stateId));
         try
         {
+            CompanionSkinMetadata metadata = ReadSkinMetadata(skinRoot);
+            if (metadata?.isDefault == true || metadata?.isPublic == true)
+                return ErrorJson("System/default animation skins are read-only and cannot be deleted.", out statusCode, 403);
             if (!IsInsideRoot(skinRoot, skinsRoot) || !IsInsideRoot(stateRoot, skinRoot) || !Directory.Exists(stateRoot))
                 return ErrorJson("Private animation state not found.", out statusCode, 404);
             if ((File.GetAttributes(skinRoot) & FileAttributes.ReparsePoint) != 0 ||
@@ -793,7 +874,7 @@ public sealed partial class CompanionServerManager
     {
         deviceId = user.deviceId, username = user.username, firstSeen = user.firstSeen, lastSeen = user.lastSeen,
         avatarFile = user.avatarFile, selectedSkinId = user.selectedSkinId,
-        selectedHighscoreAnimationId = user.selectedHighscoreAnimationId, selectedTitleId = user.selectedTitleId,
+        selectedTitleId = user.selectedTitleId,
         featuredAchievementId = user.featuredAchievementId,
         unlockedTitleIds = user.unlockedTitleIds == null ? new List<string>() : new List<string>(user.unlockedTitleIds),
         unlockedAchievementIds = user.unlockedAchievementIds == null ? new List<string>() : new List<string>(user.unlockedAchievementIds),

@@ -15,12 +15,16 @@
             <ui:Label name="highscore-global-score" text="000,000" class="highscore-global-score"/>
             <ui:Label name="highscore-global-name" text="AAAAA" class="highscore-global-name"/>
         </ui:VisualElement>
-        <ui:VisualElement name="highscore-player-card" class="highscore-player-card sketch-panel idle-target motion-breathing" style="height: 480px;">
+        <ui:VisualElement name="highscore-profile-card" class="highscore-player-card highscore-profile-card sketch-panel idle-target motion-breathing" style="height: 480px;">
             <ui:VisualElement picking-mode="Ignore" class="ui-bg panel-bg"/>
-            <ui:VisualElement name="highscore-avatar" class="highscore-avatar">
-                <ui:Label name="highscore-avatar-placeholder" text="A" class="highscore-avatar-placeholder"/>
+            <ui:VisualElement name="highscore-profile-avatar-wrap" class="highscore-profile-avatar-wrap">
+                <ui:VisualElement name="highscore-profile-avatar" class="highscore-profile-avatar">
+                    <ui:Label name="highscore-profile-avatar-placeholder" text="A" class="highscore-profile-avatar-placeholder"/>
+                </ui:VisualElement>
+                <ui:VisualElement name="highscore-profile-featured-achievement" picking-mode="Ignore" class="highscore-profile-featured-achievement" style="display: none;"/>
             </ui:VisualElement>
-            <ui:Label name="highscore-player-name" text="AAAAA" class="highscore-player-name"/>
+            <ui:Label name="highscore-profile-name" text="AAAAA" class="highscore-profile-name"/>
+            <ui:Label name="highscore-profile-title" text="" class="highscore-profile-title" style="display: none;"/>
             <ui:VisualElement name="highscore-personal-panel" class="highscore-personal-panel">
                 <ui:Label name="highscore-personal-message" text="PERSONAL BEST" class="highscore-personal-message"/>
                 <ui:Label name="highscore-personal-best" text="000,000" class="highscore-personal-best"/>

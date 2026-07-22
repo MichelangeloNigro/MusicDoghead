@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b12">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'">
   <title>Dogbeat Companion</title>
-  <link rel="stylesheet" href="/companion.css?v=10">
+  <link rel="stylesheet" href="/companion.css?v=13">
 </head>
 <body>
   <header class="topbar">
@@ -15,10 +15,19 @@
       <div class="eyebrow">DOGBEAT</div>
       <div id="pageTitle" class="page-title">HOME</div>
     </div>
-    <button id="headerProfile" class="header-profile" type="button" aria-label="Open profile">
-      <img id="headerAvatar" class="profile-avatar hidden" alt=""><span id="headerAvatarFallback">?</span>
-    </button>
+    <div class="header-actions">
+      <button id="notificationBell" class="notification-bell" type="button" aria-label="Open notifications" aria-expanded="false">
+        <span aria-hidden="true">&#128276;</span><span id="notificationCount" class="notification-count hidden">0</span>
+      </button>
+      <button id="headerProfile" class="header-profile" type="button" aria-label="Open profile">
+        <img id="headerAvatar" class="profile-avatar hidden" alt=""><span id="headerAvatarFallback">?</span>
+      </button>
+    </div>
     <span id="connectionDot" class="connection-dot offline" title="Disconnected"></span>
+    <aside id="notificationPanel" class="notification-panel hidden" aria-label="Notifications">
+      <div class="notification-panel-heading"><div><span class="eyebrow">NOTIFICATIONS</span><strong>Recent activity</strong></div><div class="notification-panel-actions"><button id="markAllNotificationsRead" class="text-button" type="button">Mark all read</button><button id="deleteAllNotifications" class="text-button danger-text" type="button">Delete all</button></div></div>
+      <div id="notificationList" class="notification-list"><p class="muted">No notifications yet.</p></div>
+    </aside>
   </header>
 
   <div id="menuShade" class="menu-shade"></div>
@@ -50,11 +59,8 @@
       <div id="home-tab-playing" class="home-tab active">
       <article class="hero-card">
         <span id="sessionBadge" class="session-badge spectator">PUBLIC SPECTATOR</span>
-        <div id="dog" class="dog sleeping" role="img" aria-label="Dog sleeping">
+        <div id="dog" class="dog hidden" role="img" aria-label="Companion animation">
           <img id="dogFrame" class="dog-frame hidden" alt="" draggable="false">
-          <span class="dog-body"></span><span class="dog-head"></span><span class="dog-ear"></span>
-          <span class="dog-leg leg-one"></span><span class="dog-leg leg-two"></span><span class="dog-tail"></span>
-          <span class="sleep-z">Z</span>
         </div>
         <div id="nothingPlaying" class="empty-message">
           <h1>No song playing</h1>
@@ -403,6 +409,20 @@
         </dl>
         <button id="logoutPlayer" class="secondary hidden" type="button">Log out active player</button>
       </article>
+      <article class="panel settings-panel notification-settings-panel">
+        <span class="eyebrow">NOTIFICATIONS</span>
+        <h2>In-app notifications</h2>
+        <p class="muted">Choose which new companion notifications you want to receive.</p>
+        <form id="notificationSettingsForm" class="toggle-list">
+          <label><span><strong>Titles</strong><small>Newly unlocked player titles</small></span><input id="notifyTitles" type="checkbox" checked></label>
+          <label><span><strong>Achievements</strong><small>Newly unlocked achievements</small></span><input id="notifyAchievements" type="checkbox" checked></label>
+          <label><span><strong>Weekly score beaten</strong><small>Another player passes your weekly top-three score</small></span><input id="notifyWeekly" type="checkbox" checked></label>
+          <label><span><strong>Likes on my uploads</strong><small>Someone likes a song you uploaded</small></span><input id="notifyLikes" type="checkbox" checked></label>
+          <label><span><strong>Announcements</strong><small>In-app messages from the arcade admin</small></span><input id="notifyAnnouncements" type="checkbox" checked></label>
+          <button id="saveNotificationSettings" class="primary" type="submit">Save notification settings</button>
+          <p id="notificationSettingsStatus" class="form-error" aria-live="polite"></p>
+        </form>
+      </article>
     </section>
 
     <section id="page-admin" class="page">
@@ -430,6 +450,7 @@
             <button data-admin-tab="avatars" type="button">Avatars</button>
             <button data-admin-tab="weekly" type="button">Weekly Challenge</button>
             <button data-admin-tab="definitions" type="button">Titles / Achievements</button>
+            <button data-admin-tab="notifications" type="button">Notifications</button>
           </div>
           <div id="adminToolbar" class="admin-toolbar"></div>
           <p id="adminStatus" class="muted" aria-live="polite"></p>
@@ -467,6 +488,6 @@
     </form>
   </div>
 
-  <script src="/companion.js?v=10" defer></script>
+  <script src="/companion.js?v=14" defer></script>
 </body>
 </html>

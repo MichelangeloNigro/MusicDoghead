@@ -130,6 +130,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         streamingCompanionAudioRoot = SafeRoot(Path.Combine(Application.streamingAssetsPath, "CompanionAudio"));
         defaultAnalyzerScript = Path.Combine(projectRoot, "Tools", "analyze_song.py");
         LoadUsers();
+        InitializeNotifications();
         InitializeProfileProgress();
         RefreshAnimationCatalog();
         LoadTrackStats();
@@ -585,7 +586,6 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             username = user.username,
             avatarUrl = BuildAvatarUrl(user.deviceId, user.avatarFile),
             selectedSkinId = user.selectedSkinId,
-            selectedHighscoreAnimationId = user.selectedHighscoreAnimationId,
             scores = BuildScores(user.username),
             uploads = BuildUploads(user.deviceId, user.username)
         };
@@ -718,9 +718,11 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             return ErrorJson("Only the active player can like a track.", out statusCode, 403);
         CompanionUserRecord user = GetRegisteredUser(deviceId);
         string trackId = request?.trackId?.Trim() ?? string.Empty;
-        if (GetSnapshot()?.tracks?.Any(x => string.Equals(x.id, trackId, StringComparison.OrdinalIgnoreCase)) != true)
+        CompanionTrackInfo likedTrack = GetSnapshot()?.tracks?.FirstOrDefault(x => string.Equals(x.id, trackId, StringComparison.OrdinalIgnoreCase));
+        if (likedTrack == null)
             return ErrorJson("Unknown trackId.", out statusCode, 404);
         int likes;
+        bool createdLike = false;
         lock (statsLock)
         {
             CompanionTrackStatsRecord stats = GetOrCreateTrackStatsLocked(trackId);
@@ -737,8 +739,17 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                     stats.likesTotal++;
                 stats.likesTotal = Math.Max(stats.likesTotal, stats.likedByUsernames.Count);
                 SaveTrackStatsLocked();
+                createdLike = true;
             }
             likes = stats.likesTotal;
+        }
+        if (createdLike && !string.IsNullOrWhiteSpace(likedTrack.uploaderUsername) &&
+            !IdEquals(likedTrack.uploaderUsername, user?.username))
+        {
+            CreateNotification(likedTrack.uploaderUsername, "upload_liked", "Song liked",
+                "Someone liked your upload: " + likedTrack.title,
+                "upload-like:" + trackId + ":" + NormalizeUsername(user?.username), actorUsername: user?.username,
+                trackId: trackId, trackTitle: likedTrack.title, actionType: "track", actionTarget: trackId);
         }
         statusCode = 200;
         return JsonUtility.ToJson(new CompanionTrackLikeResponse
@@ -1796,7 +1807,6 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 lastSeen = user.lastSeen,
                 avatarFile = user.avatarFile,
                 selectedSkinId = user.selectedSkinId,
-                selectedHighscoreAnimationId = user.selectedHighscoreAnimationId,
                 selectedTitleId = user.selectedTitleId,
                 featuredAchievementId = user.featuredAchievementId,
                 unlockedTitleIds = user.unlockedTitleIds != null ? new List<string>(user.unlockedTitleIds) : new List<string>(),
@@ -2186,14 +2196,25 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                         return;
                     }
 
-                    await Route(stream, request);
+                    try
+                    {
+                        await Route(stream, request);
+                    }
+                    catch (Exception ex)
+                    {
+                        owner.QueueLog("Request failed: " + ex.Message);
+                        try
+                        {
+                            await WriteResponse(stream, 500, "application/json",
+                                "{\"success\":false,\"error\":\"The Companion server could not complete this request.\"}");
+                        }
+                        catch (IOException) { }
+                        catch (ObjectDisposedException) { }
+                    }
                 }
                 catch (IOException) { }
                 catch (ObjectDisposedException) { }
-                catch (Exception ex)
-                {
-                    owner.QueueLog("Request failed: " + ex.Message);
-                }
+                catch (Exception ex) { owner.QueueLog("Request failed before routing: " + ex.Message); }
             }
         }
 
@@ -2363,6 +2384,41 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             else if (request.method == "GET" && request.path == "/api/me")
             {
                 json = owner.GetMe(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/notifications")
+            {
+                json = owner.GetNotifications(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/notifications/read")
+            {
+                json = owner.MarkNotificationRead(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/notifications/read-all")
+            {
+                json = owner.MarkAllNotificationsRead(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/notifications/delete")
+            {
+                json = owner.DeleteNotification(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/notifications/delete-all")
+            {
+                json = owner.DeleteAllNotifications(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/notifications/settings")
+            {
+                json = owner.GetNotificationSettings(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/notifications/settings")
+            {
+                json = owner.SaveNotificationSettings(request.body, out status);
                 await WriteResponse(stream, status, "application/json", json);
             }
             else if (request.method == "GET" && request.path == "/api/my-scores")

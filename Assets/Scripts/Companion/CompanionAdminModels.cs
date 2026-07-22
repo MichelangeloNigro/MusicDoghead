@@ -13,6 +13,7 @@ public sealed class CompanionAdminLoginRequest
 public sealed class CompanionAdminActionRequest
 {
     public string username = string.Empty;
+    public string definitionId = string.Empty;
     public string trackId = string.Empty;
     public string difficulty = string.Empty;
     public string skinId = string.Empty;
@@ -252,6 +253,8 @@ public sealed class CompanionAdminAnimationInfo
     public string ownerUsername = string.Empty;
     public string ownerDeviceId = string.Empty;
     public bool isPublic;
+    public bool isDefault;
+    public bool isReadOnly;
     public bool selected;
     public int fps;
     public List<CompanionAdminAnimationStateInfo> states = new();
