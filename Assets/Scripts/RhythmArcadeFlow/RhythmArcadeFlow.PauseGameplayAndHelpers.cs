@@ -31,7 +31,19 @@ public partial class RhythmArcadeFlow
         if (!confirm) return;
         Submit("pause-item-" + (selectedPauseItem + 1));
         if (selectedPauseItem == 0) ResumePausedGameplay(true);
-        else if (selectedPauseItem == 1) { CompleteRunHistory(RunEndReason.Quit); ResumePausedGameplay(false); if (gameController != null) gameController.EditorStop(); CancelPlaylistSession(); if (activeTrackIsUser) ShowUserTrackSelection(); else ShowSingleTrackSelection(); }
+        else if (selectedPauseItem == 1)
+        {
+            bool stoppingPlaylist = playlistTrackIndex >= 0 && playlistQueue.Count > 0;
+            ResumePausedGameplay(false);
+            if (stoppingPlaylist) HandleStoppedPlaylist();
+            else
+            {
+                CompleteRunHistory(RunEndReason.Quit);
+                if (gameController != null) gameController.EditorStop();
+                CancelPlaylistSession();
+                if (activeTrackIsUser) ShowUserTrackSelection(); else ShowSingleTrackSelection();
+            }
+        }
         else if (selectedPauseItem == 3) { CompleteRunHistory(RunEndReason.Quit); ExitGame(); }
     }
 

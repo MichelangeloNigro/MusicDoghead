@@ -1,9 +1,80 @@
-/* Layout is centralized in Assets/Resources/UI/RhythmArcadeStyles.uss. */
+.about-screen .wheel-screen-title {
+    left: 92px;
+    top: 36px;
+    font-size: 38px;
+}
 
-.about-companion-url {
-    margin-top: 24px;
+.about-version {
+    position: absolute;
+    right: 92px;
+    top: 54px;
+    font-size: 18px;
+    color: rgba(255, 214, 82, 0.88);
+    -unity-text-align: middle-right;
+}
+
+.about-changelog-panel {
+    position: absolute;
+    left: 150px;
+    right: 150px;
+    top: 122px;
+    bottom: 94px;
+    padding: 34px 42px 30px 46px;
+    background-color: rgba(18, 18, 21, 0.95);
+    border-color: rgb(255, 214, 82);
+    border-left-width: 5px;
+    border-right-width: 5px;
+    border-top-width: 5px;
+    border-bottom-width: 5px;
+    border-radius: 22px;
+}
+
+.about-changelog-scroll {
+    flex-grow: 1;
+}
+
+.about-changelog-list {
+    padding-right: 22px;
+    padding-bottom: 24px;
+}
+
+.changelog-entry {
+    margin-bottom: 30px;
+    padding-bottom: 27px;
+    border-bottom-width: 2px;
+    border-color: rgba(230, 230, 230, 0.20);
+}
+
+.changelog-version {
+    min-height: 38px;
     font-size: 24px;
-    color: rgb(30, 30, 30);
-    -unity-text-align: middle-center;
+    color: rgb(255, 232, 151);
     white-space: normal;
+}
+
+.changelog-title {
+    min-height: 44px;
+    margin-top: 5px;
+    font-size: 30px;
+    color: rgba(242, 242, 242, 0.96);
+    white-space: normal;
+}
+
+.changelog-body {
+    margin-top: 10px;
+    font-size: 24px;
+    color: rgba(225, 225, 225, 0.86);
+    white-space: normal;
+    -unity-text-align: upper-left;
+}
+
+.about-empty {
+    margin-top: 90px;
+    font-size: 28px;
+    color: rgba(225, 225, 225, 0.68);
+    -unity-text-align: middle-center;
+}
+
+.about-screen .menu-character-slot {
+    display: none;
 }

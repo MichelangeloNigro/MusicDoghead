@@ -1,6 +1,12 @@
 using System;
 using UnityEngine;
 
+public enum LifeChargeBillboardMode
+{
+    Full,
+    YAxisOnly
+}
+
 public class RhythmEvolutionSystem : MonoBehaviour
 {
     [Header("References")]
@@ -15,6 +21,17 @@ public class RhythmEvolutionSystem : MonoBehaviour
     [SerializeField] private Vector2 lifeRingRadius = new(1.25f, 1.25f);
     [SerializeField, Min(0.01f)] private float lifeDotScale = 0.12f;
     [SerializeField] private int lifeDotSortingOrder = 32760;
+
+    [Header("Life Charge Visuals")]
+    [SerializeField] private bool faceCamera = true;
+    [SerializeField] private LifeChargeBillboardMode billboardMode = LifeChargeBillboardMode.Full;
+    [SerializeField] private bool enableIdleMotion = true;
+    [SerializeField, Min(0f)] private float bobAmplitude = 0.035f;
+    [SerializeField, Min(0f)] private float bobSpeed = 1.2f;
+    [SerializeField, Min(0f)] private float swayAmplitude = 0.02f;
+    [SerializeField, Min(0f)] private float swaySpeed = 0.85f;
+    [SerializeField, Min(0f)] private float rotationAmplitude = 2f;
+    [SerializeField, Min(0f)] private float rotationSpeed = 0.7f;
 
     [Header("Evolution Rules")]
     [SerializeField, Min(1)] private int clearsToEvolve = 20;
@@ -39,6 +56,10 @@ public class RhythmEvolutionSystem : MonoBehaviour
     public bool PlaylistSessionActive { get; set; }
 
     private SpriteRenderer[] progressDots;
+    private Vector3[] lifeDotBasePositions;
+    private Quaternion[] lifeDotBaseRotations;
+    private float[] lifeDotPhases;
+    private Camera gameplayCamera;
 
     private void OnEnable()
     {
@@ -62,6 +83,11 @@ public class RhythmEvolutionSystem : MonoBehaviour
             scoreSystem.OnJudgementResolved -= HandleJudgement;
         if (gameController != null)
             gameController.SongEnded -= HandleSongEnded;
+    }
+
+    private void LateUpdate()
+    {
+        UpdateLifeChargeVisuals();
     }
 
     private void HandleJudgement(RhythmJudgement judgement, string obstacleType)
@@ -201,6 +227,9 @@ public class RhythmEvolutionSystem : MonoBehaviour
         GameObject ringObject = new("Life Ring");
         ringObject.transform.SetParent(parent, false);
         progressDots = new SpriteRenderer[clearsToEvolve];
+        lifeDotBasePositions = new Vector3[clearsToEvolve];
+        lifeDotBaseRotations = new Quaternion[clearsToEvolve];
+        lifeDotPhases = new float[clearsToEvolve];
 
         for (int i = 0; i < progressDots.Length; i++)
         {
@@ -219,7 +248,62 @@ public class RhythmEvolutionSystem : MonoBehaviour
             dot.sortingLayerID = characterRenderer.sortingLayerID;
             dot.sortingOrder = lifeDotSortingOrder;
             progressDots[i] = dot;
+            lifeDotBasePositions[i] = dotObject.transform.localPosition;
+            lifeDotBaseRotations[i] = dotObject.transform.localRotation;
+            lifeDotPhases[i] = Mathf.Repeat(i * 2.39996323f, Mathf.PI * 2f);
         }
+    }
+
+    private void UpdateLifeChargeVisuals()
+    {
+        if (progressDots == null || lifeDotBasePositions == null ||
+            lifeDotBaseRotations == null || lifeDotPhases == null)
+            return;
+
+        if (faceCamera)
+        {
+            Camera activeCamera = Camera.main;
+            if (activeCamera != null)
+                gameplayCamera = activeCamera;
+            else if (gameplayCamera != null && !gameplayCamera.isActiveAndEnabled)
+                gameplayCamera = null;
+        }
+
+        float time = Time.time;
+        int count = Mathf.Min(progressDots.Length, lifeDotBasePositions.Length);
+        for (int i = 0; i < count; i++)
+        {
+            SpriteRenderer dot = progressDots[i];
+            if (dot == null)
+                continue;
+
+            Transform visual = dot.transform;
+            float phase = lifeDotPhases[i];
+            float bob = enableIdleMotion
+                ? Mathf.Sin(time * bobSpeed + phase) * bobAmplitude
+                : 0f;
+            float sway = enableIdleMotion
+                ? Mathf.Sin(time * swaySpeed + phase * 1.37f) * swayAmplitude
+                : 0f;
+            float wiggle = enableIdleMotion
+                ? Mathf.Sin(time * rotationSpeed + phase * 0.73f) * rotationAmplitude
+                : 0f;
+
+            visual.localPosition = lifeDotBasePositions[i] + new Vector3(sway, bob, 0f);
+
+            if (faceCamera && gameplayCamera != null)
+                visual.rotation = GetBillboardRotation(gameplayCamera.transform) * Quaternion.Euler(0f, 0f, wiggle);
+            else
+                visual.localRotation = lifeDotBaseRotations[i] * Quaternion.Euler(0f, 0f, wiggle);
+        }
+    }
+
+    private Quaternion GetBillboardRotation(Transform cameraTransform)
+    {
+        if (billboardMode == LifeChargeBillboardMode.Full)
+            return cameraTransform.rotation;
+
+        return Quaternion.Euler(0f, cameraTransform.eulerAngles.y, 0f);
     }
 
     private void HandleSongEnded()

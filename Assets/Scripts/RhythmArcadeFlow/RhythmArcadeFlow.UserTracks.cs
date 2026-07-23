@@ -33,6 +33,9 @@ public partial class RhythmArcadeFlow
         public string generationError = string.Empty;
         public bool allowCompanionDownload = true;
         public bool overrideCompanionDownload;
+        public float previewStartSeconds = -1f;
+        public float previewStartNormalized = -1f;
+        public float previewDurationSeconds = -1f;
     }
 
     private class UserTrackRecord
@@ -153,6 +156,12 @@ public partial class RhythmArcadeFlow
         {
             string json = File.ReadAllText(path);
             UserTrackMetadata metadata = JsonUtility.FromJson<UserTrackMetadata>(json) ?? new UserTrackMetadata();
+            if (json.IndexOf("\"previewStartSeconds\"", StringComparison.OrdinalIgnoreCase) < 0)
+                metadata.previewStartSeconds = -1f;
+            if (json.IndexOf("\"previewStartNormalized\"", StringComparison.OrdinalIgnoreCase) < 0)
+                metadata.previewStartNormalized = -1f;
+            if (json.IndexOf("\"previewDurationSeconds\"", StringComparison.OrdinalIgnoreCase) < 0)
+                metadata.previewDurationSeconds = -1f;
             if (json.IndexOf("\"allowCompanionDownload\"", StringComparison.OrdinalIgnoreCase) >= 0 &&
                 json.IndexOf("\"overrideCompanionDownload\"", StringComparison.OrdinalIgnoreCase) < 0)
                 metadata.overrideCompanionDownload = true;
@@ -191,6 +200,7 @@ public partial class RhythmArcadeFlow
 
     private void StartSelectedUserTrack(RhythmChartLibraryEntry difficultyEntry)
     {
+        StopSongPreviewImmediate();
         if (difficultyEntry == null || !userTrackByDifficulty.TryGetValue(difficultyEntry, out UserTrackRecord track))
         {
             Invalid(SelectionElement("wheel-active"));

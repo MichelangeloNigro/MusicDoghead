@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UIElements;
@@ -10,21 +11,115 @@ using UnityEngine.Video;
 
 public partial class RhythmArcadeFlow
 {
+    private readonly List<TextMeshPro> activeJudgementCallouts = new();
+
+    private void SubscribeJudgementCallouts()
+    {
+        if (scoreSystem != null)
+            scoreSystem.OnJudgementResolved += HandleJudgementCallout;
+    }
+
+    private void UnsubscribeJudgementCallouts()
+    {
+        if (scoreSystem != null)
+            scoreSystem.OnJudgementResolved -= HandleJudgementCallout;
+        for (int i = activeJudgementCallouts.Count - 1; i >= 0; i--)
+            if (activeJudgementCallouts[i] != null)
+                Destroy(activeJudgementCallouts[i].gameObject);
+        activeJudgementCallouts.Clear();
+    }
+
+    private void HandleJudgementCallout(RhythmJudgement judgement, string _)
+    {
+        if (!enableJudgementCallouts || !isActiveAndEnabled)
+            return;
+
+        while (activeJudgementCallouts.Count >= Mathf.Max(1, judgementCalloutMaxActive))
+        {
+            TextMeshPro oldest = activeJudgementCallouts[0];
+            activeJudgementCallouts.RemoveAt(0);
+            if (oldest != null) Destroy(oldest.gameObject);
+        }
+
+        Vector3 origin = gameController != null && gameController.hitPoint != null
+            ? gameController.hitPoint.position
+            : characterRenderer != null ? characterRenderer.transform.position : transform.position;
+        origin += new Vector3(judgementCalloutStartOffset.x, judgementCalloutStartOffset.y, 0f);
+        float halfCone = Mathf.Max(0f, judgementCalloutRandomAngleDegrees) * 0.5f;
+        float angleFromUp = UnityEngine.Random.Range(-halfCone, halfCone);
+        Vector3 direction = Quaternion.Euler(0f, 0f, angleFromUp) * Vector3.up;
+
+        GameObject calloutObject = new($"Judgement {judgement}");
+        calloutObject.transform.position = origin;
+        calloutObject.transform.rotation = Quaternion.Euler(0f, 0f, angleFromUp);
+        TextMeshPro label = calloutObject.AddComponent<TextMeshPro>();
+        label.text = judgement.ToString().ToUpperInvariant();
+        label.fontSize = Mathf.Max(1f, judgementCalloutFontSize);
+        label.fontStyle = FontStyles.Bold;
+        label.alignment = TextAlignmentOptions.Bottom;
+        label.textWrappingMode = TextWrappingModes.NoWrap;
+        label.raycastTarget = false;
+        label.color = JudgementCalloutColor(judgement);
+        label.sortingOrder = 100;
+        activeJudgementCallouts.Add(label);
+        StartCoroutine(AnimateJudgementCallout(label, origin, direction));
+    }
+
+    private IEnumerator AnimateJudgementCallout(TextMeshPro label, Vector3 origin, Vector3 direction)
+    {
+        float duration = Mathf.Max(0.1f, judgementCalloutDuration);
+        Color startColor = label.color;
+        Vector3 baseScale = label.transform.localScale;
+        for (float elapsed = 0f; elapsed < duration && label != null; elapsed += Time.deltaTime)
+        {
+            float t = Mathf.Clamp01(elapsed / duration);
+            float eased = 1f - (1f - t) * (1f - t);
+            label.transform.position = origin + direction * (judgementCalloutMoveDistance * eased);
+            label.transform.localScale = baseScale * Mathf.Lerp(judgementCalloutScalePunch, 1f, eased);
+            label.color = new Color(startColor.r, startColor.g, startColor.b, 1f - t);
+            yield return null;
+        }
+        if (label != null)
+        {
+            activeJudgementCallouts.Remove(label);
+            Destroy(label.gameObject);
+        }
+    }
+
+    private static Color JudgementCalloutColor(RhythmJudgement judgement)
+    {
+        return judgement switch
+        {
+            RhythmJudgement.Perfect => new Color(1f, 0.9f, 0.2f),
+            RhythmJudgement.Good => new Color(0.25f, 1f, 0.55f),
+            RhythmJudgement.Bad => new Color(1f, 0.55f, 0.2f),
+            _ => new Color(1f, 0.25f, 0.3f)
+        };
+    }
+
     private void SubscribeEvents()
     {
-        if (subscribed || evolutionSystem == null) return;
-        evolutionSystem.GameOver += HandleGameOver;
-        evolutionSystem.EndBonusApplied += HandleClear;
+        if (subscribed) return;
+        if (evolutionSystem != null)
+        {
+            evolutionSystem.GameOver += HandleGameOver;
+            evolutionSystem.EndBonusApplied += HandleClear;
+        }
         if (gameController != null) gameController.SongEnded += HandlePlaylistTrackEnded;
+        SubscribeJudgementCallouts();
         subscribed = true;
     }
 
     private void UnsubscribeEvents()
     {
-        if (!subscribed || evolutionSystem == null) return;
-        evolutionSystem.GameOver -= HandleGameOver;
-        evolutionSystem.EndBonusApplied -= HandleClear;
+        if (!subscribed) return;
+        if (evolutionSystem != null)
+        {
+            evolutionSystem.GameOver -= HandleGameOver;
+            evolutionSystem.EndBonusApplied -= HandleClear;
+        }
         if (gameController != null) gameController.SongEnded -= HandlePlaylistTrackEnded;
+        UnsubscribeJudgementCallouts();
         subscribed = false;
     }
 
@@ -37,6 +132,7 @@ public partial class RhythmArcadeFlow
         CompleteRunHistory(RunEndReason.Cleared);
         ResetHighScoreResultState();
         resultWasGameOver = false;
+        resultPlaylistWasStopped = false;
         resultFinalForm = evolutionSystem != null ? evolutionSystem.CurrentForm : RhythmFinalForm.Rabbit;
         formBonus = Mathf.Max(0, appliedFormBonus);
         if (awaitingPlaylistResult)
@@ -50,6 +146,7 @@ public partial class RhythmArcadeFlow
             resultIsPlaylist = true;
             resultIsUserTrack = false;
             awaitingPlaylistResult = false;
+            CapturePlaylistResultStats();
         }
         else
         {
@@ -65,6 +162,7 @@ public partial class RhythmArcadeFlow
             resultIsPlaylist = false;
             resultIsUserTrack = activeTrackIsUser;
             playlistTrackScores.Clear();
+            CaptureCurrentResultStats();
         }
         playlistQueue.Clear();
         playlistTrackIndex = -1;
@@ -74,24 +172,90 @@ public partial class RhythmArcadeFlow
 
     private void HandleGameOver()
     {
+        bool failedPlaylist = playlistTrackIndex >= 0 && playlistQueue.Count > 0 && !string.IsNullOrWhiteSpace(activePlaylistName);
+        string failedPlaylistName = activePlaylistName;
+        int failedPlaylistTotalSongs = playlistQueue.Count;
+        string failedSong = failedPlaylist
+            ? GetEntrySongName(playlistQueue[Mathf.Clamp(playlistTrackIndex, 0, playlistQueue.Count - 1)])
+            : string.Empty;
         CompleteRunHistory(RunEndReason.Failed);
         ResetHighScoreResultState();
         resultWasGameOver = true;
+        resultPlaylistWasStopped = false;
         resultFinalForm = evolutionSystem != null ? evolutionSystem.CurrentForm : RhythmFinalForm.Worm;
-        CancelPlaylistSession();
-        finalScore = baseScore = scoreSystem != null ? scoreSystem.hiddenScore : 0;
+        int currentTrackScore = scoreSystem != null ? scoreSystem.hiddenScore : 0;
+        if (failedPlaylist)
+        {
+            resultIsPlaylist = true;
+            resultPlaylistSongsCleared = playlistTrackScores.Count;
+            resultPlaylistTotalSongs = failedPlaylistTotalSongs;
+            resultPlaylistStoppedSong = failedSong;
+            resultMaxCombo = Mathf.Max(
+                playlistTrackScores.Select(x => x.maxCombo).DefaultIfEmpty(0).Max(),
+                scoreSystem != null ? scoreSystem.highestStreak : 0);
+            resultPerfectCount = playlistTrackScores.Sum(x => x.perfectCount) + (scoreSystem != null ? scoreSystem.runPerfectCount : 0);
+            resultGoodCount = playlistTrackScores.Sum(x => x.goodCount) + (scoreSystem != null ? scoreSystem.runGoodCount : 0);
+            resultBadCount = playlistTrackScores.Sum(x => x.badCount) + (scoreSystem != null ? scoreSystem.runBadCount : 0);
+            resultMissCount = playlistTrackScores.Sum(x => x.missCount) + (scoreSystem != null ? scoreSystem.runMissCount : 0);
+            finalScore = baseScore = playlistTrackScores.Sum(x => x.score) + currentTrackScore;
+        }
+        else
+        {
+            resultIsPlaylist = false;
+            finalScore = baseScore = currentTrackScore;
+            CaptureCurrentResultStats();
+        }
         formBonus = 0;
         string builtInSongName = GetCurrentSongName();
-        resultSongName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.DisplayName : builtInSongName;
-        resultLeaderboardName = activeTrackIsUser && activeUserTrack != null
+        resultSongName = failedPlaylist ? failedPlaylistName : activeTrackIsUser && activeUserTrack != null ? activeUserTrack.DisplayName : builtInSongName;
+        resultLeaderboardName = failedPlaylist ? "playlist:" + failedPlaylistName : activeTrackIsUser && activeUserTrack != null
             ? CompanionUserTrackId(activeUserTrack)
             : CompanionBuiltInTrackId(builtInSongName, companionActiveEntry);
-        resultLegacyLeaderboardName = activeTrackIsUser && activeUserTrack != null ? activeUserTrack.LeaderboardName : builtInSongName;
+        resultLegacyLeaderboardName = failedPlaylist ? "PLAYLIST:" + failedPlaylistName : activeTrackIsUser && activeUserTrack != null ? activeUserTrack.LeaderboardName : builtInSongName;
         resultDifficulty = companionActiveEntry?.difficulty ?? "easy";
         resultIsUserTrack = activeTrackIsUser;
+        CancelPlaylistSession(!failedPlaylist);
         StopGameplayForGameOver();
         ShowOnly(ScreenState.GameOver);
         ConfigureResult(true, baseScore, formBonus, finalScore);
+    }
+
+    private void HandleStoppedPlaylist()
+    {
+        if (playlistTrackIndex < 0 || playlistQueue.Count == 0)
+            return;
+
+        string playlistName = activePlaylistName;
+        int playlistTotalSongs = playlistQueue.Count;
+        string stoppedSong = GetEntrySongName(playlistQueue[Mathf.Clamp(playlistTrackIndex, 0, playlistQueue.Count - 1)]);
+        CompleteRunHistory(RunEndReason.Quit);
+        ResetHighScoreResultState();
+        resultWasGameOver = true;
+        resultPlaylistWasStopped = true;
+        resultFinalForm = evolutionSystem != null ? evolutionSystem.CurrentForm : RhythmFinalForm.Worm;
+        int currentTrackScore = scoreSystem != null ? scoreSystem.hiddenScore : 0;
+        resultIsPlaylist = true;
+        resultIsUserTrack = false;
+        resultPlaylistSongsCleared = playlistTrackScores.Count;
+        resultPlaylistTotalSongs = playlistTotalSongs;
+        resultPlaylistStoppedSong = stoppedSong;
+        resultMaxCombo = Mathf.Max(
+            playlistTrackScores.Select(x => x.maxCombo).DefaultIfEmpty(0).Max(),
+            scoreSystem != null ? scoreSystem.highestStreak : 0);
+        resultPerfectCount = playlistTrackScores.Sum(x => x.perfectCount) + (scoreSystem != null ? scoreSystem.runPerfectCount : 0);
+        resultGoodCount = playlistTrackScores.Sum(x => x.goodCount) + (scoreSystem != null ? scoreSystem.runGoodCount : 0);
+        resultBadCount = playlistTrackScores.Sum(x => x.badCount) + (scoreSystem != null ? scoreSystem.runBadCount : 0);
+        resultMissCount = playlistTrackScores.Sum(x => x.missCount) + (scoreSystem != null ? scoreSystem.runMissCount : 0);
+        finalScore = baseScore = playlistTrackScores.Sum(x => x.score) + currentTrackScore;
+        formBonus = 0;
+        resultSongName = playlistName;
+        resultLeaderboardName = "playlist:" + playlistName;
+        resultLegacyLeaderboardName = "PLAYLIST:" + playlistName;
+        resultDifficulty = companionActiveEntry?.difficulty ?? "easy";
+        if (gameController != null) gameController.EditorStop();
+        CancelPlaylistSession(false);
+        ShowOnly(ScreenState.GameOver);
+        ConfigureResult(true, baseScore, 0, finalScore);
     }
 
     private void ResetHighScoreResultState()
@@ -113,12 +277,16 @@ public partial class RhythmArcadeFlow
     {
         if (resultScreen == null) return;
         resultScreen.EnableInClassList("game-over-layout", gameOver);
-        bool playlistResult = !gameOver && resultIsPlaylist;
-        SetText("result-title", gameOver ? "GAME OVER!" : playlistResult ? "PLAYLIST CLEAR!" : "CLEAR!");
-        string scoreText = playlistTrackScores.Count > 0 ? string.Join("\n", playlistTrackScores.Select(x => string.Format("{0}  {1:N0}", x.songName, x.score))) : string.Format("BASE POINTS  {0:N0}", basePoints);
-        SetText("base-score", gameOver ? string.Format("POINTS  {0:N0}", basePoints) : scoreText);
+        bool playlistResult = resultIsPlaylist;
+        SetText("result-title", gameOver ? playlistResult ? resultPlaylistWasStopped ? "PLAYLIST STOPPED" : "PLAYLIST FAILED" : "GAME OVER!" : playlistResult ? "PLAYLIST CLEAR!" : "CLEAR!");
+        string scoreText = playlistResult
+            ? string.Format(gameOver ? "SCORE SO FAR  {0:N0}" : "PLAYLIST SCORE  {0:N0}", basePoints)
+            : string.Format(gameOver ? "POINTS  {0:N0}" : "BASE POINTS  {0:N0}", basePoints);
+        SetText("base-score", scoreText);
         SetText("bonus-score", gameOver || playlistResult ? string.Empty : string.Format("+ FORM BONUS  {0:N0}", bonus));
         SetText("final-score", gameOver ? string.Empty : string.Format(playlistResult ? "PLAYLIST TOTAL  {0:N0}" : "TOTAL  {0:N0}", total));
+        SetText("result-recap", BuildResultRecap(gameOver));
+        SetText("result-song-breakdown", playlistResult ? BuildPlaylistBreakdown() : string.Empty);
         SetText("result-dialogue", FormatResultText(gameOver ? gameOverDialogue : clearDialogue, basePoints, bonus, total));
         string effectiveGameOverPrompt = string.IsNullOrWhiteSpace(gameOverPrompt) || gameOverPrompt.IndexOf("MUSIC SELECT", StringComparison.OrdinalIgnoreCase) >= 0
             ? "A: CONTINUE"
@@ -130,6 +298,57 @@ public partial class RhythmArcadeFlow
             prompt += "    " + GetKeyDisplayName(GetBackKey()) + ": LOG OUT";
         SetText("result-prompt", prompt);
         ApplyCharacterSprite(gameOver);
+    }
+
+    private void CaptureCurrentResultStats()
+    {
+        resultMaxCombo = scoreSystem != null ? scoreSystem.highestStreak : 0;
+        resultPerfectCount = scoreSystem != null ? scoreSystem.runPerfectCount : 0;
+        resultGoodCount = scoreSystem != null ? scoreSystem.runGoodCount : 0;
+        resultBadCount = scoreSystem != null ? scoreSystem.runBadCount : 0;
+        resultMissCount = scoreSystem != null ? scoreSystem.runMissCount : 0;
+        resultPlaylistSongsCleared = 0;
+        resultPlaylistTotalSongs = 0;
+        resultPlaylistStoppedSong = string.Empty;
+        resultPlaylistWasStopped = false;
+    }
+
+    private void CapturePlaylistResultStats()
+    {
+        resultMaxCombo = playlistTrackScores.Select(x => x.maxCombo).DefaultIfEmpty(0).Max();
+        resultPerfectCount = playlistTrackScores.Sum(x => x.perfectCount);
+        resultGoodCount = playlistTrackScores.Sum(x => x.goodCount);
+        resultBadCount = playlistTrackScores.Sum(x => x.badCount);
+        resultMissCount = playlistTrackScores.Sum(x => x.missCount);
+        resultPlaylistSongsCleared = playlistTrackScores.Count;
+        resultPlaylistTotalSongs = Mathf.Max(resultPlaylistTotalSongs, playlistTrackScores.Count);
+        resultPlaylistStoppedSong = string.Empty;
+        resultPlaylistWasStopped = false;
+    }
+
+    private string BuildResultRecap(bool gameOver)
+    {
+        string judgements = string.Format(
+            resultIsPlaylist ? "BEST COMBO {0}  ·  P {1}  ·  G {2}  ·  B {3}  ·  M {4}" : "MAX COMBO {0}  ·  P {1}  ·  G {2}  ·  B {3}  ·  M {4}",
+            resultMaxCombo, resultPerfectCount, resultGoodCount, resultBadCount, resultMissCount);
+        if (!resultIsPlaylist)
+            return judgements;
+
+        string recap = $"{judgements}\nSONGS CLEARED {resultPlaylistSongsCleared} / {Mathf.Max(resultPlaylistSongsCleared, resultPlaylistTotalSongs)}";
+        if (gameOver && !string.IsNullOrWhiteSpace(resultPlaylistStoppedSong))
+            recap += resultPlaylistWasStopped ? "\nSTOPPED ON: " + resultPlaylistStoppedSong : "\nFAILED ON: " + resultPlaylistStoppedSong;
+        return recap;
+    }
+
+    private string BuildPlaylistBreakdown()
+    {
+        const int maxRows = 3;
+        List<string> rows = playlistTrackScores.Take(maxRows)
+            .Select(x => $"{x.songName} — {x.score:N0} · COMBO {x.maxCombo} · P {x.perfectCount} · G {x.goodCount} · B {x.badCount} · M {x.missCount}")
+            .ToList();
+        if (playlistTrackScores.Count > maxRows)
+            rows.Add($"+ {playlistTrackScores.Count - maxRows} MORE");
+        return string.Join("\n", rows);
     }
 
     private string FormatResultText(string template, int basePoints, int bonus, int total)

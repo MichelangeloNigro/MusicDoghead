@@ -12,6 +12,8 @@
             <ui:Label name="bonus-score" text="+ FORM BONUS 0" class="score-line bonus" />
             <ui:VisualElement class="score-rule" />
             <ui:Label name="final-score" text="TOTAL 0" class="score-total" />
+            <ui:Label name="result-recap" text="MAX COMBO 0 · P 0 · G 0 · B 0 · M 0" class="result-recap" />
+            <ui:Label name="result-song-breakdown" text="" class="result-song-breakdown" />
         </ui:VisualElement>
         <ui:Label name="result-dialogue" text="That's a clear!" class="dialogue-box sketch-panel sprite-backed png-target" />
         <ui:Label name="result-prompt" text="A: CONTINUE" class="prompt result-prompt" />

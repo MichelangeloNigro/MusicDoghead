@@ -5,9 +5,9 @@
         <ui:VisualElement name="page-transition-content" class="page-transition-content" style="flex-grow: 1;">
             <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
             <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
-            <ui:Label name="single-title" text="SINGLE TRACKS" class="wheel-screen-title"/>
+            <ui:Label name="single-title" text="CURATED TRACKS" class="wheel-screen-title"/>
             <ui:VisualElement name="single-tab-strip" class="selection-tab-strip skinnable-strip png-target">
-                <ui:Label name="single-mode-label" text="PLAY SINGLE" class="selection-tab selection-mode-label"/>
+                <ui:Label name="single-mode-label" text="CURATED TRACKS" class="selection-tab selection-mode-label"/>
                 <ui:Label name="single-difficulty-help" text="LEFT / RIGHT: DIFFICULTY" class="selection-tab selection-difficulty-help"/>
             </ui:VisualElement>
             <ui:VisualElement name="single-connector-prev" picking-mode="Ignore" class="sketch-connector connector-prev sprite-backed png-target connector-target"/>

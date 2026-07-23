@@ -14,11 +14,15 @@ public class RhythmArcadeFlowEditor : Editor
     {
         serializedObject.Update();
 
-        EditorGUILayout.HelpBox("RhythmArcadeFlow coordinates screen navigation and gameplay results. Edit screen layout/text in UXML, character animation in Rhythm Arcade > UI Designer, and page transitions in Rhythm Arcade > Page Transitions.", MessageType.Info);
+        EditorGUILayout.HelpBox("RhythmArcadeFlow coordinates screen navigation and gameplay results. Configure How To Play topics and About changelog entries below; edit screen layout in UXML/USS.", MessageType.Info);
 
         DrawSection("Required Gameplay References", "gameController", "scoreSystem", "evolutionSystem", "characterRenderer", "characterPresentation", "chartLibrary");
         DrawSection("Startup and Player Input", "showTitleScreenOnAwake", "showSongSelectionOnAwake", "clearScreenSeconds", "inputDebounceSeconds", "nameSlotCount", "allowBackButtonInNameEntry");
+        DrawSection("Song Selection Preview", "enableSongPreviews", "previewStartNormalized", "previewDurationSeconds", "previewFadeSeconds", "previewVolume", "previewSelectionDelaySeconds", "previewAudioSource");
+        DrawSection("How To Play Booklet", "howToPlaySections");
+        DrawSection("About Changelog", "aboutChangelogEntries", "showApplicationVersionOnAbout", "informationPageScrollStep");
         DrawSection("Result Screen Text", "clearDialogue", "gameOverDialogue", "clearPrompt", "gameOverPrompt");
+        DrawSection("Judgement Callouts", "enableJudgementCallouts", "judgementCalloutDuration", "judgementCalloutMoveDistance", "judgementCalloutFontSize", "judgementCalloutRandomAngleDegrees", "judgementCalloutStartOffset", "judgementCalloutScalePunch", "judgementCalloutMaxActive");
         DrawSection("UI Services", "document", "panelSettings", "uiAnimator", "pageTransitionAnimator", "gameplayUiToHideWhileArcadeScreenVisible");
 
         showScreenAssets = EditorGUILayout.Foldout(showScreenAssets, "Screen UXML Overrides", true);

@@ -23,6 +23,12 @@ public class RhythmTrackMetadata
     [Tooltip("Enable this only to override CompanionServerManager.defaultAllowCompanionDownloads for this track.")]
     public bool overrideCompanionDownload;
     public bool allowCompanionDownload = true;
+    [Tooltip("Optional preview start in seconds. Values below zero use normalized preview metadata or the global default.")]
+    public float previewStartSeconds = -1f;
+    [Tooltip("Optional preview start as a 0-1 fraction. Values below zero use the global default.")]
+    public float previewStartNormalized = -1f;
+    [Tooltip("Optional preview duration in seconds. Values at or below zero use the global default.")]
+    public float previewDurationSeconds = -1f;
 }
 
 [Serializable]
@@ -42,6 +48,8 @@ public class RhythmPlaylist
 {
     public string name = "NEW PLAYLIST";
     public List<string> songNames = new();
+    [Tooltip("Optional built-in track metadata id or song name to preview without changing the selected playlist.")]
+    public string previewTrackId = string.Empty;
 }
 
 [CreateAssetMenu(menuName = "Rhythm Game/Chart Library")]

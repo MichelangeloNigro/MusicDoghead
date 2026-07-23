@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#090b12">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'">
   <title>Dogbeat Companion</title>
-  <link rel="stylesheet" href="/companion.css?v=13">
+  <link rel="stylesheet" href="/companion.css?v=16">
 </head>
 <body>
   <header class="topbar">
@@ -29,6 +29,14 @@
       <div id="notificationList" class="notification-list"><p class="muted">No notifications yet.</p></div>
     </aside>
   </header>
+
+  <div id="connectionBanner" class="connection-banner reconnecting" role="status" aria-live="polite">
+    <div>
+      <strong id="connectionBannerTitle">Reconnecting to the arcade…</strong>
+      <span id="connectionBannerMessage">The arcade may be closed, or this phone may not be on the same network. We’ll keep retrying automatically—keep this page open.</span>
+    </div>
+    <button id="connectionRetryButton" type="button">Try now</button>
+  </div>
 
   <div id="menuShade" class="menu-shade"></div>
   <aside id="sideMenu" class="side-menu" aria-hidden="true">
@@ -59,6 +67,7 @@
       <div id="home-tab-playing" class="home-tab active">
       <article class="hero-card">
         <span id="sessionBadge" class="session-badge spectator">PUBLIC SPECTATOR</span>
+        <p id="joinConfirmation" class="join-confirmation hidden" role="status" aria-live="polite"></p>
         <div id="dog" class="dog hidden" role="img" aria-label="Companion animation">
           <img id="dogFrame" class="dog-frame hidden" alt="" draggable="false">
         </div>
@@ -70,6 +79,8 @@
           <div id="trackContext" class="eyebrow">NOW PLAYING</div>
           <h1 id="trackTitle">—</h1>
           <p id="trackArtist" class="muted"></p>
+          <p id="playlistPosition" class="playlist-position hidden"></p>
+          <div id="playlistTrackPreview" class="playlist-track-preview hidden"></div>
           <span id="difficulty" class="pill">—</span>
           <div class="progress"><span id="playbackFill"></span></div>
           <div class="time-row"><span id="playbackTime">0:00</span><span id="duration">0:00</span></div>
@@ -99,7 +110,7 @@
           </select>
           <button id="applySort" class="primary" type="button">Apply</button>
         </div>
-        <small>Available only while the arcade is on Single Tracks or User Tracks.</small>
+        <small>Available only while the arcade is on Curated Tracks or Custom Tracks.</small>
       </article>
 
       <article class="panel volume-panel">
@@ -139,7 +150,7 @@
             <div><dt>ORIGINAL SOURCE</dt><dd id="infoOriginalSource">—</dd></div><div><dt>ORIGINAL TRACK ID</dt><dd id="infoOriginalTrackId">—</dd></div>
             <div><dt>DOWNLOAD ALLOWED</dt><dd id="infoDownloadAllowed">NO</dd></div>
           </dl>
-          <div class="info-actions"><a id="sourceLink" class="primary hidden" target="_blank" rel="noopener noreferrer">Open source link</a><a id="downloadLink" class="primary hidden">Download audio</a></div>
+            <div class="info-actions"><button id="trackInfoPreview" class="primary preview-button hidden" type="button">Preview</button><a id="sourceLink" class="primary hidden" target="_blank" rel="noopener noreferrer">Open source link</a><a id="downloadLink" class="primary hidden">Download audio</a></div>
         </article>
       </div>
     </section>
@@ -318,7 +329,7 @@
             <div><dt>WINDOW</dt><dd id="weeklyWindow">—</dd></div>
           </dl>
           <a id="weeklySourceLink" class="primary weekly-source-link hidden" target="_blank" rel="noopener noreferrer">Open source link</a>
-          <button id="weeklySelectButton" class="primary weekly-select-button" type="button" disabled>Select on Arcade</button>
+            <div class="preview-actions"><button id="weeklyPreviewButton" class="primary preview-button" type="button" disabled>Preview</button><button id="weeklySelectButton" class="primary weekly-select-button" type="button" disabled>Select on Arcade</button></div>
           <p id="weeklyStatus" class="muted" aria-live="polite">Loading weekly challenge…</p>
         </article>
       </div>
@@ -335,9 +346,10 @@
       </div>
     </section>
 
-    <section id="page-leaderboard" class="page">
+      <section id="page-leaderboard" class="page">
       <label class="field-label" for="trackSelect">TRACK</label>
-      <select id="trackSelect"></select>
+       <select id="trackSelect"></select>
+       <button id="leaderboardPreviewButton" class="primary preview-button" type="button">Preview selected track</button>
       <div class="difficulty-buttons" aria-label="Difficulty">
         <button data-difficulty="easy">Easy</button>
         <button data-difficulty="medium">Medium</button>
@@ -353,7 +365,13 @@
       <div id="leaderboardList" class="leaderboard-list"></div>
     </section>
 
-    <section id="page-upload" class="page">
+      <div id="previewPlayer" class="preview-player hidden" aria-live="polite">
+        <span id="previewStatus">Preview stopped</span>
+        <button id="previewStopButton" type="button">Stop</button>
+        <audio id="previewAudio" preload="metadata" playsinline></audio>
+      </div>
+
+      <section id="page-upload" class="page">
       <form id="uploadForm" class="panel upload-panel">
         <span class="eyebrow">USER TRACK GENERATOR</span>
         <h1>Upload Music</h1>
@@ -368,11 +386,22 @@
         <input id="uploadSourceUrl" name="sourceUrl" type="url" maxlength="500" placeholder="https://…">
         <label class="field-label" for="uploadDifficulty">DIFFICULTY</label>
         <select id="uploadDifficulty" name="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option><option value="all">All</option></select>
+        <dl id="uploadPreflight" class="upload-preflight" aria-live="polite">
+          <div><dt>FILE</dt><dd id="uploadPreflightName">No file selected</dd></div>
+          <div><dt>SIZE</dt><dd id="uploadPreflightSize">—</dd></div>
+          <div><dt>DIFFICULTY</dt><dd id="uploadPreflightDifficulty">Medium</dd></div>
+          <div><dt>MAXIMUM SIZE</dt><dd id="uploadPreflightMaximum">Checking arcade…</dd></div>
+          <div><dt>READY</dt><dd id="uploadPreflightValidity">Select an MP3 file</dd></div>
+        </dl>
         <button id="uploadButton" class="primary" type="submit">Upload and Generate</button>
         <div id="uploadProgress" class="upload-progress hidden" aria-live="polite">
           <div class="upload-progress-track"><span id="uploadProgressFill"></span></div>
           <strong id="uploadStatus">Preparing upload…</strong>
           <small id="uploadError"></small>
+          <div id="uploadRecoveryActions" class="upload-recovery-actions hidden">
+            <button id="uploadCheckStatus" class="secondary" type="button">Check status again</button>
+            <button id="uploadViewUploads" class="secondary hidden" type="button">View My Uploads</button>
+          </div>
         </div>
         <small>Only upload music you own or have permission to use. Maximum size is configured by the arcade.</small>
         <div class="youtube-placeholder">
@@ -441,6 +470,7 @@
           <div><span class="eyebrow">ADMIN SESSION</span><strong>MICHE</strong></div>
           <button id="adminLogoutButton" class="secondary compact-action" type="button">Admin logout</button>
         </div>
+        <div id="adminReceipt" class="admin-receipt hidden" role="status" aria-live="polite"></div>
         <div id="adminMainView">
           <div class="admin-tabs" role="tablist" aria-label="Admin sections">
             <button class="active" data-admin-tab="people" type="button">People</button>
@@ -477,6 +507,19 @@
     </section>
   </main>
 
+  <div id="adminConfirmOverlay" class="setup-overlay admin-confirm-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="adminConfirmTitle" aria-describedby="adminConfirmMessage">
+    <div class="setup-card admin-confirm-card">
+      <span class="eyebrow">ADMIN CONFIRMATION</span>
+      <h1 id="adminConfirmTitle">Confirm action</h1>
+      <p id="adminConfirmTarget" class="admin-confirm-target"></p>
+      <p id="adminConfirmMessage" class="muted"></p>
+      <div class="admin-confirm-actions">
+        <button id="adminConfirmCancel" class="secondary" type="button">Cancel</button>
+        <button id="adminConfirmAccept" class="danger" type="button">Confirm</button>
+      </div>
+    </div>
+  </div>
+
   <div id="setup" class="setup-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
     <form id="setupForm" class="setup-card">
       <span class="eyebrow">WELCOME TO DOGBEAT</span>
@@ -488,6 +531,6 @@
     </form>
   </div>
 
-  <script src="/companion.js?v=14" defer></script>
+  <script src="/companion.js?v=16" defer></script>
 </body>
 </html>

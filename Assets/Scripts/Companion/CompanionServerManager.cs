@@ -287,6 +287,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         string username = registeredUser?.username ?? string.Empty;
         CompanionGameState result = new()
         {
+            selectionType = source.selectionType,
             isPlaying = source.isPlaying,
             screen = source.screen,
             trackId = source.trackId,
@@ -306,7 +307,17 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             canSortTracks = source.canSortTracks,
             lastScore = source.lastScore,
             isGlobalBest = source.isGlobalBest,
-            isPersonalBest = isCurrentPlayer && source.isPersonalBest
+            isPersonalBest = isCurrentPlayer && source.isPersonalBest,
+            playlistId = source.playlistId,
+            playlistName = source.playlistName,
+            playlistTrackCount = source.playlistTrackCount,
+            playlistPlayableCount = source.playlistPlayableCount,
+            playlistUnavailableCount = source.playlistUnavailableCount,
+            playlistDuration = source.playlistDuration,
+            currentPlaylistIndex = source.currentPlaylistIndex,
+            currentPlaylistTrackTitle = source.currentPlaylistTrackTitle,
+            playlistTracks = source.playlistTracks ?? Array.Empty<string>(),
+            playlistTrackAvailable = source.playlistTrackAvailable ?? Array.Empty<bool>()
         };
         if (!string.IsNullOrWhiteSpace(source.trackId))
         {
@@ -652,18 +663,22 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             string.Equals(x.difficulty, difficulty, StringComparison.OrdinalIgnoreCase));
         CompanionLeaderboardEntry own = user == null ? null : board?.entries?.FirstOrDefault(x =>
             string.Equals(x.username, user.username, StringComparison.OrdinalIgnoreCase));
-        bool selected = state.isTrackSelected && track != null;
+        bool playlistSelection = string.Equals(state.selectionType, "playlist", StringComparison.OrdinalIgnoreCase) &&
+                                 !string.IsNullOrWhiteSpace(state.playlistName);
+        bool selected = state.isTrackSelected && (track != null || playlistSelection);
         bool hasRecentTrack = track != null;
-        bool playingContext = track != null && string.Equals(state.dogState, "running", StringComparison.OrdinalIgnoreCase);
+        bool playingContext = (track != null || playlistSelection) &&
+                              string.Equals(state.dogState, "running", StringComparison.OrdinalIgnoreCase);
         CompanionCurrentTrackContext response = new()
         {
             mode = playingContext ? "playing" : selected ? "selected" : hasRecentTrack ? "selected" : "idle",
+            selectionType = state.selectionType ?? "none",
             screen = state.screen ?? string.Empty,
             isActivePlayer = active,
             isRegisteredUser = user != null,
             username = user?.username ?? string.Empty,
             track = track,
-            difficulty = track == null ? string.Empty : difficulty,
+            difficulty = track == null && !playlistSelection ? string.Empty : difficulty,
             leaderboard = board?.entries ?? new List<CompanionLeaderboardEntry>(),
             userBest = own?.score ?? 0,
             userRank = own?.position ?? -1,
@@ -681,7 +696,17 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             canSortTracks = active && state.canSortTracks,
             dogState = state.dogState ?? "sleeping",
             downloadAllowed = track?.downloadAllowed == true,
-            sourceUrl = track?.sourceUrl ?? string.Empty
+            sourceUrl = track?.sourceUrl ?? string.Empty,
+            playlistId = state.playlistId ?? string.Empty,
+            playlistName = state.playlistName ?? string.Empty,
+            playlistTrackCount = state.playlistTrackCount,
+            playlistPlayableCount = state.playlistPlayableCount,
+            playlistUnavailableCount = state.playlistUnavailableCount,
+            playlistDuration = state.playlistDuration,
+            currentPlaylistIndex = state.currentPlaylistIndex,
+            currentPlaylistTrackTitle = state.currentPlaylistTrackTitle ?? string.Empty,
+            playlistTracks = state.playlistTracks ?? Array.Empty<string>(),
+            playlistTrackAvailable = state.playlistTrackAvailable ?? Array.Empty<bool>()
         };
         return JsonUtility.ToJson(response);
     }
@@ -813,7 +838,10 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             audioFile = source.audioFile,
             originalSource = source.originalSource,
             originalTrackId = source.originalTrackId,
-            tags = source.tags ?? Array.Empty<string>()
+            tags = source.tags ?? Array.Empty<string>(),
+            previewStartSeconds = source.previewStartSeconds,
+            previewStartNormalized = source.previewStartNormalized,
+            previewDurationSeconds = source.previewDurationSeconds
         };
         CompanionTrackStatsRecord stats = GetTrackStats(source.id);
         result.totalTimesPlayed = stats.totalTimesPlayed;

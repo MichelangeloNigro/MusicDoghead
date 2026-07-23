@@ -24,7 +24,19 @@ public partial class RhythmArcadeFlow : MonoBehaviour
         public bool wasQrRegistered;
     }
     [Serializable] private class ScoreTable { public List<ScoreEntry> entries = new List<ScoreEntry>(); }
-    private class PlaylistTrackScore { public string songName; public string trackId; public string legacyLeaderboardName; public string difficulty; public int score; }
+    private class PlaylistTrackScore
+    {
+        public string songName;
+        public string trackId;
+        public string legacyLeaderboardName;
+        public string difficulty;
+        public int score;
+        public int maxCombo;
+        public int perfectCount;
+        public int goodCount;
+        public int badCount;
+        public int missCount;
+    }
     private readonly struct ScoreSaveResult
     {
         public readonly bool isGlobalBest;
@@ -97,6 +109,16 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField, Range(3, 8)] private int nameSlotCount = 5;
     [SerializeField] private bool allowBackButtonInNameEntry = true;
 
+    [Header("Song Selection Preview")]
+    [SerializeField] private bool enableSongPreviews = true;
+    [SerializeField, Range(0f, 1f)] private float previewStartNormalized = 0.45f;
+    [SerializeField, Min(0.1f)] private float previewDurationSeconds = 6f;
+    [SerializeField, Min(0f)] private float previewFadeSeconds = 0.75f;
+    [SerializeField, Range(0f, 1f)] private float previewVolume = 0.6f;
+    [SerializeField, Min(0f)] private float previewSelectionDelaySeconds = 0.25f;
+    [Tooltip("Optional dedicated source. A separate 2D AudioSource is created automatically when empty or when this references gameplay audio.")]
+    [SerializeField] private AudioSource previewAudioSource;
+
     [Header("Leaderboard Restore Protection")]
     [Tooltip("Hidden admin code required before Restore Leaderboards actually deletes saved scores. Leave empty to disable restore.")]
     [SerializeField] private string restoreLeaderboardPassword = string.Empty;
@@ -120,6 +142,16 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private string clearPrompt = "A: CONTINUE";
     [SerializeField] private string gameOverPrompt = "A: CONTINUE";
 
+    [Header("Judgement Callouts")]
+    [SerializeField] private bool enableJudgementCallouts = true;
+    [SerializeField, Min(0.1f)] private float judgementCalloutDuration = 0.45f;
+    [SerializeField, Min(0f)] private float judgementCalloutMoveDistance = 1.25f;
+    [SerializeField, Min(1f)] private float judgementCalloutFontSize = 3.5f;
+    [SerializeField, Range(0f, 180f)] private float judgementCalloutRandomAngleDegrees = 60f;
+    [SerializeField] private Vector2 judgementCalloutStartOffset = new Vector2(0f, 0.15f);
+    [SerializeField, Min(1f)] private float judgementCalloutScalePunch = 1.15f;
+    [SerializeField, Range(1, 32)] private int judgementCalloutMaxActive = 8;
+
     [Header("UI Feedback + PNG Animator")]
     [Tooltip("Owns menu idle drift, button pulses, SFX hooks, element PNG frame animation, and per-page character idle animations.")]
     [SerializeField] private UiToolkitSpriteAnimator uiAnimator;
@@ -132,7 +164,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private GameObject[] gameplayUiToHideWhileArcadeScreenVisible;
 
     private VisualElement root, resultScreen;
-    private VisualElement pauseList, characterImage, nameSlots, leaderboardRows, howToObstacleList, optionsVolumeFill;
+    private VisualElement pauseList, characterImage, nameSlots, leaderboardRows, optionsVolumeFill;
     private Slider volumeSlider;
 
     private readonly Dictionary<GameObject, bool> cachedGameplayUiState = new Dictionary<GameObject, bool>();
@@ -142,6 +174,10 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private ScreenState state = ScreenState.Hidden;
     private float stateEnteredAt, inputEnabledAt, timeScaleBeforePause = 1f;
     private float nextCompanionQrRefreshAt;
+    private Texture2D lastCompanionQrTexture;
+    private float companionQrRefreshedNoticeUntil;
+    private float companionPlayerConfirmationUntil;
+    private string lastObservedCompanionPlayer = string.Empty;
     private int finalScore, baseScore, formBonus, selectedNameSlot, selectedSong, selectedDifficulty, selectedPlaylist, selectedUserTrack, selectedPauseItem, selectedMainItem, selectedOptionsItem;
     private int resultGlobalBest, resultPersonalBest, resultPersonalRank = -1, resultCurrentRank = -1;
     private RhythmFinalForm resultFinalForm = RhythmFinalForm.Rabbit;
@@ -156,6 +192,10 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private int startChartRequestId;
     private string resultSongName = "UNKNOWN SONG", resultLeaderboardName = "UNKNOWN SONG", resultLegacyLeaderboardName = string.Empty, resultDifficulty = "easy", resultPlayerName = "AAAAA", resultGlobalBestName = "-----", activePlaylistName = string.Empty, playlistStartingSongName = string.Empty;
     private readonly List<PlaylistTrackScore> playlistTrackScores = new List<PlaylistTrackScore>();
+    private int resultMaxCombo, resultPerfectCount, resultGoodCount, resultBadCount, resultMissCount;
+    private int resultPlaylistSongsCleared, resultPlaylistTotalSongs;
+    private string resultPlaylistStoppedSong = string.Empty;
+    private bool resultPlaylistWasStopped;
     private Texture2D resultAvatarTexture;
     private Texture2D resultFeaturedAchievementTexture;
     private Texture2D companionMenuAvatarTexture;
@@ -163,12 +203,12 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private Coroutine resultPresentationAnimation;
 
     private readonly string[] pauseItems = { "CONTINUE", "BACK TO SONG SELECTION", "VOLUME", "EXIT" };
-    private readonly string[] mainMenuItems = { "PLAY SINGLE", "PLAY PLAYLIST", "USER TRACKS", "OPTIONS", "ABOUT", "HOW TO PLAY", "EXIT" };
+    private readonly string[] mainMenuItems = { "CURATED TRACKS", "PLAYLISTS", "CUSTOM TRACKS", "OPTIONS", "ABOUT", "HOW TO PLAY", "EXIT" };
     private readonly string[] mainMenuDescriptions =
     {
-        "PICK ONE BUILT-IN TRACK. LEFT / RIGHT CHANGES DIFFICULTY.",
-        "PLAY A CURATED SET OF BUILT-IN TRACKS.",
-        "PLAY TRACKS UPLOADED BY THE COMMUNITY.",
+        "PICK ONE CURATED TRACK. LEFT / RIGHT CHANGES DIFFICULTY.",
+        "PLAY A CURATED PLAYLIST.",
+        "PLAY TRACKS UPLOADED FROM THE COMPANION APP.",
         "CHANGE AUDIO AND GAME SETTINGS.",
         "LEARN MORE ABOUT DOGBEAT.",
         "VIEW THE CONTROLS AND OBSTACLE TYPES.",
@@ -191,6 +231,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private void Awake()
     {
         AutoFindReferences();
+        EnsurePreviewAudioSource();
         BuildDocument();
         RefreshSongCatalog();
         RefreshUserTracks();
@@ -202,9 +243,10 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     }
 
     private void OnEnable() { AutoFindReferences(); RegisterPanelReloadCallback(); SubscribeEvents(); }
-    private void OnDisable() { CompleteRunHistory(RunEndReason.Aborted); UnsubscribeEvents(); ResumePausedGameplay(false); SetGameplayUiHidden(false); }
+    private void OnDisable() { StopSongPreviewImmediate(); CompleteRunHistory(RunEndReason.Aborted); UnsubscribeEvents(); ResumePausedGameplay(false); SetGameplayUiHidden(false); }
     private void OnDestroy()
     {
+        StopSongPreviewImmediate();
         StopHighScoreProfileVisual();
         if (resultAvatarTexture != null)
             Destroy(resultAvatarTexture);
@@ -261,7 +303,8 @@ public partial class RhythmArcadeFlow : MonoBehaviour
             case ScreenState.Pause: HandlePauseInput(up, down, left, right, confirm, back); break;
             case ScreenState.MainMenu: HandleMainMenu(up, down, confirm); break;
             case ScreenState.Options: HandleOptionsMenu(up, down, left, right, confirm, back); break;
-            case ScreenState.About: case ScreenState.HowToPlay: if (confirm || back) NavigateWithBack(state == ScreenState.About ? "about-prompt" : "howto-prompt", ScreenState.MainMenu, ShowMainMenu); break;
+            case ScreenState.About: HandleAboutInput(up, down, back); break;
+            case ScreenState.HowToPlay: HandleHowToPlayInput(up, down, left, right, confirm, back); break;
             case ScreenState.HighScoreCinematic: UpdateHighScoreCelebration(confirm, back); break;
             case ScreenState.Clear: if (confirm) NavigateWithSubmit("result-prompt", ScreenState.NameEntry, ShowNameEntry); break;
             case ScreenState.GameOver:

@@ -186,7 +186,7 @@ public partial class RhythmArcadeFlow
             root.Q<VisualElement>("leaderboard-character-slot");
         nameSlots = root == null ? null : root.Q<VisualElement>("name-slots");
         leaderboardRows = root == null ? null : root.Q<VisualElement>("leaderboard-rows");
-        howToObstacleList = root == null ? null : root.Q<VisualElement>("howto-obstacle-list");
+        CacheInformationPageElements();
         optionsVolumeFill = root == null ? null : root.Q<VisualElement>("options-volume-fill");
         if (uiAnimator != null)
             uiAnimator.Bind(root);
@@ -214,13 +214,10 @@ public partial class RhythmArcadeFlow
                 DrawOptionsMenu();
                 break;
             case ScreenState.About:
-                SetText("about-companion-url", string.IsNullOrWhiteSpace(GetCompanionUrl())
-                    ? "PHONE COMPANION: OFFLINE"
-                    : "PHONE COMPANION\n" + GetCompanionUrl());
-                SetText("about-prompt", GetKeyDisplayName(GetConfirmKey()) + " / " + GetKeyDisplayName(GetBackKey()) + ": BACK");
+                DrawAboutChangelog(true);
                 break;
             case ScreenState.HowToPlay:
-                DrawHowToPlay();
+                DrawHowToPlay(true);
                 break;
             case ScreenState.SingleSelection:
             case ScreenState.PlaylistSelection:
@@ -245,6 +242,10 @@ public partial class RhythmArcadeFlow
     private void ShowOnly(ScreenState newState)
     {
         ScreenState oldState = state;
+        bool leavingSelection = oldState is ScreenState.SingleSelection or ScreenState.PlaylistSelection or ScreenState.UserTrackSelection;
+        bool enteringSelection = newState is ScreenState.SingleSelection or ScreenState.PlaylistSelection or ScreenState.UserTrackSelection;
+        if (leavingSelection && !enteringSelection)
+            StopSongPreviewImmediate();
         state = newState;
         ConfigureCharacterPresentationForState(newState);
         stateEnteredAt = Time.unscaledTime;

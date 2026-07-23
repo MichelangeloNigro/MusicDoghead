@@ -6,21 +6,22 @@
             <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
             <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
             <ui:Label name="howto-title" text="HOW TO PLAY" class="wheel-screen-title"/>
-            <ui:VisualElement name="howto-obstacle-list" class="howto-obstacle-list sketch-panel idle-target sprite-backed png-target skin-target">
-                <ui:Label name="howto-row-1" text="OBSTACLE" class="howto-row static-row"/>
-                <ui:Label name="howto-row-2" text="OBSTACLE" class="howto-row static-row"/>
-                <ui:Label name="howto-row-3" text="OBSTACLE" class="howto-row static-row"/>
-                <ui:Label name="howto-row-4" text="OBSTACLE" class="howto-row static-row"/>
-                <ui:Label name="howto-row-5" text="OBSTACLE" class="howto-row static-row"/>
-                <ui:Label name="howto-row-6" text="OBSTACLE" class="howto-row static-row"/>
-                <ui:Label name="howto-row-7" text="OBSTACLE" class="howto-row static-row"/>
-                <ui:Label name="howto-row-8" text="OBSTACLE" class="howto-row static-row"/>
-                <ui:Label name="howto-row-9" text="OBSTACLE" class="howto-row static-row"/>
+            <ui:Label name="howto-focus-label" text="INDEX" class="howto-focus-label"/>
+            <ui:VisualElement name="howto-booklet" class="howto-booklet">
+                <ui:VisualElement name="howto-index-panel" class="howto-index-panel sketch-panel pane-focused idle-target">
+                    <ui:Label text="CONTENTS" class="howto-panel-heading"/>
+                    <ui:ScrollView name="howto-index-scroll" mode="Vertical" class="howto-index-scroll">
+                        <ui:VisualElement name="howto-index-list" class="howto-index-list"/>
+                    </ui:ScrollView>
+                </ui:VisualElement>
+                <ui:VisualElement name="howto-body-panel" class="howto-body-panel sketch-panel idle-target">
+                    <ui:Label name="howto-body-title" text="HOW TO PLAY" class="howto-body-title"/>
+                    <ui:ScrollView name="howto-body-scroll" mode="Vertical" class="howto-body-scroll">
+                        <ui:Label name="howto-body-text" text="No How To Play sections yet." enable-rich-text="true" class="howto-body-text"/>
+                    </ui:ScrollView>
+                </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label name="howto-prompt" text="A / B: BACK" class="wheel-prompt"/>
-        </ui:VisualElement>
-        <ui:VisualElement name="howto-menu-character-slot" picking-mode="Ignore" class="menu-character-slot character-stage page-menu-character-slot howto-character-slot sprite-backed png-target">
-            <ui:VisualElement name="howto-menu-character-sprite" picking-mode="Ignore" class="menu-character-image menu-character-sprite page-menu-character-sprite"/>
+            <ui:Label name="howto-prompt" text="UP / DOWN: TOPIC    RIGHT / A: READ    B: BACK" class="wheel-prompt"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

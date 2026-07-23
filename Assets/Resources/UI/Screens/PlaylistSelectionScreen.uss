@@ -4,3 +4,23 @@
 
 .playlist-selection-screen {
 }
+
+.playlist-summary {
+    margin-left: 12px;
+    margin-right: 12px;
+    margin-bottom: 7px;
+    color: rgba(235, 235, 235, 0.82);
+    font-size: 17px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.playlist-song-row.unavailable {
+    color: rgba(255, 125, 125, 0.82);
+    opacity: 0.72;
+}
+
+.playlist-song-row.overflow-row {
+    color: rgba(235, 235, 235, 0.68);
+    -unity-font-style: italic;
+}

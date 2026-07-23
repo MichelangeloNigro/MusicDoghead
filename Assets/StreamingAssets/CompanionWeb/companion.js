@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const storage = { device: 'dogbeat.companion.deviceId', username: 'dogbeat.companion.username', volume: 'dogbeat.companion.phoneVolume', leaderboardView: 'dogbeat.companion.leaderboardView', weeklyMode: 'dogbeat.companion.weeklyMode' };
+  const storage = { device: 'dogbeat.companion.deviceId', username: 'dogbeat.companion.username', volume: 'dogbeat.companion.phoneVolume', leaderboardView: 'dogbeat.companion.leaderboardView', weeklyMode: 'dogbeat.companion.weeklyMode', uploadJob: 'dogbeat.companion.uploadJobId' };
   const adminTokenStorage = 'dogbeat.companion.adminToken';
   const $ = id => document.getElementById(id);
   const storedVolume = Number(localStorage.getItem(storage.volume) ?? 1);
@@ -16,6 +16,7 @@
     tracks: [],
     difficulty: 'medium',
     connected: false,
+    connectionFailures: 0,
     youtubeEnabled: false,
     listenEnabled: false,
     phoneVolume: Number.isFinite(storedVolume) ? Math.max(0, Math.min(1, storedVolume)) : 1,
@@ -41,7 +42,19 @@
     adminUsername: '',
     adminUserRuns: [],
     notifications: [],
-    unreadNotifications: 0
+    unreadNotifications: 0,
+    previewTrackId: '',
+    previewTimer: null,
+    previewFadeFrame: 0,
+    previewToken: 0,
+    previewState: 'idle',
+    previewError: '',
+    maxUploadMegabytes: 0,
+    capabilitiesLoading: false,
+    generationBusy: false,
+    uploadPolling: false,
+    currentUploadJobId: sessionStorage.getItem(storage.uploadJob) || '',
+    joinConfirmationTimer: 0
   };
   localStorage.setItem(storage.device, app.deviceId);
 
@@ -69,15 +82,33 @@
     const data = await response.json().catch(() => ({ error: 'Invalid response from game.' }));
     if (!response.ok) {
       if (response.status === 401 && path.startsWith('/api/admin/') && path !== '/api/admin/login') clearAdminSession();
-      throw new Error(data.error || `Request failed (${response.status})`);
+      const error = new Error(data.error || `Request failed (${response.status})`);
+      error.status = response.status;
+      throw error;
     }
     return data;
   }
-  function setConnected(value) {
+  function setConnectionState(state) {
+    const value = state === 'connected';
     app.connected = value;
+    if (value) app.connectionFailures = 0;
     $('connectionDot').classList.toggle('offline', !value);
-    $('connectionDot').title = value ? 'Connected' : 'Disconnected';
-    $('connectionStatus').textContent = value ? 'Connected' : 'Offline';
+    $('connectionDot').classList.toggle('error', state === 'reconnecting');
+    $('connectionDot').title = value ? 'Connected' : state === 'reconnecting' ? 'Reconnecting' : 'Disconnected';
+    $('connectionStatus').textContent = value ? 'Connected' : state === 'reconnecting' ? 'Reconnecting' : 'Offline';
+    const banner = $('connectionBanner');
+    banner.classList.toggle('hidden', value);
+    banner.classList.toggle('reconnecting', state === 'reconnecting');
+    banner.classList.toggle('disconnected', state === 'disconnected');
+    $('connectionBannerTitle').textContent = state === 'disconnected' ? 'Arcade connection unavailable' : 'Reconnecting to the arcade…';
+    $('connectionBannerMessage').textContent = state === 'disconnected'
+      ? 'The arcade may be closed, or this phone may not be on the same network. Keep this page open—we’ll continue retrying automatically.'
+      : 'Connection was interrupted. We’re retrying automatically; keep this page open and make sure the phone stays on the arcade’s network.';
+  }
+  function setConnected(value) {
+    if (value) { setConnectionState('connected'); return; }
+    app.connectionFailures += 1;
+    setConnectionState(app.connectionFailures >= 3 ? 'disconnected' : 'reconnecting');
   }
   async function register(username) {
     const normalized = username.trim().toUpperCase();
@@ -98,7 +129,16 @@
     app.joinToken = '';
     history.replaceState({}, document.title, location.pathname);
     renderSession();
+    if (app.isCurrentPlayer) showJoinConfirmation(app.username);
     return app.isCurrentPlayer;
+  }
+  function showJoinConfirmation(username) {
+    const confirmation = $('joinConfirmation');
+    if (!confirmation || !validUsername(username)) return;
+    window.clearTimeout(app.joinConfirmationTimer);
+    confirmation.textContent = `Now playing as ${username}\nScores will be credited to this player`;
+    confirmation.classList.remove('hidden');
+    app.joinConfirmationTimer = window.setTimeout(() => confirmation.classList.add('hidden'), 6000);
   }
   async function refreshSession() {
     try { app.isCurrentPlayer = Boolean((await api('/api/session')).isCurrentPlayer); }
@@ -127,6 +167,32 @@
   function formatTime(seconds) {
     const safe = Math.max(0, Number(seconds) || 0);
     return `${Math.floor(safe / 60)}:${Math.floor(safe % 60).toString().padStart(2, '0')}`;
+  }
+  function playlistAvailabilitySummary(data) {
+    const total = Math.max(0, Number(data.playlistTrackCount) || 0);
+    const playable = Math.max(0, Math.min(total, Number(data.playlistPlayableCount) || 0));
+    const unavailable = Math.max(0, Number.isFinite(Number(data.playlistUnavailableCount))
+      ? Number(data.playlistUnavailableCount)
+      : total - playable);
+    const difficulty = data.difficulty
+      ? String(data.difficulty).charAt(0).toUpperCase() + String(data.difficulty).slice(1).toLowerCase()
+      : 'selected difficulty';
+    const availability = playable === 0
+      ? `No songs available on ${difficulty}`
+      : unavailable === 0 ? `All available on ${difficulty}` : `${unavailable} unavailable on ${difficulty}`;
+    const duration = Number(data.playlistDuration) > 0 ? ` \u00b7 ${formatTime(data.playlistDuration)}` : '';
+    return `${total} ${total === 1 ? 'track' : 'tracks'} \u00b7 ${availability}${duration}`;
+  }
+  function playlistTrackPreview(data, limit = 5) {
+    const tracks = Array.isArray(data.playlistTracks) ? data.playlistTracks : [];
+    const availability = Array.isArray(data.playlistTrackAvailable) ? data.playlistTrackAvailable : [];
+    const visible = tracks.slice(0, limit).map((track, index) => {
+      const title = String(track || '').trim() || 'Unknown track';
+      const available = availability[index] === true;
+      return `<div class="${available ? '' : 'unavailable'}">${escapeHtml(title)}${available ? '' : ' (unavailable)'}</div>`;
+    }).join('');
+    const remaining = Math.max(0, tracks.length - limit);
+    return visible + (remaining ? `<div class="more-tracks">+ ${remaining} more</div>` : '');
   }
   function stopDogSequence() {
     if (app.dogAnimationTimer) clearInterval(app.dogAnimationTimer);
@@ -291,9 +357,14 @@
     app.isRegistered = validUsername(state.username);
     renderSession();
     $('gameScreen').textContent = (state.screen || 'unknown').replace(/_/g, ' ');
+    const playlistContext = state.selectionType === 'playlist' && Boolean(state.playlistName);
+    const playlistPlaying = playlistContext && Boolean(state.currentPlaylistTrackTitle) && ['gameplay','pause','track_starting'].includes(state.screen);
     const hasTrack = Boolean(state.trackTitle);
-    $('nothingPlaying').classList.toggle('hidden', hasTrack);
-    $('nowPlaying').classList.toggle('hidden', !hasTrack);
+    const hasSelection = hasTrack || playlistContext;
+    $('nothingPlaying').classList.toggle('hidden', hasSelection);
+    $('nowPlaying').classList.toggle('hidden', !hasSelection);
+    $('playlistPosition').classList.toggle('hidden', !playlistPlaying);
+    $('playlistTrackPreview').classList.toggle('hidden', !playlistContext || playlistPlaying);
     const liveRunVisible = hasTrack && app.isCurrentPlayer && ['gameplay','pause','track_starting'].includes(state.screen);
     $('liveStats').classList.toggle('hidden', !liveRunVisible);
     $('trackStatsPanel').classList.toggle('hidden', !hasTrack);
@@ -311,12 +382,23 @@
       if (state.trackId && Array.from($('trackSelect').options).some(option => option.value === state.trackId))
         $('trackSelect').value = state.trackId;
     }
-    if (hasTrack) {
-      $('trackContext').textContent = state.isPlaying || ['gameplay','pause','track_starting'].includes(state.screen)
-        ? 'NOW PLAYING'
-        : ['results','name_entry','leaderboard'].includes(state.screen) ? 'LAST PLAYED' : 'SELECTED ON ARCADE';
-      $('trackTitle').textContent = state.trackTitle;
-      $('trackArtist').textContent = state.artist || (state.isPlaying ? 'Playing on the arcade' : state.screen.replace(/_/g, ' '));
+    if (hasSelection) {
+      $('trackContext').textContent = playlistPlaying
+        ? 'PLAYLIST'
+        : playlistContext ? 'PLAYLIST'
+        : state.isPlaying || ['gameplay','pause','track_starting'].includes(state.screen) ? 'NOW PLAYING'
+        : ['results','name_entry','leaderboard'].includes(state.screen) ? 'LAST PLAYED' : 'NOW SELECTING';
+      $('trackTitle').textContent = playlistPlaying
+        ? `Now playing: ${state.currentPlaylistTrackTitle}`
+        : playlistContext ? `Now selecting playlist: ${state.playlistName}` : state.trackTitle;
+      $('trackArtist').textContent = playlistPlaying
+        ? `From playlist: ${state.playlistName}`
+        : playlistContext ? playlistAvailabilitySummary(state)
+        : state.artist || (state.isPlaying ? 'Playing on the arcade' : state.screen.replace(/_/g, ' '));
+      $('playlistPosition').textContent = playlistPlaying && Number(state.currentPlaylistIndex) >= 0
+        ? `Song ${Number(state.currentPlaylistIndex) + 1} of ${Number(state.playlistPlayableCount || state.playlistTrackCount || 0)}`
+        : '';
+      $('playlistTrackPreview').innerHTML = playlistContext && !playlistPlaying ? playlistTrackPreview(state) : '';
       $('difficulty').textContent = state.difficulty || '—';
       $('playbackTime').textContent = formatTime(state.playbackTime);
       $('duration').textContent = formatTime(state.duration);
@@ -370,17 +452,44 @@
     app.isRegistered = Boolean(context.isRegisteredUser);
     renderSession();
     const track = context.track;
+    const playlistContext = context.selectionType === 'playlist' && Boolean(context.playlistName);
     const entries = entriesForLeaderboardView(context.leaderboard, app.leaderboardView);
     $('homePersonalBest').classList.toggle('hidden', !app.isRegistered || !track);
     $('historicalBest').textContent = Number(context.userBest || 0).toLocaleString();
     $('historicalRank').textContent = context.userRank > 0 ? `HISTORICAL RANK #${context.userRank}` : 'NO SAVED RANK';
-    if (!track) $('homeLeaderboardList').innerHTML = emptyCard('No track selected.');
+    if (!track) $('homeLeaderboardList').innerHTML = emptyCard(playlistContext ? 'Track leaderboard appears when a playlist song starts.' : 'No track selected.');
     else renderLeaderboardRows($('homeLeaderboardList'), entries, 'No scores yet for this difficulty.');
+    if (playlistContext) {
+      const tracks = Array.isArray(context.playlistTracks) ? context.playlistTracks : [];
+      const playingSong = context.mode === 'playing' && context.currentPlaylistTrackTitle;
+      $('infoTitle').textContent = context.playlistName;
+      $('infoArtist').textContent = playlistAvailabilitySummary(context);
+      $('infoUploader').textContent = '—';
+      $('infoSourceType').textContent = 'PLAYLIST';
+      $('infoSourcePlatform').textContent = '—';
+      $('infoDifficulty').textContent = (context.difficulty || '—').toUpperCase();
+      $('infoDifficulties').textContent = playlistAvailabilitySummary(context);
+      $('infoDuration').textContent = Number(context.playlistDuration) > 0 ? formatTime(context.playlistDuration) : 'Unavailable';
+      $('infoDate').textContent = '—';
+      $('infoLikes').textContent = '0';
+      $('infoPlays').textContent = '0';
+      $('infoDifficultyPlays').textContent = playingSong && Number(context.currentPlaylistIndex) >= 0
+        ? `Song ${Number(context.currentPlaylistIndex) + 1} of ${Number(context.playlistPlayableCount || context.playlistTrackCount || 0)}`
+        : `Now selecting playlist: ${context.playlistName}`;
+      $('infoTags').innerHTML = tracks.length ? playlistTrackPreview(context) : 'No track metadata available';
+      $('infoOriginalSource').textContent = context.playlistId || '—';
+      $('infoOriginalTrackId').textContent = playingSong || '—';
+      $('infoDownloadAllowed').textContent = 'NO';
+      $('sourceLink').classList.add('hidden'); $('sourceLink').removeAttribute('href');
+      $('downloadLink').classList.add('hidden'); $('downloadLink').removeAttribute('href');
+      $('trackInfoPreview').classList.add('hidden');
+      return;
+    }
     if (!track) {
       $('infoTitle').textContent = 'No track selected';
       ['infoArtist','infoUploader','infoSourceType','infoSourcePlatform','infoDifficulty','infoDifficulties','infoDuration','infoDate','infoDifficultyPlays','infoTags','infoOriginalSource','infoOriginalTrackId'].forEach(id => { $(id).textContent = '—'; });
       $('infoLikes').textContent = '0'; $('infoPlays').textContent = '0'; $('infoDownloadAllowed').textContent = 'NO';
-      $('sourceLink').classList.add('hidden'); $('downloadLink').classList.add('hidden');
+      $('sourceLink').classList.add('hidden'); $('downloadLink').classList.add('hidden'); $('trackInfoPreview').classList.add('hidden');
       return;
     }
     $('infoTitle').textContent = track.title || 'Untitled track';
@@ -399,6 +508,10 @@
     $('infoOriginalSource').textContent = track.originalSource || '—';
     $('infoOriginalTrackId').textContent = track.originalTrackId || '—';
     $('infoDownloadAllowed').textContent = context.downloadAllowed ? 'YES' : 'NO';
+    $('trackInfoPreview').classList.remove('hidden');
+    $('trackInfoPreview').dataset.previewTrack = track.id || '';
+    $('trackInfoPreview').dataset.previewLabel = 'Preview';
+    updatePreviewButtons();
     const safeSource = safeHttpUrl(context.sourceUrl);
     $('sourceLink').classList.toggle('hidden', !safeSource);
     if (safeSource) {
@@ -415,6 +528,138 @@
   }
   function audioUrl(trackId) {
     return query('/api/audio', { trackId });
+  }
+  function resolvePreviewTrack(rawId) {
+    const id = String(rawId || '').trim();
+    return app.tracks.find(track => track.id === id) ||
+      app.tracks.find(track => track.id === `user:${id}`) ||
+      app.tracks.find(track => track.id.endsWith(`:${id}`));
+  }
+  function previewButton(trackId, available, label = 'Preview') {
+    return `<button class="primary preview-button" type="button" data-preview-track="${escapeHtml(trackId)}" ${available ? '' : 'disabled'}>${escapeHtml(available ? label : 'Preview unavailable')}</button>`;
+  }
+  function updatePreviewButtons() {
+    document.querySelectorAll('[data-preview-track]').forEach(button => {
+      const buttonTrack = resolvePreviewTrack(button.dataset.previewTrack);
+      const selected = Boolean(app.previewTrackId) && buttonTrack && buttonTrack.id === app.previewTrackId;
+      const available = Boolean(buttonTrack && buttonTrack.audioAvailable);
+      const loading = selected && app.previewState === 'loading';
+      const playing = selected && app.previewState === 'playing';
+      const failed = selected && app.previewState === 'failed';
+      button.textContent = !available ? 'Preview unavailable' : loading ? 'Loading preview…' : playing ? 'Stop preview' : failed ? 'Preview unavailable' : (button.dataset.previewLabel || 'Preview');
+      button.disabled = !available || loading;
+      button.title = !available ? 'Audio is missing for this track.' : failed ? app.previewError : '';
+      button.classList.toggle('active', playing);
+      button.classList.toggle('loading', loading);
+      button.classList.toggle('failed', failed);
+    });
+  }
+  function fadePreviewVolume(target, duration, token) {
+    const audio = $('previewAudio');
+    cancelAnimationFrame(app.previewFadeFrame);
+    const from = audio.volume;
+    const started = performance.now();
+    return new Promise(resolve => {
+      const step = now => {
+        if (token !== app.previewToken) { resolve(); return; }
+        const progress = duration <= 0 ? 1 : Math.min(1, (now - started) / duration);
+        audio.volume = from + (target - from) * progress;
+        if (progress < 1) app.previewFadeFrame = requestAnimationFrame(step);
+        else resolve();
+      };
+      app.previewFadeFrame = requestAnimationFrame(step);
+    });
+  }
+  async function stopTrackPreview(fade = true) {
+    const audio = $('previewAudio');
+    const token = ++app.previewToken;
+    clearTimeout(app.previewTimer);
+    app.previewTimer = null;
+    if (fade && !audio.paused) await fadePreviewVolume(0, 350, token);
+    if (token !== app.previewToken) return;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+    app.previewTrackId = '';
+    app.previewState = 'idle';
+    app.previewError = '';
+    $('previewPlayer').classList.add('hidden');
+    $('previewStatus').textContent = 'Preview stopped';
+    updatePreviewButtons();
+  }
+  async function startTrackPreview(rawId, fallbackLabel = 'Track') {
+    if (app.previewState === 'loading') return;
+    if (!app.tracks.length) await loadTracks();
+    const track = resolvePreviewTrack(rawId);
+    if (!track || !track.audioAvailable) {
+      $('previewPlayer').classList.remove('hidden');
+      $('previewStatus').textContent = `${track?.title || fallbackLabel}: preview unavailable because audio is missing.`;
+      updatePreviewButtons();
+      return;
+    }
+    if (app.previewTrackId === track.id && app.previewState === 'loading') return;
+    if (app.previewTrackId === track.id && app.previewState === 'playing') { await stopTrackPreview(); return; }
+    await stopTrackPreview();
+    const token = ++app.previewToken;
+    const audio = $('previewAudio');
+    app.previewTrackId = track.id;
+    app.previewState = 'loading';
+    app.previewError = '';
+    $('previewPlayer').classList.remove('hidden');
+    $('previewStatus').textContent = `${track.title || fallbackLabel} · Loading preview…`;
+    updatePreviewButtons();
+    audio.src = audioUrl(track.id);
+    audio.volume = 0;
+    audio.load();
+    try {
+      if (audio.readyState < 1) await new Promise((resolve, reject) => {
+        const timeout = setTimeout(() => reject(new DOMException('Preview request timed out.', 'TimeoutError')), 10000);
+        const loaded = () => { clearTimeout(timeout); resolve(); };
+        const failed = () => { clearTimeout(timeout); reject(new DOMException('Preview audio is unavailable.', 'NotSupportedError')); };
+        audio.addEventListener('loadedmetadata', loaded, { once: true });
+        audio.addEventListener('error', failed, { once: true });
+      });
+      if (token !== app.previewToken) return;
+      const normalized = Number(track.previewStartNormalized);
+      const explicitSeconds = Number(track.previewStartSeconds);
+      const start = explicitSeconds >= 0 ? explicitSeconds : audio.duration * (normalized >= 0 && normalized <= 1 ? normalized : .45);
+      const requestedDuration = Number(track.previewDurationSeconds) > 0 ? Number(track.previewDurationSeconds) : 6;
+      const duration = Math.max(.1, Math.min(requestedDuration, audio.duration - Math.max(0, start)));
+      audio.currentTime = Math.max(0, Math.min(start, Math.max(0, audio.duration - .05)));
+      await audio.play();
+      app.previewState = 'playing';
+      $('previewStatus').textContent = `${track.title || fallbackLabel} · Playing preview`;
+      updatePreviewButtons();
+      const fadeMs = Math.min(750, duration * 500);
+      await fadePreviewVolume(Math.min(1, app.phoneVolume * .6), fadeMs, token);
+      app.previewTimer = setTimeout(async () => {
+        if (token !== app.previewToken) return;
+        await fadePreviewVolume(0, fadeMs, token);
+        if (token === app.previewToken) await stopTrackPreview(false);
+      }, Math.max(0, duration * 1000 - fadeMs * 2));
+    } catch (error) {
+      if (token === app.previewToken) {
+        console.error('Preview failed:', error);
+        clearTimeout(app.previewTimer);
+        const mediaError = audio.error;
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        const reason = error && error.name === 'NotAllowedError'
+          ? 'Browser autoplay was blocked. Tap Preview again to allow playback.'
+          : error && error.name === 'TimeoutError'
+            ? 'Network timeout while loading preview. Check the arcade connection and try again.'
+            : (error && error.name === 'NotSupportedError') || (mediaError && mediaError.code === 4)
+              ? 'Preview audio is missing or unsupported.'
+              : 'Preview is unavailable right now. Check the connection and try again.';
+        app.previewTrackId = track.id;
+        app.previewState = 'failed';
+        app.previewError = reason;
+        $('previewPlayer').classList.remove('hidden');
+        $('previewStatus').textContent = `${track.title || fallbackLabel} · ${reason}`;
+        updatePreviewButtons();
+      }
+    }
   }
   function syncPhoneAudio(state, hasTrack) {
     const audio = $('spectatorAudio');
@@ -459,7 +704,8 @@
     app.events.onerror = () => setConnected(false);
   }
   async function fallbackState() {
-    try { renderState(await api('/api/state')); } catch (_) { setConnected(false); }
+    try { renderState(await api('/api/state')); }
+    catch (error) { console.error('Arcade connection check failed:', error); setConnected(false); }
   }
   function emptyCard(text) { return `<article class="empty-card">${escapeHtml(text)}</article>`; }
   function escapeHtml(value) {
@@ -558,7 +804,7 @@
     target.innerHTML = emptyCard('Loading uploads…');
     try {
       const data = await api('/api/my-uploads');
-      target.innerHTML = data.uploads.length ? data.uploads.map(track => `<article><h3>${escapeHtml(track.title)}</h3><div class="card-meta"><span>${escapeHtml(track.artist || 'Unknown artist')}</span><span>${escapeHtml((track.availableDifficulties || []).join(' / ').toUpperCase())}</span><span>${escapeHtml(track.sourceType || 'upload')}</span></div></article>`).join('') : emptyCard('Your uploaded tracks will appear here. Upload generation is coming next.');
+      target.innerHTML = data.uploads.length ? data.uploads.map(track => `<article><h3>${escapeHtml(track.title)}</h3><div class="card-meta"><span>${escapeHtml(track.artist || 'Unknown artist')}</span><span>${escapeHtml((track.availableDifficulties || []).join(' / ').toUpperCase())}</span><span>${escapeHtml(track.sourceType || 'upload')}</span></div>${previewButton(track.id, track.audioAvailable)}</article>`).join('') : emptyCard('No uploaded tracks yet. Open Upload Music and upload an MP3 from your phone.');
     } catch (error) { target.innerHTML = emptyCard(error.message); }
   }
 
@@ -638,7 +884,7 @@
     $('profileUploadsList').innerHTML = uploads.length ? uploads.map(track => {
       const safeSource = safeExternalUrl(track.sourceUrl);
       const source = safeSource ? `<a class="text-link" href="${escapeHtml(safeSource)}" target="_blank" rel="noopener noreferrer">Open source</a>` : '';
-      return `<article><h3>${escapeHtml(track.title)}</h3><p>${escapeHtml(track.artist || 'Unknown artist')}</p><div class="card-meta"><span>${escapeHtml((track.availableDifficulties || []).join(' / ').toUpperCase() || 'NO DIFFICULTIES')}</span><span>${escapeHtml(track.sourceType || 'upload')}</span><span>${escapeHtml(track.dateAdded ? new Date(track.dateAdded).toLocaleDateString() : 'Unknown date')}</span><span>${Number(track.plays || 0)} plays</span><span>${Number(track.likes || 0)} likes</span><span>${escapeHtml(track.generationStatus || 'ready')}</span><span>${track.audioAvailable && track.chartAvailable ? 'Files ready' : 'Files unavailable'}</span>${source}</div><details><summary>Open track info</summary><p>${escapeHtml(track.title)} / ${escapeHtml(track.artist || 'Unknown artist')} / ${escapeHtml((track.availableDifficulties || []).join(', ') || 'No generated charts')}</p></details></article>`;
+      return `<article><h3>${escapeHtml(track.title)}</h3><p>${escapeHtml(track.artist || 'Unknown artist')}</p><div class="card-meta"><span>${escapeHtml((track.availableDifficulties || []).join(' / ').toUpperCase() || 'NO DIFFICULTIES')}</span><span>${escapeHtml(track.sourceType || 'upload')}</span><span>${escapeHtml(track.dateAdded ? new Date(track.dateAdded).toLocaleDateString() : 'Unknown date')}</span><span>${Number(track.plays || 0)} plays</span><span>${Number(track.likes || 0)} likes</span><span>${escapeHtml(track.generationStatus || 'ready')}</span><span>${track.audioAvailable && track.chartAvailable ? 'Files ready' : 'Files unavailable'}</span>${source}</div>${previewButton(track.id, track.audioAvailable)}<details><summary>Open track info</summary><p>${escapeHtml(track.title)} / ${escapeHtml(track.artist || 'Unknown artist')} / ${escapeHtml((track.availableDifficulties || []).join(', ') || 'No generated charts')}</p></details></article>`;
     }).join('') : emptyCard('You have no uploaded tracks yet.');
   }
 
@@ -852,26 +1098,59 @@
   }
 
   async function loadCapabilities() {
+    if (app.capabilitiesLoading) return;
+    app.capabilitiesLoading = true;
     try {
       const capabilities = await api('/api/capabilities');
       app.youtubeEnabled = Boolean(capabilities.youtubeImport);
+      app.maxUploadMegabytes = Math.max(0, Number(capabilities.maxUploadMegabytes) || 0);
       $('youtubeCapability').textContent = app.youtubeEnabled
         ? 'YouTube import is available on this arcade.'
         : 'YouTube import is disabled by the arcade operator.';
       document.querySelector('.youtube-placeholder').classList.toggle('enabled', app.youtubeEnabled);
       ['youtubeInput','youtubeTitle','youtubeArtist','youtubeDifficulty','youtubeButton'].forEach(id => { $(id).disabled = !app.youtubeEnabled; });
+      refreshUploadPreflight();
     } catch (error) {
+      console.error('Could not load arcade capabilities:', error);
       app.youtubeEnabled = false;
-      $('youtubeCapability').textContent = `Could not read server capabilities: ${error.message}`;
-    }
+      app.maxUploadMegabytes = 0;
+      $('youtubeCapability').textContent = 'Arcade capabilities are temporarily unavailable. They will be checked again when the connection recovers.';
+      refreshUploadPreflight();
+    } finally { app.capabilitiesLoading = false; }
+  }
+  function formatFileSize(bytes) {
+    const value = Math.max(0, Number(bytes) || 0);
+    return value >= 1024 * 1024 ? `${(value / (1024 * 1024)).toFixed(2)} MB` : `${Math.max(1, Math.ceil(value / 1024))} KB`;
+  }
+  function uploadPreflight() {
+    const file = $('mp3Input').files[0];
+    if (!file) return { valid: false, message: 'Select an MP3 file' };
+    if (!file.name.toLowerCase().endsWith('.mp3')) return { valid: false, message: 'Only MP3 files are accepted' };
+    if (!app.maxUploadMegabytes) return { valid: false, message: 'Waiting for the arcade upload limit' };
+    if (file.size > app.maxUploadMegabytes * 1024 * 1024) return { valid: false, oversized: true, message: `This file is too large. Maximum size is ${app.maxUploadMegabytes} MB.` };
+    return { valid: true, message: 'Ready to upload' };
+  }
+  function refreshUploadPreflight() {
+    const file = $('mp3Input').files[0];
+    const result = uploadPreflight();
+    $('uploadPreflightName').textContent = file ? file.name : 'No file selected';
+    $('uploadPreflightSize').textContent = file ? formatFileSize(file.size) : '—';
+    $('uploadPreflightDifficulty').textContent = $('uploadDifficulty').selectedOptions[0]?.textContent || $('uploadDifficulty').value;
+    $('uploadPreflightMaximum').textContent = app.maxUploadMegabytes ? `${app.maxUploadMegabytes} MB` : 'Checking arcade…';
+    $('uploadPreflightValidity').textContent = result.message;
+    $('uploadPreflightValidity').classList.toggle('valid', result.valid);
+    $('uploadPreflightValidity').classList.toggle('invalid', Boolean(file) && !result.valid);
+    $('uploadButton').disabled = app.generationBusy || !result.valid;
+    return result;
   }
   function setGenerationControlsDisabled(disabled) {
-    $('uploadButton').disabled = disabled;
+    app.generationBusy = disabled;
     $('mp3Input').disabled = disabled;
     $('uploadSourceUrl').disabled = disabled;
     ['youtubeInput','youtubeTitle','youtubeArtist','youtubeDifficulty','youtubeButton'].forEach(id => {
       $(id).disabled = disabled || !app.youtubeEnabled;
     });
+    refreshUploadPreflight();
   }
   function setUploadStatus(status, progress, message, error = '') {
     const panel = $('uploadProgress');
@@ -882,26 +1161,82 @@
     $('uploadStatus').textContent = message || status;
     $('uploadError').textContent = error || '';
   }
+  function rememberUploadJob(jobId) {
+    app.currentUploadJobId = String(jobId || '');
+    if (app.currentUploadJobId) sessionStorage.setItem(storage.uploadJob, app.currentUploadJobId);
+    else sessionStorage.removeItem(storage.uploadJob);
+  }
+  function showUploadRecovery(message) {
+    setUploadStatus('recovering', 0, message, 'The job may still be running. Do not upload the MP3 again.');
+    $('uploadRecoveryActions').classList.remove('hidden');
+    $('uploadCheckStatus').classList.remove('hidden');
+    $('uploadViewUploads').classList.add('hidden');
+    setGenerationControlsDisabled(true);
+  }
   async function pollUploadJob(jobId) {
-    for (;;) {
-      await new Promise(resolve => setTimeout(resolve, 700));
-      const job = await api('/api/upload-status', { query: { jobId } });
-      setUploadStatus(job.status, job.progress, job.message, job.error);
-      if (job.status === 'done') {
-        setGenerationControlsDisabled(false);
-        setUploadStatus('done', 1, 'Track generated. It is now available in USER TRACKS.');
-        await loadTracks();
-        await renderUploads();
-        return;
+    if (!jobId || app.uploadPolling) return;
+    app.uploadPolling = true;
+    $('uploadCheckStatus').disabled = true;
+    rememberUploadJob(jobId);
+    $('uploadRecoveryActions').classList.add('hidden');
+    let connectionFailures = 0;
+    try {
+      for (let attempt = 0; attempt < 60; attempt += 1) {
+        if (attempt > 0) await new Promise(resolve => setTimeout(resolve, 1500));
+        let job;
+        try {
+          job = await api('/api/upload-status', { query: { jobId } });
+          connectionFailures = 0;
+        } catch (error) {
+          console.error('Upload status check failed:', error);
+          if (error.status === 404) {
+            rememberUploadJob('');
+            setGenerationControlsDisabled(false);
+            setUploadStatus('failed', 0, 'This upload job is no longer available.', 'Check My Uploads before deciding whether to upload again.');
+            $('uploadRecoveryActions').classList.remove('hidden');
+            $('uploadCheckStatus').classList.add('hidden');
+            $('uploadViewUploads').classList.remove('hidden');
+            return;
+          }
+          connectionFailures += 1;
+          if (connectionFailures >= 3) {
+            showUploadRecovery('Connection interrupted while checking generation status.');
+            return;
+          }
+          setUploadStatus('recovering', 0, 'Reconnecting before the next status check…');
+          continue;
+        }
+        setUploadStatus(job.status, job.progress, job.message || 'Generation is still running…');
+        if (job.status === 'done') {
+          rememberUploadJob('');
+          setGenerationControlsDisabled(false);
+          setUploadStatus('done', 1, 'Track ready\nOn the arcade, choose Uploaded Tracks');
+          $('uploadRecoveryActions').classList.remove('hidden');
+          $('uploadCheckStatus').classList.add('hidden');
+          $('uploadViewUploads').classList.remove('hidden');
+          await loadTracks();
+          await renderUploads();
+          return;
+        }
+        if (job.status === 'failed') {
+          console.error('Upload generation failed:', job.error || job.message);
+          rememberUploadJob('');
+          setGenerationControlsDisabled(false);
+          setUploadStatus('failed', job.progress, 'The arcade could not generate this track.', job.error || job.message || 'Choose another MP3 or try again later.');
+          return;
+        }
       }
-      if (job.status === 'failed') throw new Error(job.error || job.message || 'Chart generation failed.');
+      showUploadRecovery('Generation is taking longer than expected.');
+    } finally {
+      app.uploadPolling = false;
+      $('uploadCheckStatus').disabled = false;
     }
   }
   async function submitUpload(event) {
     event.preventDefault();
     const file = $('mp3Input').files[0];
-    if (!file) { setUploadStatus('failed', 0, 'Select an MP3 file.', 'No file selected.'); return; }
-    if (!file.name.toLowerCase().endsWith('.mp3')) { setUploadStatus('failed', 0, 'Only MP3 files are accepted.', 'Choose a file ending in .mp3.'); return; }
+    const preflight = refreshUploadPreflight();
+    if (!preflight.valid) { setUploadStatus('failed', 0, preflight.message, preflight.oversized ? preflight.message : 'Review the file details above.'); return; }
     const form = new FormData();
     form.append('deviceId', app.deviceId);
     form.append('username', app.username);
@@ -910,23 +1245,40 @@
     form.append('artist', $('uploadArtist').value.trim());
     form.append('sourceUrl', $('uploadSourceUrl').value.trim());
     form.append('file', file, file.name);
+    $('uploadRecoveryActions').classList.add('hidden');
     setGenerationControlsDisabled(true);
     setUploadStatus('uploading', .01, 'Uploading MP3 to the arcade…');
     try {
       const response = await fetch(query('/api/upload'), { method: 'POST', body: form, cache: 'no-store' });
       const data = await response.json().catch(() => ({ error: 'Invalid upload response.' }));
-      if (!response.ok || !data.ok) throw new Error(data.error || `Upload failed (${response.status}).`);
+      if (!response.ok) {
+        console.error('Arcade rejected upload:', response.status, data.error);
+        setGenerationControlsDisabled(false);
+        const tooLarge = response.status === 413;
+        setUploadStatus('failed', 0, tooLarge ? `This file is too large. Maximum size is ${app.maxUploadMegabytes} MB.` : 'The arcade did not accept this upload.', tooLarge ? '' : 'Review the file details and try again.');
+        return;
+      }
+      if (!data.ok || !data.jobId) throw new Error(data.error || 'The arcade did not return an upload job ID.');
+      rememberUploadJob(data.jobId);
       setUploadStatus('queued', .02, 'Upload complete. Waiting for analysis…');
       await pollUploadJob(data.jobId);
     } catch (error) {
-      setGenerationControlsDisabled(false);
-      setUploadStatus('failed', 1, 'Upload or generation failed.', error.message);
+      console.error('Upload request failed:', error);
+      if (app.currentUploadJobId) showUploadRecovery('The connection was interrupted while checking this upload.');
+      else {
+        setGenerationControlsDisabled(true);
+        setUploadStatus('failed', 0, 'The upload could not be confirmed.', 'Check My Uploads before trying again. This prevents an accidental duplicate upload.');
+        $('uploadRecoveryActions').classList.remove('hidden');
+        $('uploadCheckStatus').classList.add('hidden');
+        $('uploadViewUploads').classList.remove('hidden');
+      }
     }
   }
   async function submitYouTubeImport() {
     if (!app.youtubeEnabled) return;
     const url = $('youtubeInput').value.trim();
     if (!url) { setUploadStatus('failed', 0, 'Enter a YouTube URL.', 'The URL field is empty.'); return; }
+    $('uploadRecoveryActions').classList.add('hidden');
     setGenerationControlsDisabled(true);
     setUploadStatus('queued', .01, 'Sending YouTube import request…');
     try {
@@ -944,8 +1296,9 @@
       setUploadStatus('downloading', .02, 'Starting YouTube audio download…');
       await pollUploadJob(data.jobId);
     } catch (error) {
+      console.error('YouTube import request failed:', error);
       setGenerationControlsDisabled(false);
-      setUploadStatus('failed', 1, 'YouTube import failed.', error.message);
+      setUploadStatus('failed', 0, 'YouTube import could not be started.', 'Check the arcade connection and URL, then try again.');
     }
   }
   async function loadTracks() {
@@ -967,6 +1320,10 @@
     const target = $('leaderboardList');
     if (!trackId) { target.innerHTML = emptyCard('No track selected.'); return; }
     const track = app.tracks.find(item => item.id === trackId);
+    $('leaderboardPreviewButton').dataset.previewTrack = trackId;
+    $('leaderboardPreviewButton').dataset.previewLabel = 'Preview selected track';
+    $('leaderboardPreviewButton').disabled = !track || !track.audioAvailable;
+    updatePreviewButtons();
     const available = track && Array.isArray(track.availableDifficulties) ? track.availableDifficulties.map(value => String(value).toLowerCase()) : [];
     if (available.length && !available.includes(app.difficulty)) {
       app.difficulty = available[0];
@@ -1013,17 +1370,23 @@
     if (source) $('weeklySourceLink').href = source;
     else $('weeklySourceLink').removeAttribute('href');
     $('weeklySelectButton').disabled = !data.canSelectOnArcade;
+    const previewTrack = resolvePreviewTrack(challenge.trackId);
+    $('weeklyPreviewButton').disabled = !previewTrack || !previewTrack.audioAvailable;
+    $('weeklyPreviewButton').dataset.previewTrack = previewTrack ? previewTrack.id : (challenge.trackId || '');
+    $('weeklyPreviewButton').dataset.previewLabel = 'Preview';
+    updatePreviewButtons();
     $('weeklyStatus').textContent = data.status || '';
   }
   async function loadWeeklyChallenge() {
     $('weeklyStatus').textContent = 'Loading weekly challenge…';
-    try { renderWeeklyChallenge(await api('/api/weekly')); }
+    try { if (!app.tracks.length) await loadTracks(); renderWeeklyChallenge(await api('/api/weekly')); }
     catch (error) {
       app.weeklyEndsAt = 0;
       $('weeklyTitle').textContent = 'Weekly challenge unavailable';
       $('weeklyTimeRemaining').textContent = '—';
       $('weeklyStatus').textContent = error.message;
       $('weeklySelectButton').disabled = true;
+      $('weeklyPreviewButton').disabled = true;
     }
   }
   function renderWeeklyRows(rows) {
@@ -1052,6 +1415,8 @@
     if ($('adminShell')) $('adminShell').classList.add('hidden');
     if ($('adminLoginForm')) $('adminLoginForm').classList.remove('hidden');
     if ($('adminPasswordInput')) $('adminPasswordInput').value = '';
+    if ($('adminReceipt')) $('adminReceipt').classList.add('hidden');
+    if (resolveAdminConfirmation) closeAdminConfirmation(false);
   }
 
   function showAdminShell() {
@@ -1119,6 +1484,7 @@
     $('adminMainView').classList.remove('hidden');
     $('adminUserView').classList.add('hidden');
     document.querySelectorAll('[data-admin-tab]').forEach(button => button.classList.toggle('active', button.dataset.adminTab === tab));
+    revealActiveTab(document.querySelector(`[data-admin-tab="${tab}"]`));
     $('adminToolbar').innerHTML = '';
     $('adminStatus').textContent = 'Loading admin data…';
     $('adminContent').innerHTML = emptyCard('Loading…');
@@ -1151,7 +1517,7 @@
     const sourceUrl = /^https?:\/\//i.test(upload.sourceUrl || '') ? `<a class="text-link" href="${escapeHtml(upload.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open source</a>` : '—';
     return `<article class="panel admin-data-card"><div class="admin-card-title"><div><h3>${escapeHtml(upload.title || id)}</h3><p>${escapeHtml(upload.artist || 'Unknown artist')}</p></div><span class="admin-presence ${upload.filesAvailable ? 'ok' : 'bad'}">${upload.filesAvailable ? 'Files ready' : 'Files missing'}</span></div>
       <dl class="details">${owner}<div><dt>TRACK ID</dt><dd>${id}</dd></div><div><dt>SOURCE TYPE</dt><dd>${escapeHtml(upload.sourceType || '—')}</dd></div><div><dt>SOURCE URL</dt><dd>${sourceUrl}</dd></div><div><dt>DIFFICULTIES</dt><dd>${escapeHtml((upload.availableDifficulties || []).join(', ') || '—')}</dd></div><div><dt>UPLOADED</dt><dd>${adminDate(upload.uploadDate)}</dd></div><div><dt>PLAYS / LIKES</dt><dd>${Number(upload.plays || 0)} / ${Number(upload.likes || 0)}</dd></div><div><dt>GENERATION</dt><dd>${escapeHtml(upload.generationStatus || 'unknown')}</dd></div><div><dt>ERROR</dt><dd>${escapeHtml(upload.generationError || '—')}</dd></div></dl>
-      ${adminButtons([actionButton('Open track info', 'track-info', `data-track-id="${id}"`), actionButton('Select on Arcade', 'select-track', `data-track-id="${id}" data-difficulty="${escapeHtml((upload.availableDifficulties || [])[0] || '')}"`), actionButton('Delete upload', 'delete-upload', `data-track-id="${id}"`, true)])}</article>`;
+      ${adminButtons([previewButton(upload.id, upload.filesAvailable), actionButton('Open track info', 'track-info', `data-track-id="${id}"`), actionButton('Select on Arcade', 'select-track', `data-track-id="${id}" data-difficulty="${escapeHtml((upload.availableDifficulties || [])[0] || '')}"`), actionButton('Delete upload', 'delete-upload', `data-track-id="${id}"`, true)])}</article>`;
   }
 
   async function renderAdminUploads() {
@@ -1165,7 +1531,7 @@
     const sourceUrl = /^https?:\/\//i.test(track.sourceUrl || '') ? `<a class="text-link" href="${escapeHtml(track.sourceUrl)}" target="_blank" rel="noopener noreferrer">Open source</a>` : '—';
     return `<article class="panel admin-data-card"><div class="admin-card-title"><div><h3>${escapeHtml(track.title)}</h3><p>${escapeHtml(track.artist || 'Unknown artist')}</p></div><span class="admin-presence ${track.filesAvailable ? 'ok' : 'bad'}">${track.isUserTrack ? 'User upload' : 'Built-in'}</span></div>
       <dl class="details"><div><dt>TRACK ID</dt><dd>${id}</dd></div><div><dt>SOURCE TYPE</dt><dd>${escapeHtml(track.sourceType || '—')}</dd></div><div><dt>DIFFICULTIES</dt><dd>${escapeHtml((track.availableDifficulties || []).join(', ') || '—')}</dd></div><div><dt>LIKES / PLAYS</dt><dd>${Number(track.likes || 0)} / ${Number(track.plays || 0)}</dd></div><div><dt>DOWNLOAD</dt><dd>${track.downloadAllowed ? 'Allowed' : 'Not allowed'}</dd></div><div><dt>FILES</dt><dd>${track.filesAvailable ? 'Available' : 'Missing'}</dd></div><div><dt>SOURCE URL</dt><dd>${sourceUrl}</dd></div></dl>
-      ${adminButtons([actionButton('Open track info', 'track-info', `data-track-id="${id}"`), actionButton('Select on Arcade', 'select-track', `data-track-id="${id}" data-difficulty="${escapeHtml((track.availableDifficulties || [])[0] || '')}"`), actionButton('Set weekly challenge', 'weekly-from-track', `data-track-id="${id}" data-difficulty="${escapeHtml((track.availableDifficulties || [])[0] || '')}"`)])}</article>`;
+      ${adminButtons([previewButton(track.id, track.filesAvailable), actionButton('Open track info', 'track-info', `data-track-id="${id}"`), actionButton('Select on Arcade', 'select-track', `data-track-id="${id}" data-difficulty="${escapeHtml((track.availableDifficulties || [])[0] || '')}"`), actionButton('Set weekly challenge', 'weekly-from-track', `data-track-id="${id}" data-difficulty="${escapeHtml((track.availableDifficulties || [])[0] || '')}"`)])}</article>`;
   }
 
   async function renderAdminTracks() {
@@ -1204,7 +1570,7 @@
     const current = data.current;
     const currentCard = current ? `<article class="panel"><span class="eyebrow">CURRENT CHALLENGE</span><h2>${escapeHtml(current.title)}</h2><p>${escapeHtml(current.artist)} · ${escapeHtml(current.difficulty)}</p><p class="muted">${adminDate(current.startUtc)} — ${adminDate(current.endUtc)}</p>${adminButtons([actionButton('Select on Arcade', 'select-track', `data-track-id="${escapeHtml(current.trackId)}" data-difficulty="${escapeHtml(current.difficulty)}"`), actionButton('Archive challenge', 'archive-weekly', '', true)])}</article>` : emptyCard('No current challenge.');
     const leaderboard = (data.leaderboard || []).map(row => `<tr><td>#${Number(row.rank || 0)}</td><td>${escapeHtml(row.profile?.username || '-----')}</td><td>${Number(row.score || 0).toLocaleString()}</td><td>${adminDate(row.timestampUtc)}</td></tr>`).join('');
-    $('adminContent').innerHTML = `${currentCard}<form id="adminWeeklyForm" class="panel admin-weekly-form"><span class="eyebrow">CREATE OR REPLACE</span><label class="field-label" for="adminWeeklyTrack">TRACK</label><select id="adminWeeklyTrack" required>${trackOptions}</select><label class="field-label" for="adminWeeklyDifficulty">DIFFICULTY</label><select id="adminWeeklyDifficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select><label class="field-label" for="adminWeeklyStart">START</label><input id="adminWeeklyStart" type="datetime-local" value="${localValue(now)}" required><label class="field-label" for="adminWeeklyEnd">END</label><input id="adminWeeklyEnd" type="datetime-local" value="${localValue(end)}" required><button class="primary" type="submit">Set Weekly Challenge</button></form><section class="panel"><h2>Current Weekly Leaderboard</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Rank</th><th>User</th><th>Score</th><th>Time</th></tr></thead><tbody>${leaderboard || '<tr><td colspan="4">No scores yet.</td></tr>'}</tbody></table></div></section>`;
+    $('adminContent').innerHTML = `${currentCard}<form id="adminWeeklyForm" class="panel admin-weekly-form" data-has-current="${current ? 'true' : 'false'}"><span class="eyebrow">CREATE OR REPLACE</span><label class="field-label" for="adminWeeklyTrack">TRACK</label><select id="adminWeeklyTrack" required>${trackOptions}</select><label class="field-label" for="adminWeeklyDifficulty">DIFFICULTY</label><select id="adminWeeklyDifficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select><label class="field-label" for="adminWeeklyStart">START</label><input id="adminWeeklyStart" type="datetime-local" value="${localValue(now)}" required><label class="field-label" for="adminWeeklyEnd">END</label><input id="adminWeeklyEnd" type="datetime-local" value="${localValue(end)}" required><button class="primary" type="submit">Set Weekly Challenge</button></form><section class="panel"><h2>Current Weekly Leaderboard</h2><div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Rank</th><th>User</th><th>Score</th><th>Time</th></tr></thead><tbody>${leaderboard || '<tr><td colspan="4">No scores yet.</td></tr>'}</tbody></table></div></section>`;
     updateAdminWeeklyDifficulty();
   }
 
@@ -1264,6 +1630,7 @@
   async function loadAdminUserTab(tab, knownUser) {
     app.adminUserTab = tab;
     document.querySelectorAll('[data-admin-user-tab]').forEach(button => button.classList.toggle('active', button.dataset.adminUserTab === tab));
+    revealActiveTab(document.querySelector(`[data-admin-user-tab="${tab}"]`));
     $('adminUserFilters').innerHTML = '';
     $('adminUserContent').innerHTML = emptyCard('Loading…');
     const username = app.adminUsername;
@@ -1361,12 +1728,67 @@
     return result;
   }
 
+  let resolveAdminConfirmation = null;
+
+  function showAdminReceipt(state, title, detail) {
+    const receipt = $('adminReceipt');
+    if (!receipt) return;
+    receipt.className = `admin-receipt ${state}`;
+    receipt.innerHTML = `<strong>${escapeHtml(title)}</strong><span>${escapeHtml(detail)}</span>`;
+  }
+
+  function closeAdminConfirmation(confirmed) {
+    $('adminConfirmOverlay').classList.add('hidden');
+    const resolve = resolveAdminConfirmation;
+    resolveAdminConfirmation = null;
+    if (resolve) resolve(confirmed);
+  }
+
+  function requestAdminConfirmation({ title, target, message, danger = true }) {
+    if (resolveAdminConfirmation) closeAdminConfirmation(false);
+    $('adminConfirmTitle').textContent = title;
+    $('adminConfirmTarget').textContent = target;
+    $('adminConfirmMessage').textContent = message;
+    $('adminConfirmAccept').className = danger ? 'danger' : 'primary';
+    $('adminConfirmOverlay').classList.remove('hidden');
+    requestAnimationFrame(() => $('adminConfirmCancel').focus());
+    return new Promise(resolve => { resolveAdminConfirmation = resolve; });
+  }
+
+  function adminActionConfirmation(button, action, username, trackId) {
+    const cardTitle = button.closest('article, details')?.querySelector('h2, h3, summary span')?.textContent?.trim();
+    const target = cardTitle || username || trackId || button.textContent.trim();
+    const confirmations = {
+      'clear-title': ['Clear selected title?', username, 'The selected title will be removed from this player profile.'],
+      'clear-featured': ['Clear featured achievement?', username, 'The featured achievement will be removed from this player profile.'],
+      'clear-invalid-title': ['Clear invalid selected title?', username, 'Any invalid selected title will be removed from this player profile.'],
+      'clear-invalid-featured': ['Clear invalid featured achievement?', username, 'Any invalid featured achievement will be removed from this player profile.'],
+      'clear-skin': ['Clear selected animation skin?', username, 'The player will return to the default animation skin.'],
+      'reset-avatar': ['Reset avatar?', username, 'The player avatar will be removed and replaced by the default fallback.'],
+      'delete-upload': ['Delete uploaded track?', target, 'The uploaded track and its generated material will be permanently deleted.'],
+      'delete-animation-state': ['Delete uploaded animation state?', `${button.dataset.state || 'State'} · ${button.dataset.skinId || 'Skin'} · ${username}`, 'This uploaded animation state and its frames will be permanently deleted.'],
+      'select-track': ['Change the live arcade track?', `${target}${button.dataset.difficulty ? ` · ${button.dataset.difficulty}` : ''}`, 'The live arcade selection will change for connected players.'],
+      'archive-weekly': ['Archive weekly challenge?', target, 'The current weekly challenge will be archived and will no longer be active.'],
+      'rescan-tracks': ['Rescan user tracks?', 'User track catalog', 'The arcade will rescan uploaded tracks. The catalog may change while this runs.'],
+      'recalculate-all': ['Recalculate all unlocks?', 'All registered players', 'Unlock and profile data will be recalculated for every player. This may take a while.'],
+      'recalculate-user': ['Recalculate player unlocks?', username, 'Unlock data will be recalculated for this player.'],
+      'rebuild-metrics': ['Rebuild player metrics?', username, 'Run and score metrics will be recomputed for this player.'],
+      'revoke-title': ['Revoke title?', `${target} · ${username}`, 'This title will be removed from the player.'],
+      'revoke-achievement': ['Revoke achievement?', `${target} · ${username}`, 'This achievement will be removed from the player.'],
+      'delete-announcement': ['Delete announcement?', target, 'This announcement will be removed from every player inbox.']
+    };
+    const item = confirmations[action];
+    return item ? { title: item[0], target: item[1] || 'Selected item', message: item[2] } : null;
+  }
+
   async function handleAdminAction(button) {
     const action = button.dataset.adminAction;
     const username = button.dataset.username || app.adminUsername;
     const trackId = button.dataset.trackId || '';
     const difficulty = button.dataset.difficulty || '';
     const sourceId = button.dataset.sourceId || '';
+    let actionResult = null;
+    const actionLabel = button.textContent.trim();
     try {
       if (action === 'open-user') return openAdminUser(username);
       if (action === 'open-user-unlocks') return openAdminUser(username, 'unlocks');
@@ -1377,34 +1799,47 @@
         return;
       }
       if (action === 'weekly-from-track') { app.adminTab = 'weekly'; await loadAdminTab('weekly'); $('adminWeeklyTrack').value = trackId; updateAdminWeeklyDifficulty(); $('adminWeeklyDifficulty').value = difficulty; return; }
-      if (action === 'clear-title') await adminPost('/api/admin/user/clear-title', { username });
-      else if (action === 'clear-featured') await adminPost('/api/admin/user/clear-featured-achievement', { username });
-      else if (action === 'clear-invalid-title') await adminPost('/api/admin/user/clear-invalid-title', { username });
-      else if (action === 'clear-invalid-featured') await adminPost('/api/admin/user/clear-invalid-featured-achievement', { username });
-      else if (action === 'grant-title') await adminPost('/api/admin/user/grant-title', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus'));
-      else if (action === 'revoke-title') { if (!confirm(`Revoke this title from ${username}?`)) return; await adminPost('/api/admin/user/revoke-title', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus')); }
-      else if (action === 'grant-achievement') await adminPost('/api/admin/user/grant-achievement', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus'));
-      else if (action === 'revoke-achievement') { if (!confirm(`Revoke this achievement from ${username}?`)) return; await adminPost('/api/admin/user/revoke-achievement', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus')); }
-      else if (action === 'clear-skin') await adminPost('/api/admin/user/clear-skin', { username });
-      else if (action === 'select-skin') await adminPost('/api/admin/user/select-skin', { username, skinId: button.dataset.skinId });
-      else if (action === 'reset-avatar') { if (!confirm(`Reset ${username}'s avatar?`)) return; await adminPost('/api/admin/user/reset-avatar', { username, confirm: true }); }
-      else if (action === 'delete-upload') { if (!confirm(`Permanently delete uploaded track ${trackId}?`)) return; await adminPost('/api/admin/upload/delete', { trackId, confirm: true }); }
-      else if (action === 'delete-animation-state') { if (!confirm('Delete this private uploaded animation state?')) return; await adminPost('/api/admin/user/delete-animation-state', { username, skinId: button.dataset.skinId, state: button.dataset.state, confirm: true }); }
-      else if (action === 'rescan-tracks') await adminPost('/api/admin/rescan-tracks', {});
-      else if (action === 'rescan-animations') await adminPost('/api/admin/rescan-animations', {});
-      else if (action === 'select-track') await adminPost('/api/admin/track/select', { trackId, difficulty });
-      else if (action === 'archive-weekly') { if (!confirm('Archive the current weekly challenge?')) return; await adminPost('/api/admin/weekly/archive', { confirm: true }); }
-      else if (action === 'delete-announcement') { if (!confirm('Delete this announcement from every player inbox?')) return; await adminPost('/api/admin/notifications/delete', { sourceId }); }
-      else if (action === 'recalculate-all') await adminPost('/api/admin/recalculate-unlocks', {});
-      else if (action === 'clear-invalid') await adminPost('/api/admin/clear-invalid-selections', {});
-      else if (action === 'recalculate-user') await adminPost('/api/admin/user/recalculate-unlocks', { username }, $('adminUserStatus'));
-      else if (action === 'rebuild-metrics') await adminPost('/api/admin/user/rebuild-metrics', { username }, $('adminUserStatus'));
+      const confirmation = adminActionConfirmation(button, action, username, trackId);
+      if (confirmation && !await requestAdminConfirmation(confirmation)) return;
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      showAdminReceipt('pending', `${actionLabel} in progress`, confirmation?.target || username || trackId || 'Admin');
+      if (action === 'clear-title') actionResult = await adminPost('/api/admin/user/clear-title', { username });
+      else if (action === 'clear-featured') actionResult = await adminPost('/api/admin/user/clear-featured-achievement', { username });
+      else if (action === 'clear-invalid-title') actionResult = await adminPost('/api/admin/user/clear-invalid-title', { username });
+      else if (action === 'clear-invalid-featured') actionResult = await adminPost('/api/admin/user/clear-invalid-featured-achievement', { username });
+      else if (action === 'grant-title') actionResult = await adminPost('/api/admin/user/grant-title', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus'));
+      else if (action === 'revoke-title') actionResult = await adminPost('/api/admin/user/revoke-title', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus'));
+      else if (action === 'grant-achievement') actionResult = await adminPost('/api/admin/user/grant-achievement', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus'));
+      else if (action === 'revoke-achievement') actionResult = await adminPost('/api/admin/user/revoke-achievement', { username, definitionId: button.dataset.definitionId }, $('adminUserStatus'));
+      else if (action === 'clear-skin') actionResult = await adminPost('/api/admin/user/clear-skin', { username });
+      else if (action === 'select-skin') actionResult = await adminPost('/api/admin/user/select-skin', { username, skinId: button.dataset.skinId });
+      else if (action === 'reset-avatar') actionResult = await adminPost('/api/admin/user/reset-avatar', { username, confirm: true });
+      else if (action === 'delete-upload') actionResult = await adminPost('/api/admin/upload/delete', { trackId, confirm: true });
+      else if (action === 'delete-animation-state') actionResult = await adminPost('/api/admin/user/delete-animation-state', { username, skinId: button.dataset.skinId, state: button.dataset.state, confirm: true });
+      else if (action === 'rescan-tracks') actionResult = await adminPost('/api/admin/rescan-tracks', {});
+      else if (action === 'rescan-animations') actionResult = await adminPost('/api/admin/rescan-animations', {});
+      else if (action === 'select-track') actionResult = await adminPost('/api/admin/track/select', { trackId, difficulty });
+      else if (action === 'archive-weekly') actionResult = await adminPost('/api/admin/weekly/archive', { confirm: true });
+      else if (action === 'delete-announcement') actionResult = await adminPost('/api/admin/notifications/delete', { sourceId });
+      else if (action === 'recalculate-all') actionResult = await adminPost('/api/admin/recalculate-unlocks', {});
+      else if (action === 'clear-invalid') actionResult = await adminPost('/api/admin/clear-invalid-selections', {});
+      else if (action === 'recalculate-user') actionResult = await adminPost('/api/admin/user/recalculate-unlocks', { username }, $('adminUserStatus'));
+      else if (action === 'rebuild-metrics') actionResult = await adminPost('/api/admin/user/rebuild-metrics', { username }, $('adminUserStatus'));
+      showAdminReceipt('success', `${actionLabel} completed`, actionResult?.message || `${confirmation?.target || username || trackId || 'Admin action'} was updated successfully.`);
       if (app.adminUsername) await openAdminUser(app.adminUsername, app.adminUserTab); else await loadAdminTab(app.adminTab);
     } catch (error) {
       (app.adminUsername ? $('adminUserStatus') : $('adminStatus')).textContent = error.message;
+      showAdminReceipt('error', `${actionLabel} failed`, error.message || 'The admin action could not be completed.');
+    } finally {
+      if (button.isConnected) {
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+      }
     }
   }
   function showPage(name) {
+    stopTrackPreview();
     if (name === 'admin' && String(app.username || '').toUpperCase() !== 'MICHE') name = 'home';
     document.querySelectorAll('.page').forEach(page => page.classList.toggle('active', page.id === `page-${name}`));
     document.querySelectorAll('nav button').forEach(button => button.classList.toggle('active', button.dataset.page === name));
@@ -1425,7 +1860,50 @@
   }
   function closeMenu() { $('sideMenu').classList.remove('open'); $('menuShade').classList.remove('open'); $('sideMenu').setAttribute('aria-hidden','true'); $('menuButton').setAttribute('aria-expanded','false'); }
 
+  function updateOverflowAffordance(element) {
+    if (!element) return;
+    const overflow = element.scrollWidth - element.clientWidth;
+    element.classList.toggle('can-scroll-left', overflow > 2 && element.scrollLeft > 2);
+    element.classList.toggle('can-scroll-right', overflow > 2 && element.scrollLeft < overflow - 2);
+  }
+
+  function registerOverflowAffordance(element) {
+    if (!element || element.dataset.overflowReady) return;
+    element.dataset.overflowReady = 'true';
+    element.classList.add('scroll-affordance');
+    element.addEventListener('scroll', () => updateOverflowAffordance(element), { passive: true });
+    updateOverflowAffordance(element);
+  }
+
+  function refreshOverflowAffordances() {
+    document.querySelectorAll('.profile-tabs, .score-filters, .admin-tabs, .admin-table-wrap').forEach(registerOverflowAffordance);
+    document.querySelectorAll('.scroll-affordance').forEach(updateOverflowAffordance);
+  }
+
+  function revealActiveTab(button) {
+    if (!button) return;
+    const strip = button.parentElement;
+    registerOverflowAffordance(strip);
+    const left = button.offsetLeft - (strip.clientWidth - button.offsetWidth) / 2;
+    strip.scrollTo({ left: Math.max(0, left), behavior: 'smooth' });
+    requestAnimationFrame(() => updateOverflowAffordance(strip));
+  }
+
+  refreshOverflowAffordances();
+  window.addEventListener('resize', refreshOverflowAffordances, { passive: true });
+  new MutationObserver(() => requestAnimationFrame(refreshOverflowAffordances)).observe($('adminShell'), { childList: true, subtree: true });
+
   $('menuButton').addEventListener('click', toggleMenu);
+  $('adminConfirmCancel').addEventListener('click', () => closeAdminConfirmation(false));
+  $('adminConfirmAccept').addEventListener('click', () => closeAdminConfirmation(true));
+  $('adminConfirmOverlay').addEventListener('click', event => { if (event.target === $('adminConfirmOverlay')) closeAdminConfirmation(false); });
+  document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('adminConfirmOverlay').classList.contains('hidden')) closeAdminConfirmation(false); });
+  $('connectionRetryButton').addEventListener('click', async () => {
+    setConnectionState('reconnecting');
+    openEvents();
+    await fallbackState();
+    if (app.connected && !app.maxUploadMegabytes) await loadCapabilities();
+  });
   $('headerProfile').addEventListener('click', () => showPage('profile'));
   $('notificationBell').addEventListener('click', async event => {
     event.stopPropagation();
@@ -1483,6 +1961,10 @@
     if (target) openPublicProfile(target.dataset.publicProfile);
   });
   document.addEventListener('click', event => {
+    const target = event.target.closest('[data-preview-track]');
+    if (target && !target.disabled) startTrackPreview(target.dataset.previewTrack, target.dataset.previewLabel || 'Track');
+  });
+  document.addEventListener('click', event => {
     const target = event.target.closest('[data-admin-action]');
     if (target) handleAdminAction(target);
   });
@@ -1496,28 +1978,48 @@
   document.addEventListener('submit', async event => {
     if (event.target.id === 'adminNotificationForm') {
       event.preventDefault();
-      if (!confirm('Send this in-app notification to all eligible registered players?')) return;
       const button = event.target.querySelector('button[type="submit"]');
+      const title = $('adminNotificationTitle').value.trim() || 'Untitled announcement';
+      if (!await requestAdminConfirmation({ title: 'Send announcement?', target: title, message: 'This notification will be sent to every eligible registered player.' })) return;
       button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      showAdminReceipt('pending', 'Sending announcement', title);
       try {
         const result = await adminPost('/api/admin/notifications/broadcast', { title: $('adminNotificationTitle').value, message: $('adminNotificationMessage').value, actionType: $('adminNotificationActionType').value, actionTarget: $('adminNotificationActionTarget').value });
-        $('adminStatus').textContent = result.duplicateSuppressed ? 'Duplicate send suppressed.' : `Sent to ${Number(result.recipientCount || 0)} player(s).`;
+        const message = result.duplicateSuppressed ? 'Duplicate send suppressed.' : `Sent to ${Number(result.recipientCount || 0)} player(s).`;
+        $('adminStatus').textContent = message;
+        showAdminReceipt('success', 'Announcement action completed', message);
         await renderAdminNotifications();
-      } catch (error) { $('adminStatus').textContent = error.message; }
-      finally { button.disabled = false; }
+      } catch (error) { $('adminStatus').textContent = error.message; showAdminReceipt('error', 'Announcement failed', error.message); }
+      finally { button.disabled = false; button.removeAttribute('aria-busy'); }
       return;
     }
     if (event.target.id !== 'adminWeeklyForm') return;
     event.preventDefault();
+    const form = event.target;
+    const button = form.querySelector('button[type="submit"]');
+    const trackLabel = $('adminWeeklyTrack').selectedOptions[0]?.textContent?.trim() || 'Selected track';
+    const difficultyLabel = $('adminWeeklyDifficulty').selectedOptions[0]?.textContent?.trim() || $('adminWeeklyDifficulty').value;
+    const replacing = form.dataset.hasCurrent === 'true';
+    if (!await requestAdminConfirmation({
+      title: replacing ? 'Replace weekly challenge?' : 'Set weekly challenge?',
+      target: `${trackLabel} · ${difficultyLabel}`,
+      message: replacing ? 'The current weekly challenge will be replaced with this schedule.' : 'This track and schedule will become the weekly challenge.'
+    })) return;
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    showAdminReceipt('pending', replacing ? 'Replacing weekly challenge' : 'Setting weekly challenge', `${trackLabel} · ${difficultyLabel}`);
     try {
-      await adminPost('/api/admin/weekly/set', {
+      const result = await adminPost('/api/admin/weekly/set', {
         trackId: $('adminWeeklyTrack').value,
         difficulty: $('adminWeeklyDifficulty').value,
         startUtc: new Date($('adminWeeklyStart').value).toISOString(),
         endUtc: new Date($('adminWeeklyEnd').value).toISOString()
       });
+      showAdminReceipt('success', replacing ? 'Weekly challenge replaced' : 'Weekly challenge set', result.message || `${trackLabel} · ${difficultyLabel}`);
       await loadAdminTab('weekly');
-    } catch (error) { $('adminStatus').textContent = error.message; }
+    } catch (error) { $('adminStatus').textContent = error.message; showAdminReceipt('error', 'Weekly challenge update failed', error.message); }
+    finally { if (button.isConnected) { button.disabled = false; button.removeAttribute('aria-busy'); } }
   });
   document.querySelectorAll('[data-admin-tab]').forEach(button => button.addEventListener('click', () => loadAdminTab(button.dataset.adminTab)));
   document.querySelectorAll('[data-admin-user-tab]').forEach(button => button.addEventListener('click', () => loadAdminUserTab(button.dataset.adminUserTab)));
@@ -1547,22 +2049,26 @@
   document.querySelectorAll('[data-home-tab]').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('[data-home-tab]').forEach(item => item.classList.toggle('active', item === button));
     document.querySelectorAll('.home-tab').forEach(tab => tab.classList.toggle('active', tab.id === `home-tab-${button.dataset.homeTab}`));
+    revealActiveTab(button);
     loadCurrentContext();
   }));
   document.querySelectorAll('[data-profile-tab]').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('[data-profile-tab]').forEach(item => item.classList.toggle('active', item === button));
     document.querySelectorAll('.profile-tab').forEach(tab => tab.classList.toggle('active', tab.id === `profile-tab-${button.dataset.profileTab}`));
+    revealActiveTab(button);
     if (button.dataset.profileTab === 'animation') { loadAnimationStates(); loadDogAnimations(); }
   }));
   document.querySelectorAll('[data-weekly-tab]').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('[data-weekly-tab]').forEach(item => item.classList.toggle('active', item === button));
     document.querySelectorAll('.weekly-tab').forEach(tab => tab.classList.toggle('active', tab.id === `weekly-tab-${button.dataset.weeklyTab}`));
+    revealActiveTab(button);
     if (button.dataset.weeklyTab === 'leaderboard') loadWeeklyLeaderboard();
     else loadWeeklyChallenge();
   }));
   document.querySelectorAll('[data-score-filter]').forEach(button => button.addEventListener('click', () => {
     app.scoreFilter = button.dataset.scoreFilter;
     document.querySelectorAll('[data-score-filter]').forEach(item => item.classList.toggle('active', item === button));
+    revealActiveTab(button);
     renderProfileScores();
   }));
   $('achievementGrid').addEventListener('click', async event => {
@@ -1594,6 +2100,8 @@
   }));
   document.querySelector('[data-difficulty="medium"]').classList.add('active');
   $('trackSelect').addEventListener('change', renderLeaderboard);
+  $('previewStopButton').addEventListener('click', () => stopTrackPreview());
+  window.addEventListener('pagehide', () => stopTrackPreview(false));
   $('weeklyLeaderboardMode').addEventListener('change', event => {
     app.weeklyMode = event.target.value === 'all' ? 'all' : 'best';
     localStorage.setItem(storage.weeklyMode, app.weeklyMode);
@@ -1672,7 +2180,13 @@
   $('setupForm').addEventListener('submit', async event => {
     event.preventDefault(); $('setupError').textContent = '';
     try { await register($('setupUsername').value); await claimSessionIfPresent(); await refreshSession(); $('setup').classList.add('hidden'); openEvents(); await fallbackState(); await loadCurrentContext(); await loadTracks(); await loadCapabilities(); await loadProfile(); await loadAnimationStates(); await loadDogAnimations(); }
-    catch (error) { $('setupError').textContent = error.message; setConnected(false); }
+    catch (error) {
+      console.error('Companion connection attempt failed:', error);
+      $('setupError').textContent = !validUsername($('setupUsername').value)
+        ? 'Use exactly 5 letters or numbers.'
+        : error.status ? error.message : 'Cannot reach the arcade right now. We will keep retrying automatically.';
+      setConnected(false);
+    }
   });
   $('saveUsername').addEventListener('click', async () => {
     $('settingsError').textContent = '';
@@ -1692,6 +2206,10 @@
     finally { button.disabled = false; }
   });
   $('uploadForm').addEventListener('submit', submitUpload);
+  $('mp3Input').addEventListener('change', refreshUploadPreflight);
+  $('uploadDifficulty').addEventListener('change', refreshUploadPreflight);
+  $('uploadCheckStatus').addEventListener('click', () => pollUploadJob(app.currentUploadJobId));
+  $('uploadViewUploads').addEventListener('click', () => { if (!app.currentUploadJobId) setGenerationControlsDisabled(false); showPage('uploads'); });
   $('youtubeButton').addEventListener('click', submitYouTubeImport);
   $('avatarForm').addEventListener('submit', submitAvatar);
   $('selectSkinButton').addEventListener('click', selectSkin);
@@ -1699,6 +2217,8 @@
 
   async function boot() {
     updateIdentity();
+    refreshUploadPreflight();
+    if (app.currentUploadJobId) showUploadRecovery('An upload is still pending from this browser session.');
     $('volume').value = app.phoneVolume;
     $('volumeValue').textContent = `${Math.round(app.phoneVolume * 100)}%`;
     $('spectatorAudio').volume = app.phoneVolume;
@@ -1735,11 +2255,14 @@
       await loadAnimationStates();
       await loadDogAnimations();
     } catch (error) {
-      $('setup').classList.remove('hidden'); $('setupError').textContent = `Cannot reach the game: ${error.message}`; setConnected(false);
+      console.error('Companion startup failed:', error);
+      $('setup').classList.remove('hidden');
+      $('setupError').textContent = 'Cannot reach the arcade right now. Keep this page open while it reconnects.';
+      setConnected(false);
     }
   }
   setInterval(() => { if (!app.connected) fallbackState(); }, 2500);
-  setInterval(() => { if (app.connected) loadCurrentContext(); }, 1000);
+  setInterval(() => { if (app.connected) { loadCurrentContext(); if (!app.maxUploadMegabytes) loadCapabilities(); } }, 1000);
   setInterval(() => { if (app.connected && app.isRegistered) loadNotifications(); }, 15000);
   setInterval(updateWeeklyCountdown, 1000);
   boot();

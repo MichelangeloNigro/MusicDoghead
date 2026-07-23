@@ -514,6 +514,9 @@
     white-space: normal;
     -unity-text-align: middle-left;
 }
+.selected-song.selection-empty-state {
+    font-size: 16px;
+}
 
 .selected-difficulty {
     height: 32px;
@@ -867,6 +870,20 @@
     border-top-right-radius: 46px;
     border-bottom-right-radius: 70px;
     border-bottom-left-radius: 48px;
+}
+
+.result-recap {
+    margin-top: 8px;
+    font-size: 18px;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.result-song-breakdown {
+    margin-top: 5px;
+    font-size: 13px;
+    white-space: normal;
+    opacity: 0.82;
 }
 .score-line { min-height: 48px; font-size: 34px; -unity-text-align: middle-right; white-space: normal; }
 .score-total { min-height: 70px; font-size: 54px; -unity-text-align: middle-right; }

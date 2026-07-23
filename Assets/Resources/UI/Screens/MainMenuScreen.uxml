@@ -16,11 +16,11 @@
                 </ui:VisualElement>
                 <ui:VisualElement name="main-wheel-active" class="wheel-balloon wheel-balloon-active menu-entry active-entry idle-target sprite-backed png-target ui-button skin-target">
                     <ui:VisualElement name="main-wheel-active-bg" picking-mode="Ignore" class="ui-bg button-bg wheel-bg"/>
-                    <ui:Label name="main-wheel-active-text" text="PLAY SINGLE" picking-mode="Ignore" class="ui-text wheel-button-text"/>
+                    <ui:Label name="main-wheel-active-text" text="CURATED TRACKS" picking-mode="Ignore" class="ui-text wheel-button-text"/>
                 </ui:VisualElement>
                 <ui:VisualElement name="main-wheel-next" class="wheel-balloon wheel-balloon-next menu-entry idle-target sprite-backed png-target ui-button skin-target">
                     <ui:VisualElement name="main-wheel-next-bg" picking-mode="Ignore" class="ui-bg button-bg wheel-bg"/>
-                    <ui:Label name="main-wheel-next-text" text="PLAY PLAYLIST" picking-mode="Ignore" class="ui-text wheel-button-text"/>
+                    <ui:Label name="main-wheel-next-text" text="PLAYLISTS" picking-mode="Ignore" class="ui-text wheel-button-text"/>
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="main-menu-detail-panel" class="wheel-detail-balloon sketch-panel idle-target sprite-backed png-target skin-target">
@@ -29,12 +29,15 @@
             </ui:VisualElement>
             <ui:Label name="main-menu-prompt" text="UP / DOWN: CHOOSE    A: ENTER" class="wheel-prompt"/>
             <ui:VisualElement name="companion-join-panel" class="companion-join-panel">
-                <ui:Label name="companion-join-title" text="SCAN TO JOIN" class="companion-join-title"/>
+                <ui:Label name="companion-join-title" text="PHONE LOGIN" class="companion-join-title"/>
+                <ui:Label name="companion-join-steps" text="1. CONNECT YOUR PHONE TO THE SAME NETWORK.&#10;2. SCAN THE QR CODE.&#10;3. ENTER OR REUSE YOUR 5-CHARACTER NAME." class="companion-join-steps"/>
                 <ui:VisualElement name="companion-qr-image" picking-mode="Ignore" class="companion-qr-image"/>
+                <ui:Label name="companion-qr-status" text="QR READY — SCAN WHEN READY" class="companion-qr-status"/>
                 <ui:VisualElement name="companion-player-row" class="companion-player-row">
                     <ui:Label name="companion-player-status" text="NO PHONE PLAYER" class="companion-player-status"/>
                     <ui:VisualElement name="companion-player-avatar" picking-mode="Ignore" class="companion-player-avatar"/>
                 </ui:VisualElement>
+                <ui:Label name="companion-change-player-note" text="" class="companion-change-player-note"/>
                 <ui:Label name="companion-join-url" text="PHONE COMPANION OFFLINE" class="companion-join-url"/>
             </ui:VisualElement>
         </ui:VisualElement>

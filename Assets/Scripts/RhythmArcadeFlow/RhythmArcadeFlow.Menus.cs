@@ -23,6 +23,7 @@ public partial class RhythmArcadeFlow
         RefreshDifficultyEntriesForCurrentSelection(GetSelectedDifficultyName());
         ShowOnly(playlistMode ? ScreenState.PlaylistSelection : userMode ? ScreenState.UserTrackSelection : ScreenState.SingleSelection);
         DrawSongSelection();
+        RequestSelectedSongPreview();
     }
 
     private void HandleMainMenu(bool up, bool down, bool confirm)
@@ -73,12 +74,21 @@ public partial class RhythmArcadeFlow
         VisualElement qr = root.Q<VisualElement>("companion-qr-image");
         string url = companionServer != null ? companionServer.CompanionUrl : string.Empty;
         Texture2D texture = companionServer != null ? companionServer.GetJoinQrTexture() : null;
+        if (texture != null && !ReferenceEquals(lastCompanionQrTexture, null) && !ReferenceEquals(texture, lastCompanionQrTexture))
+            companionQrRefreshedNoticeUntil = Time.unscaledTime + 6f;
+        lastCompanionQrTexture = texture;
         if (qr != null)
         {
             qr.style.backgroundImage = texture != null ? new StyleBackground(texture) : StyleKeyword.None;
             qr.style.display = texture != null ? DisplayStyle.Flex : DisplayStyle.None;
         }
         string activeUsername = companionServer != null ? companionServer.GetActivePlayerUsername() : string.Empty;
+        if (!string.Equals(activeUsername, lastObservedCompanionPlayer, StringComparison.OrdinalIgnoreCase))
+        {
+            if (!string.IsNullOrWhiteSpace(activeUsername))
+                companionPlayerConfirmationUntil = Time.unscaledTime + 6f;
+            lastObservedCompanionPlayer = activeUsername;
+        }
         VisualElement playerAvatar = root.Q<VisualElement>("companion-player-avatar");
         if (companionMenuAvatarTexture != null)
         {
@@ -104,8 +114,18 @@ public partial class RhythmArcadeFlow
             playerAvatar.style.backgroundImage = StyleKeyword.None;
             playerAvatar.style.display = DisplayStyle.None;
         }
-        SetText("companion-player-status", string.IsNullOrEmpty(activeUsername) ? "NO PHONE PLAYER" : "PLAYER: " + activeUsername);
-        SetText("companion-join-title", string.IsNullOrEmpty(activeUsername) ? "SCAN TO JOIN" : "SCAN TO CHANGE PLAYER");
+        bool hasActivePlayer = !string.IsNullOrEmpty(activeUsername);
+        SetText("companion-player-status", hasActivePlayer ? "CURRENT PLAYER: " + activeUsername : "CURRENT PLAYER: NONE");
+        SetText("companion-join-title", hasActivePlayer ? "CHANGE ACTIVE PLAYER" : "PHONE LOGIN");
+        SetText("companion-join-steps", "1. CONNECT YOUR PHONE TO THE SAME NETWORK.\n2. SCAN THE QR CODE.\n3. ENTER OR REUSE YOUR 5-CHARACTER NAME.");
+        SetText("companion-change-player-note", hasActivePlayer && Time.unscaledTime < companionPlayerConfirmationUntil
+            ? "NOW PLAYING AS " + activeUsername + "\nSCORES WILL BE SAVED TO THIS PLAYER"
+            : hasActivePlayer ? "SCANNING CHANGES THE ACTIVE PLAYER." : "PLAY WITHOUT PHONE IS ALWAYS AVAILABLE.");
+        SetText("companion-qr-status", texture == null
+            ? "QR UNAVAILABLE — START THE COMPANION SERVER"
+            : Time.unscaledTime < companionQrRefreshedNoticeUntil
+                ? "QR EXPIRED — SCAN THE REFRESHED CODE"
+                : "QR READY — SCAN WHEN READY");
         SetText("companion-join-url", string.IsNullOrWhiteSpace(url) ? "PHONE COMPANION OFFLINE" : url);
     }
 
@@ -118,7 +138,7 @@ public partial class RhythmArcadeFlow
         if (selectedOptionsItem == 0 && (left || right)) { SetMasterVolume(AudioListener.volume + (right ? 0.05f : -0.05f)); DrawOptionsMenu(); Cycle("options-volume-dial"); }
         if (!confirm) return;
         Submit("options-wheel-active");
-        if (selectedOptionsItem == 1) { RestoreLeaderboards(); SetText("options-status", "LEADERBOARDS RESTORED"); }
+        if (selectedOptionsItem == 1) RestoreLeaderboards();
     }
 
     private void DrawOptionsMenu()
@@ -128,38 +148,6 @@ public partial class RhythmArcadeFlow
         SetText("options-volume-percent", percent + "%");
         if (optionsVolumeFill != null) optionsVolumeFill.style.height = Length.Percent(Mathf.Max(5f, percent));
         SetText("options-prompt", "UP / DOWN: CHOOSE    LEFT / RIGHT: VOLUME    " + GetKeyDisplayName(GetConfirmKey()) + ": APPLY    " + GetKeyDisplayName(GetBackKey()) + ": BACK");
-    }
-
-    private void ShowAbout()
-    {
-        ShowOnly(ScreenState.About);
-        SetText("about-companion-url", string.IsNullOrWhiteSpace(GetCompanionUrl())
-            ? "PHONE COMPANION: OFFLINE"
-            : "PHONE COMPANION\n" + GetCompanionUrl());
-        SetText("about-prompt", GetKeyDisplayName(GetConfirmKey()) + " / " + GetKeyDisplayName(GetBackKey()) + ": BACK");
-    }
-    private void ShowHowToPlay() { ShowOnly(ScreenState.HowToPlay); DrawHowToPlay(); }
-
-    private void DrawHowToPlay()
-    {
-        if (howToObstacleList == null) return;
-        string a = GetKeyDisplayName(GetConfirmKey()), b = GetKeyDisplayName(GetBackKey()), up = GetKeyDisplayName(GetUpKey()), down = GetKeyDisplayName(GetDownKey());
-        string[] rows = { "OBSTACLE A                 " + a, "OBSTACLE B                 " + b, "OBSTACLE UP                " + up, "OBSTACLE DOWN              " + down, "OBSTACLE A + B             " + a + " + " + b, "OBSTACLE A + UP            " + a + " + " + up, "OBSTACLE A + DOWN          " + a + " + " + down, "OBSTACLE B + UP            " + b + " + " + up, "OBSTACLE B + DOWN          " + b + " + " + down };
-        bool usedStaticRows = false;
-        for (int i = 0; i < rows.Length; i++)
-        {
-            Label label = root != null ? root.Q<Label>("howto-row-" + (i + 1)) : null;
-            if (label == null) continue;
-            usedStaticRows = true;
-            label.text = rows[i];
-            SetVisible(label, true);
-        }
-        if (!usedStaticRows)
-        {
-            howToObstacleList.Clear();
-            foreach (string row in rows) howToObstacleList.Add(LabelWithClass(row, "howto-row"));
-        }
-        SetText("howto-prompt", a + " / " + b + ": BACK");
     }
 
     private void DrawWheel(string prefix, IReadOnlyList<string> items, int active, string backText)

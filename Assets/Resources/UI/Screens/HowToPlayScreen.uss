@@ -1,1 +1,136 @@
-/* Layout is centralized in Assets/Resources/UI/RhythmArcadeStyles.uss. */
+.howto-screen .wheel-screen-title {
+    left: 72px;
+    top: 36px;
+    font-size: 38px;
+}
+
+.howto-focus-label {
+    position: absolute;
+    right: 72px;
+    top: 54px;
+    font-size: 18px;
+    color: rgb(255, 214, 82);
+    -unity-text-align: middle-right;
+}
+
+.howto-booklet {
+    position: absolute;
+    left: 64px;
+    right: 64px;
+    top: 120px;
+    bottom: 94px;
+    flex-direction: row;
+}
+
+.howto-index-panel,
+.howto-body-panel {
+    height: 100%;
+    background-color: rgba(18, 18, 21, 0.94);
+    border-color: rgba(220, 220, 220, 0.42);
+    border-radius: 18px;
+}
+
+.howto-index-panel {
+    width: 320px;
+    margin-right: 24px;
+    padding: 22px 16px 20px 16px;
+}
+
+.howto-body-panel {
+    flex-grow: 1;
+    padding: 28px 34px 28px 38px;
+}
+
+.howto-index-panel.pane-focused,
+.howto-body-panel.pane-focused {
+    border-color: rgb(255, 214, 82);
+    border-left-width: 5px;
+    border-right-width: 5px;
+    border-top-width: 5px;
+    border-bottom-width: 5px;
+    background-color: rgba(26, 25, 22, 0.97);
+}
+
+.howto-panel-heading {
+    height: 46px;
+    margin-left: 8px;
+    font-size: 22px;
+    color: rgba(235, 235, 235, 0.68);
+    -unity-text-align: middle-left;
+}
+
+.howto-index-scroll,
+.howto-body-scroll {
+    flex-grow: 1;
+}
+
+.howto-index-list {
+    padding-right: 8px;
+}
+
+.howto-index-item {
+    min-height: 54px;
+    margin-bottom: 5px;
+    padding: 7px 10px 7px 12px;
+    flex-direction: row;
+    align-items: center;
+    border-left-width: 4px;
+    border-color: rgba(0, 0, 0, 0);
+    border-radius: 8px;
+}
+
+.howto-index-item.selected {
+    background-color: rgba(255, 214, 82, 0.18);
+    border-color: rgb(255, 214, 82);
+}
+
+.howto-index-icon {
+    width: 34px;
+    height: 34px;
+    margin-right: 10px;
+    -unity-background-scale-mode: scale-to-fit;
+}
+
+.howto-index-title {
+    flex-grow: 1;
+    font-size: 22px;
+    color: rgba(232, 232, 232, 0.88);
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+
+.howto-index-item.selected .howto-index-title {
+    color: rgb(255, 232, 151);
+}
+
+.howto-index-empty {
+    padding: 16px 8px;
+    font-size: 20px;
+    color: rgba(220, 220, 220, 0.56);
+    white-space: normal;
+}
+
+.howto-body-title {
+    min-height: 60px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom-width: 2px;
+    border-color: rgba(255, 214, 82, 0.56);
+    font-size: 36px;
+    color: rgb(255, 232, 151);
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+
+.howto-body-text {
+    padding-right: 18px;
+    padding-bottom: 24px;
+    font-size: 25px;
+    color: rgba(238, 238, 238, 0.91);
+    white-space: normal;
+    -unity-text-align: upper-left;
+}
+
+.howto-screen .menu-character-slot {
+    display: none;
+}

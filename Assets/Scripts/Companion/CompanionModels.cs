@@ -4,6 +4,7 @@ using System.Collections.Generic;
 [Serializable]
 public sealed class CompanionGameState
 {
+    public string selectionType = "none";
     public bool isPlaying;
     public string screen = "main_menu";
     public string trackId = string.Empty;
@@ -29,6 +30,16 @@ public sealed class CompanionGameState
     public int lastScore;
     public bool isGlobalBest;
     public bool isPersonalBest;
+    public string playlistId = string.Empty;
+    public string playlistName = string.Empty;
+    public int playlistTrackCount;
+    public int playlistPlayableCount;
+    public int playlistUnavailableCount;
+    public float playlistDuration;
+    public int currentPlaylistIndex = -1;
+    public string currentPlaylistTrackTitle = string.Empty;
+    public string[] playlistTracks = Array.Empty<string>();
+    public bool[] playlistTrackAvailable = Array.Empty<bool>();
 }
 
 [Serializable]
@@ -74,6 +85,9 @@ public sealed class CompanionTrackInfo
     public bool allowCompanionDownload;
     public bool downloadAllowed;
     public bool audioAvailable;
+    public float previewStartSeconds = -1f;
+    public float previewStartNormalized = -1f;
+    public float previewDurationSeconds = -1f;
 
     [NonSerialized] public string leaderboardKey = string.Empty;
     [NonSerialized] public string uploaderDeviceId = string.Empty;
@@ -637,6 +651,7 @@ public sealed class CompanionCapabilitiesResponse
 public sealed class CompanionCurrentTrackContext
 {
     public string mode = "idle";
+    public string selectionType = "none";
     public string screen = string.Empty;
     public bool isActivePlayer;
     public bool isRegisteredUser;
@@ -661,6 +676,16 @@ public sealed class CompanionCurrentTrackContext
     public string dogState = "sleeping";
     public bool downloadAllowed;
     public string sourceUrl = string.Empty;
+    public string playlistId = string.Empty;
+    public string playlistName = string.Empty;
+    public int playlistTrackCount;
+    public int playlistPlayableCount;
+    public int playlistUnavailableCount;
+    public float playlistDuration;
+    public int currentPlaylistIndex = -1;
+    public string currentPlaylistTrackTitle = string.Empty;
+    public string[] playlistTracks = Array.Empty<string>();
+    public bool[] playlistTrackAvailable = Array.Empty<bool>();
 }
 
 [Serializable]

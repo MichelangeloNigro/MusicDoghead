@@ -89,6 +89,31 @@ button {
   box-shadow: 0 0 14px #ff9d35;
 }
 
+.connection-banner {
+  position: sticky;
+  top: 72px;
+  z-index: 19;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 11px max(16px, calc((100vw - 760px) / 2 + 16px));
+  border-bottom: 1px solid rgba(255, 157, 53, .45);
+  background: rgba(74, 45, 12, .96);
+  color: #fff2d6;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .24);
+}
+
+.connection-banner > div { display: grid; gap: 2px; max-width: 650px; flex: 1; }
+.connection-banner span { color: rgba(255, 242, 214, .82); font-size: 12px; line-height: 1.4; }
+.connection-banner button { flex: 0 0 auto; padding: 8px 11px; border: 1px solid currentColor; border-radius: 9px; background: transparent; font-weight: 800; }
+.connection-banner.disconnected { border-color: rgba(255, 83, 104, .6); background: rgba(75, 20, 31, .97); color: #ffe1e7; }
+
+@media (max-width: 560px) {
+  .connection-banner { align-items: flex-start; gap: 10px; }
+  .connection-banner button { margin-top: 1px; }
+}
+
 .header-profile {
   width: 42px;
   height: 42px;
@@ -200,6 +225,31 @@ small {
 
 .now-playing {
   margin-top: 150px;
+}
+
+.playlist-position {
+  margin: 5px 0 0;
+  color: var(--ink);
+  font-weight: 850;
+}
+
+.playlist-track-preview {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 5px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.playlist-track-preview .unavailable {
+  color: #ff8a9a;
+  opacity: .78;
+}
+
+.playlist-track-preview .more-tracks {
+  margin-top: 2px;
+  color: var(--cyan);
+  font-weight: 800;
 }
 
 .progress {
@@ -499,6 +549,22 @@ button.rank-row:hover, button.rank-row:focus-visible { background: rgba(49, 219,
   margin: 20px 0 12px;
 }
 
+.upload-preflight {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: rgba(0, 0, 0, .18);
+}
+
+.upload-preflight div { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 10px; }
+.upload-preflight dt { color: var(--muted); font-size: 10px; font-weight: 900; letter-spacing: .08em; }
+.upload-preflight dd { min-width: 0; margin: 0; overflow-wrap: anywhere; font-size: 13px; font-weight: 750; text-align: right; }
+.upload-preflight .invalid { color: #ff7182; }
+.upload-preflight .valid { color: #4ee28a; }
+
 .upload-progress {
   display: grid;
   gap: 10px;
@@ -536,6 +602,9 @@ button.rank-row:hover, button.rank-row:focus-visible { background: rgba(49, 219,
 .upload-progress.done {
   border-color: rgba(78, 226, 138, .55);
 }
+
+.upload-recovery-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.upload-recovery-actions button { width: auto; min-height: 40px; margin: 0; }
 
 .youtube-placeholder {
   margin-top: 24px;
@@ -677,6 +746,22 @@ button.rank-row:hover, button.rank-row:focus-visible { background: rgba(49, 219,
   }
 }
 
+.preview-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.preview-button { margin-top: 10px; }
+.preview-button.active { border-color: var(--accent); color: var(--accent); }
+.preview-button.loading { cursor: wait; }
+.preview-button.failed { border-color: #ff7182; color: #ff9cab; }
+.preview-player {
+  position: fixed; right: 14px; bottom: 14px; z-index: 120;
+  max-width: min(420px, calc(100vw - 28px)); min-height: 52px;
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px;
+  border: 1px solid var(--accent); border-radius: 14px;
+  background: var(--panel); box-shadow: 0 10px 30px rgba(0, 0, 0, .45);
+}
+.preview-player span { min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.preview-player button { flex: 0 0 auto; margin: 0; }
+.preview-player audio { display: none; }
+
 .profile-card:first-child { margin-top: 0; }
 .profile-identity { display: flex; align-items: center; gap: 18px; }
 .profile-identity h1 { margin: 0 0 5px; letter-spacing: .12em; }
@@ -701,6 +786,8 @@ button.rank-row:hover, button.rank-row:focus-visible { background: rgba(49, 219,
 
 .session-badge { position: absolute; top: 18px; right: 18px; z-index: 3; padding: 7px 10px; border-radius: 999px; background: rgba(49,219,232,.16); color: var(--cyan); font-size: 10px; font-weight: 900; letter-spacing: .08em; }
 .session-badge.spectator { background: rgba(255,255,255,.08); color: var(--muted); }
+.join-confirmation { margin: 38px 0 8px; padding: 10px 12px; border: 1px solid rgba(49,219,232,.35); border-radius: 10px; background: rgba(49,219,232,.1); color: var(--cyan); font-size: 13px; font-weight: 800; line-height: 1.35; white-space: pre-line; }
+#uploadStatus { white-space: pre-line; }
 .track-stats-panel>div { display: flex; justify-content: space-around; margin-bottom: 15px; color: var(--muted); font-size: 12px; font-weight: 800; }
 .track-stats-panel b { color: var(--ink); font-size: 20px; margin-right: 4px; }
 .track-stats-panel button, .sort-panel button { white-space: nowrap; }
@@ -779,6 +866,23 @@ button.weekly-rank-row:hover, button.weekly-rank-row:focus-visible { border-colo
   white-space: nowrap;
 }
 .profile-tabs button.active, .score-filters button.active { background: var(--accent); color: #090b12; }
+.profile-tabs, .score-filters, .admin-tabs {
+  scroll-behavior: smooth;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.scroll-affordance.can-scroll-left {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 100%);
+}
+.scroll-affordance.can-scroll-right {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+}
+.scroll-affordance.can-scroll-left.can-scroll-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 calc(100% - 22px), transparent 100%);
+}
 .profile-tab { display: none; }
 .profile-tab.active { display: block; animation: page-in .18s ease both; }
 .profile-card { text-align: center; }
@@ -971,6 +1075,28 @@ button.danger:hover, button.danger:focus-visible { background: rgba(255, 84, 116
 .condition-pass { border-color: rgba(57, 220, 142, .4); }
 .condition-fail { border-color: rgba(255, 84, 116, .35); }
 .admin-overview .details { margin-top: 12px; }
+.admin-receipt { position: sticky; top: 84px; z-index: 8; margin: 0 0 12px; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--cyan); border-radius: 13px; background: rgba(17, 22, 33, .97); box-shadow: 0 12px 30px rgba(0,0,0,.3); }
+.admin-receipt strong, .admin-receipt span { display: block; }
+.admin-receipt span { margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.4; overflow-wrap: anywhere; }
+.admin-receipt.pending { border-left-color: var(--accent); }
+.admin-receipt.success { border-left-color: #39dc8e; }
+.admin-receipt.error { border-left-color: #ff5474; }
+.admin-confirm-overlay { z-index: 60; }
+.admin-confirm-card { width: min(92vw, 460px); }
+.admin-confirm-card h1 { margin-bottom: 8px; }
+.admin-confirm-target { margin: 0; padding: 11px 12px; border-left: 3px solid var(--accent); border-radius: 9px; background: var(--panel-2); color: var(--ink); font-weight: 900; overflow-wrap: anywhere; }
+.admin-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 18px; }
+.admin-confirm-actions button { width: 100%; margin: 0; padding: 13px; border-radius: 13px; font-weight: 900; }
+
+@media (max-width: 600px) {
+  .profile-tabs, .score-filters, .admin-tabs { padding-right: 24px; scrollbar-width: auto; }
+  .profile-tabs button, .score-filters button, .admin-tabs button { min-height: 44px; }
+  .admin-table { min-width: 560px; }
+  .admin-table th, .admin-table td { padding: 8px; }
+  .admin-table-wrap { scrollbar-color: var(--accent) var(--panel-2); scrollbar-width: auto; }
+  .admin-table-wrap.can-scroll-right::after { content: "Swipe for more \2192"; position: sticky; left: calc(100% - 128px); display: block; width: max-content; margin: -3px 7px 7px auto; padding: 5px 8px; border-radius: 999px; background: var(--accent); color: #090b12; font-size: 10px; font-weight: 900; pointer-events: none; }
+  .admin-actions .compact-action { flex: 1 1 145px; min-height: 42px; }
+}
 
 @media (min-width:700px) {
   .admin-card-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }

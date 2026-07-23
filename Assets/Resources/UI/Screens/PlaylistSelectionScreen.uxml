@@ -7,7 +7,7 @@
             <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
             <ui:Label name="playlist-title" text="PLAYLISTS" class="wheel-screen-title"/>
             <ui:VisualElement name="playlist-tab-strip" class="selection-tab-strip skinnable-strip png-target">
-                <ui:Label name="playlist-mode-label" text="PLAY PLAYLIST" class="selection-tab selection-mode-label"/>
+                <ui:Label name="playlist-mode-label" text="PLAYLISTS" class="selection-tab selection-mode-label"/>
                 <ui:Label name="playlist-difficulty-help" text="LEFT / RIGHT: DIFFICULTY" class="selection-tab selection-difficulty-help"/>
             </ui:VisualElement>
             <ui:VisualElement name="playlist-connector-prev" picking-mode="Ignore" class="sketch-connector connector-prev sprite-backed png-target connector-target"/>
@@ -76,6 +76,7 @@
             <ui:VisualElement name="playlist-detail-panel" class="selection-right-panel sketch-panel idle-target sprite-backed png-target skin-target">
                 <ui:VisualElement name="playlist-detail-bg" picking-mode="Ignore" class="ui-bg panel-bg"/>
                 <ui:Label name="playlist-detail-title" text="PLAYLIST" class="selection-detail-title"/>
+                <ui:Label name="playlist-summary" text="0 TRACKS" class="playlist-summary"/>
                 <ui:VisualElement name="playlist-columns" class="selection-playlist-columns">
                     <ui:VisualElement class="playlist-detail-column playlist-song-column">
                         <ui:Label text="SONGS" class="playlist-column-title"/>

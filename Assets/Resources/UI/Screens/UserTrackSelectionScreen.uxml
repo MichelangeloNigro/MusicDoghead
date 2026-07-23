@@ -5,9 +5,9 @@
         <ui:VisualElement name="page-transition-content" class="page-transition-content" style="flex-grow: 1;">
             <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
             <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
-            <ui:Label name="user-title" text="USER TRACKS" class="wheel-screen-title"/>
+            <ui:Label name="user-title" text="CUSTOM TRACKS" class="wheel-screen-title"/>
             <ui:VisualElement name="user-tab-strip" class="selection-tab-strip skinnable-strip png-target">
-                <ui:Label name="user-mode-label" text="LOCAL TRACK" class="selection-tab selection-mode-label"/>
+                <ui:Label name="user-mode-label" text="CUSTOM TRACKS" class="selection-tab selection-mode-label"/>
                 <ui:Label name="user-difficulty-help" text="LEFT / RIGHT: DIFFICULTY" class="selection-tab selection-difficulty-help"/>
             </ui:VisualElement>
             <ui:VisualElement name="user-connector-prev" picking-mode="Ignore" class="sketch-connector connector-prev sprite-backed png-target connector-target"/>

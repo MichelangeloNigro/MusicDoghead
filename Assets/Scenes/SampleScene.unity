@@ -1111,6 +1111,60 @@ MonoBehaviour:
   nameCharacters: ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-
   nameSlotCount: 5
   allowBackButtonInNameEntry: 1
+  howToPlaySections:
+  - id: basics
+    title: Basics
+    bodyText: "Choose a track and follow the approaching prompts. Match each prompt when it reaches the timing point. Keep the rhythm, protect your run, and finish the song."
+    icon: {fileID: 0}
+    sortOrder: 0
+  - id: inputs
+    title: Inputs
+    bodyText: "Cabinet controls: {CONFIRM} is the A / Confirm button, {BACK} is the B / Back button, and {UP} / {DOWN} are the vertical directions. Menu prompts always show the active bindings."
+    icon: {fileID: 0}
+    sortOrder: 10
+  - id: notes
+    title: Notes
+    bodyText: "Read the symbol on each incoming note and press the matching cabinet input at the timing point. Some notes ask for more than one input at once."
+    icon: {fileID: 0}
+    sortOrder: 20
+  - id: combos
+    title: Combos
+    bodyText: "Accurate consecutive hits build your combo. Missing a note breaks the current combo, so steady timing is more valuable than rushing."
+    icon: {fileID: 0}
+    sortOrder: 30
+  - id: forms
+    title: Forms
+    bodyText: "Your character presentation can evolve during a run. Strong play and the current chart determine the form shown as the song progresses."
+    icon: {fileID: 0}
+    sortOrder: 40
+  - id: score
+    title: Score
+    bodyText: "Timing judgements, combos, and run bonuses contribute to the final score. Results are saved to the appropriate song and difficulty leaderboard."
+    icon: {fileID: 0}
+    sortOrder: 50
+  - id: companion-app
+    title: Companion App
+    bodyText: "Scan the QR code on the main menu to join from a phone. The companion flow can identify the active player and connect profile progress to the arcade run."
+    icon: {fileID: 0}
+    sortOrder: 60
+  - id: uploads
+    title: Uploads
+    bodyText: "Community tracks appear under User Tracks after they are available to the cabinet. Choose one there and play it with the normal arcade controls."
+    icon: {fileID: 0}
+    sortOrder: 70
+  - id: weekly-challenge
+    title: Weekly Challenge
+    bodyText: "Weekly challenges are surfaced through the companion experience. Check the current challenge details there, then complete the requested arcade run."
+    icon: {fileID: 0}
+    sortOrder: 80
+  aboutChangelogEntries:
+  - versionLabel: "Current Update"
+    dateText: ""
+    title: "Instruction Booklet and Update Notes"
+    bodyText: "How To Play now has a topic index with scrollable articles. About now presents version-by-version changelog entries configured from the Unity Inspector."
+    sortOrder: 0
+  showApplicationVersionOnAbout: 1
+  informationPageScrollStep: 84
   restoreLeaderboardPassword: mazinga
   restoreLeaderboardPasswordCaseSensitive: 0
   restoreLeaderboardPasswordTimeoutSeconds: 20

@@ -78,6 +78,31 @@ public partial class RhythmArcadeFlow
         string trackId = string.Empty;
         string title = string.Empty;
         string artist = string.Empty;
+        string selectionType = "none";
+        RhythmPlaylist companionPlaylist = null;
+        bool playlistInProgress = !string.IsNullOrWhiteSpace(activePlaylistName) &&
+                                  (playlistTrackIndex >= 0 || awaitingPlaylistResult || state == ScreenState.TrackStarting);
+        if (state == ScreenState.PlaylistSelection)
+        {
+            List<RhythmPlaylist> availablePlaylists = GetPlaylists();
+            companionPlaylist = availablePlaylists.Count > 0
+                ? availablePlaylists[Mathf.Clamp(selectedPlaylist, 0, availablePlaylists.Count - 1)]
+                : null;
+            if (companionPlaylist != null) selectionType = "playlist";
+        }
+        else if (playlistInProgress)
+        {
+            companionPlaylist = GetPlaylists().FirstOrDefault(x =>
+                string.Equals(x.name, activePlaylistName, StringComparison.OrdinalIgnoreCase));
+            selectionType = "playlist";
+        }
+        else if (selectionScreen && state == ScreenState.UserTrackSelection && userTracks.Count > 0)
+            selectionType = "user_track";
+        else if (selectionScreen && state == ScreenState.SingleSelection && songNames.Count > 0)
+            selectionType = "single_track";
+        else if (retainTrack && companionActiveEntry != null)
+            selectionType = activeTrackIsUser && activeUserTrack != null ? "user_track" : "single_track";
+
         if (retainTrack && companionActiveEntry != null)
         {
             if (activeTrackIsUser && activeUserTrack != null)
@@ -111,23 +136,8 @@ public partial class RhythmArcadeFlow
             trackId = CompanionBuiltInTrackId(songName, selected);
             artist = metadata?.artist?.Trim() ?? string.Empty;
         }
-        else if (selectionScreen && state == ScreenState.PlaylistSelection)
-        {
-            List<RhythmPlaylist> availablePlaylists = GetPlaylists();
-            RhythmPlaylist playlist = availablePlaylists.Count > 0
-                ? availablePlaylists[Mathf.Clamp(selectedPlaylist, 0, availablePlaylists.Count - 1)]
-                : null;
-            string songName = playlist?.songNames?.FirstOrDefault(x => GetEntriesForSong(x).Count > 0) ?? string.Empty;
-            if (!string.IsNullOrWhiteSpace(songName))
-            {
-                RhythmChartLibraryEntry selected = GetEntriesForSong(songName).FirstOrDefault(x =>
-                    string.Equals(x.difficulty, GetSelectedDifficultyName(), StringComparison.OrdinalIgnoreCase)) ?? GetEntriesForSong(songName).FirstOrDefault();
-                RhythmTrackMetadata metadata = GetBuiltInMetadata(songName, selected);
-                title = string.IsNullOrWhiteSpace(metadata?.title) ? songName : metadata.title.Trim();
-                trackId = CompanionBuiltInTrackId(songName, selected);
-                artist = metadata?.artist?.Trim() ?? string.Empty;
-            }
-        }
+        // Playlist selection intentionally leaves the legacy track fields empty. The
+        // playlist is the selection; a track only becomes current after gameplay starts.
 
         int liveScore = scoreSystem != null ? scoreSystem.hiddenScore : 0;
         if (state == ScreenState.Clear || state == ScreenState.GameOver ||
@@ -141,16 +151,24 @@ public partial class RhythmArcadeFlow
         if (!string.IsNullOrWhiteSpace(leaderboard) && liveScore > 0)
             rank = 1 + LoadScores(leaderboard, activeDifficulty, legacyLeaderboard).Count(x => x.score > liveScore);
 
+        string companionDifficulty = retainTrack
+            ? RhythmChartGenerationDefaults.NormalizeDifficulty(activeDifficulty)
+            : selectionScreen ? GetSelectedDifficultyName()?.Trim().ToLowerInvariant() ?? string.Empty : string.Empty;
+        int playlistPlayableCount = CountPlaylistTracksAvailable(companionPlaylist, companionDifficulty);
+        bool[] playlistTrackAvailable = companionPlaylist?.songNames?
+            .Select(song => !string.IsNullOrWhiteSpace(song) && GetEntriesForSong(song).Any(x => x != null &&
+                string.Equals(x.difficulty, companionDifficulty, StringComparison.OrdinalIgnoreCase)))
+            .ToArray() ?? Array.Empty<bool>();
+
         return new CompanionGameState
         {
+            selectionType = selectionType,
             isPlaying = playing,
             screen = CompanionScreenName(),
             trackId = trackId,
             trackTitle = title,
             artist = artist,
-            difficulty = retainTrack
-                ? RhythmChartGenerationDefaults.NormalizeDifficulty(activeDifficulty)
-                : selectionScreen ? RhythmChartGenerationDefaults.NormalizeDifficulty(GetSelectedDifficultyName()) : string.Empty,
+            difficulty = companionDifficulty,
             playbackTime = retainTrack && gameController != null ? gameController.SongTime : 0f,
             duration = retainTrack && gameController != null ? gameController.SongDuration : 0f,
             score = liveScore,
@@ -161,10 +179,22 @@ public partial class RhythmArcadeFlow
             isPersonalBest = highScoreResultVisible && resultHasRegisteredPlayer && resultIsPersonalBest,
             dogState = (state == ScreenState.Hidden || state == ScreenState.Pause || state == ScreenState.TrackStarting) && started
                 ? "running"
-                : selectionScreen && !string.IsNullOrWhiteSpace(trackId) ? "standing" : "sleeping",
+                : selectionScreen && selectionType != "none" ? "standing" : "sleeping",
             volume = AudioListener.volume,
-            isTrackSelected = selectionScreen && !string.IsNullOrWhiteSpace(trackId),
-            canSortTracks = sortableSelection
+            isTrackSelected = selectionScreen && selectionType != "none",
+            canSortTracks = sortableSelection,
+            playlistId = companionPlaylist == null ? string.Empty : "playlist:" + companionPlaylist.name,
+            playlistName = companionPlaylist?.name ?? string.Empty,
+            playlistTrackCount = companionPlaylist?.songNames?.Count ?? 0,
+            playlistPlayableCount = playlistPlayableCount,
+            playlistUnavailableCount = Mathf.Max(0, (companionPlaylist?.songNames?.Count ?? 0) - playlistPlayableCount),
+            playlistDuration = Mathf.Max(0f, GetPlaylistTotalDuration(companionPlaylist)),
+            currentPlaylistIndex = playlistInProgress ? playlistTrackIndex : -1,
+            currentPlaylistTrackTitle = playlistInProgress && state == ScreenState.TrackStarting && !string.IsNullOrWhiteSpace(playlistStartingSongName)
+                ? playlistStartingSongName
+                : playlistInProgress ? title : string.Empty,
+            playlistTracks = companionPlaylist?.songNames?.ToArray() ?? Array.Empty<string>(),
+            playlistTrackAvailable = playlistTrackAvailable
         };
     }
 
@@ -265,6 +295,7 @@ public partial class RhythmArcadeFlow
         }
         selectedDifficulty = difficultyIndex;
         DrawSongSelection();
+        RequestSelectedSongPreview();
         message = "Weekly challenge selected. Press confirm on the arcade when ready.";
         return true;
     }
@@ -309,6 +340,8 @@ public partial class RhythmArcadeFlow
                 metadata?.sourceUrl, metadata?.sourcePlatform,
                 metadata?.originalSource, metadata?.originalTrackId, metadata?.tags,
                 metadata?.overrideCompanionDownload ?? false, metadata?.allowCompanionDownload ?? true,
+                metadata?.previewStartSeconds ?? -1f, metadata?.previewStartNormalized ?? -1f,
+                metadata?.previewDurationSeconds ?? -1f,
                 songName));
         }
 
@@ -327,6 +360,8 @@ public partial class RhythmArcadeFlow
                 track.metadata?.audioFile, track.metadata?.sourceUrl, track.metadata?.sourcePlatform,
                 track.metadata?.originalSource, track.metadata?.originalTrackId, track.metadata?.tags,
                 track.metadata?.overrideCompanionDownload ?? false, track.metadata?.allowCompanionDownload ?? true,
+                track.metadata?.previewStartSeconds ?? -1f, track.metadata?.previewStartNormalized ?? -1f,
+                track.metadata?.previewDurationSeconds ?? -1f,
                 track.LeaderboardName));
         }
 
@@ -354,6 +389,9 @@ public partial class RhythmArcadeFlow
         string[] tags,
         bool overrideCompanionDownload,
         bool allowCompanionDownload,
+        float previewStartSeconds,
+        float previewStartNormalized,
+        float previewDurationSeconds,
         string legacyLeaderboardName)
     {
         CompanionTrackInfo track = new()
@@ -382,7 +420,10 @@ public partial class RhythmArcadeFlow
             originalTrackId = originalTrackId?.Trim() ?? string.Empty,
             tags = tags ?? Array.Empty<string>(),
             overrideCompanionDownload = overrideCompanionDownload,
-            allowCompanionDownload = allowCompanionDownload
+            allowCompanionDownload = allowCompanionDownload,
+            previewStartSeconds = previewStartSeconds,
+            previewStartNormalized = previewStartNormalized,
+            previewDurationSeconds = previewDurationSeconds
         };
 
         foreach (string difficulty in track.availableDifficulties)
