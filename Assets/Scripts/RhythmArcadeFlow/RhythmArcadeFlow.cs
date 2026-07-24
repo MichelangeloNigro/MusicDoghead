@@ -25,13 +25,6 @@ public enum MenuIdleReturnTarget
     MainMenu
 }
 
-public enum AttractScreen
-{
-    Title,
-    GameplayPreview,
-    DogTip
-}
-
 [DisallowMultipleComponent]
 [RequireComponent(typeof(CompanionServerManager))]
 [DefaultExecutionOrder(-1000)]
@@ -156,16 +149,14 @@ public partial class RhythmArcadeFlow : MonoBehaviour
 
     [Header("Starting Menu Attract Cycle")]
     [SerializeField] private bool enableAttractCycle = true;
+    [Tooltip("Seconds the complete title card remains visible before fading to the gameplay demo.")]
     [SerializeField, Min(2f)] private float attractCycleSeconds = 8f;
-    [SerializeField] private List<AttractScreen> attractScreens = new()
-    {
-        AttractScreen.Title,
-        AttractScreen.GameplayPreview
-    };
 
     [Header("Starting Menu Gameplay Backdrop")]
     [Tooltip("Runs a scoreless obstacle simulation over the real gameplay scene while the starting menu is open.")]
     [SerializeField] private bool enableTitleGameplayBackdrop = true;
+    [SerializeField, Min(1f)] private float titleGameplayDurationSeconds = 10f;
+    [SerializeField, Min(0.1f)] private float titleGameplayFadeSeconds = 1.25f;
     [SerializeField, Min(0.25f)] private float titleGameplaySpawnInterval = 0.8f;
     [SerializeField, Min(0.5f)] private float titleGameplayTravelSeconds = 2.8f;
 
@@ -299,10 +290,11 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private float currentDogTipShownAt;
     private float nextDogTipChangeAt;
     private float lastMenuInputAt;
-    private int attractScreenIndex;
-    private float attractScreenChangedAt;
     private bool attractModeActive;
     private bool titleGameplayBackdropActive;
+    private TitleAttractPhase titleAttractPhase;
+    private float titleAttractPhaseStartedAt;
+    private float titleGameplayTargetVolume;
     private float nextTitleGameplaySpawnAt;
     private readonly List<TitleGameplayObstacle> titleGameplayObstacles = new();
 
@@ -311,6 +303,14 @@ public partial class RhythmArcadeFlow : MonoBehaviour
         public RhythmObstacle obstacle;
         public float spawnedAt;
         public float travelSeconds;
+    }
+
+    private enum TitleAttractPhase
+    {
+        TitleHold,
+        FadeToGameplay,
+        GameplayHold,
+        FadeToTitle
     }
 
     public static bool IsGameplayPaused { get; private set; }

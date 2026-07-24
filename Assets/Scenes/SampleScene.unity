@@ -1157,10 +1157,9 @@ MonoBehaviour:
   idleReturnTarget: 0
   enableAttractCycle: 1
   attractCycleSeconds: 8
-  attractScreens:
-  - 0
-  - 1
   enableTitleGameplayBackdrop: 1
+  titleGameplayDurationSeconds: 10
+  titleGameplayFadeSeconds: 1.25
   titleGameplaySpawnInterval: 0.8
   titleGameplayTravelSeconds: 2.8
   howToPlaySections:

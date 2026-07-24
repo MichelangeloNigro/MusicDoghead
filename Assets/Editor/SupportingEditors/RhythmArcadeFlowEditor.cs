@@ -19,7 +19,10 @@ public class RhythmArcadeFlowEditor : Editor
         DrawSection("Required Gameplay References", "gameController", "scoreSystem", "evolutionSystem", "characterRenderer", "characterPresentation", "chartLibrary");
         DrawSection("Startup and Player Input", "showTitleScreenOnAwake", "showSongSelectionOnAwake", "clearScreenSeconds", "inputDebounceSeconds", "nameSlotCount", "allowBackButtonInNameEntry");
         DrawSection("Dog Tips", "enableDogTips", "dogTipChangeSeconds", "dogTipFadeSeconds", "dogTipRandomize", "dogTips");
-        DrawSection("Menu / Attract Loop", "enableMenuIdleReturn", "menuIdleReturnSeconds", "idleReturnTarget", "enableAttractCycle", "attractCycleSeconds", "attractScreens");
+        DrawSection("Menu / Attract Loop", "enableMenuIdleReturn", "menuIdleReturnSeconds", "idleReturnTarget",
+            "enableAttractCycle", "attractCycleSeconds", "enableTitleGameplayBackdrop",
+            "titleGameplayDurationSeconds", "titleGameplayFadeSeconds",
+            "titleGameplaySpawnInterval", "titleGameplayTravelSeconds");
         DrawSection("Song Selection Preview", "enableSongPreviews", "previewStartNormalized", "previewDurationSeconds", "previewFadeSeconds", "previewVolume", "previewSelectionDelaySeconds", "previewAudioSource");
         DrawSection("How To Play Booklet", "howToPlaySections");
         DrawSection("About Changelog", "aboutChangelogEntries", "showApplicationVersionOnAbout", "informationPageScrollStep");

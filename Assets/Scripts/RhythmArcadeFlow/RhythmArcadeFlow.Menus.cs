@@ -20,9 +20,7 @@ public partial class RhythmArcadeFlow
         if (newState == ScreenState.Title)
         {
             attractModeActive = true;
-            attractScreenIndex = FindFirstAttractScreenIndex(AttractScreen.Title);
-            attractScreenChangedAt = Time.unscaledTime;
-            StopTitleGameplayBackdrop();
+            ResetTitleAttractSequence();
         }
         else if (oldState == ScreenState.Title)
         {
@@ -43,13 +41,8 @@ public partial class RhythmArcadeFlow
         if (state != ScreenState.Title)
             return;
 
+        UpdateTitleAttractSequence();
         UpdateTitleGameplayBackdrop();
-        if (enableAttractCycle && attractModeActive &&
-            Time.unscaledTime - attractScreenChangedAt >= Mathf.Max(2f, attractCycleSeconds))
-        {
-            AdvanceAttractScreen();
-        }
-
         UpdateTitleAttractAnimation();
     }
 
@@ -101,71 +94,125 @@ public partial class RhythmArcadeFlow
 
     private void DrawTitleScreen()
     {
-        ApplyAttractScreen();
+        ApplyTitleAttractPresentation();
     }
 
     private void ExitAttractModeImmediately()
     {
         attractModeActive = false;
-        attractScreenIndex = FindFirstAttractScreenIndex(AttractScreen.Title);
-        attractScreenChangedAt = Time.unscaledTime;
-        ApplyAttractScreen(AttractScreen.Title);
+        StopTitleGameplayBackdrop();
+        titleAttractPhase = TitleAttractPhase.TitleHold;
+        titleAttractPhaseStartedAt = Time.unscaledTime;
+        SetTitlePresentationOpacity(1f);
     }
 
-    private void AdvanceAttractScreen()
+    private void ResetTitleAttractSequence()
     {
-        attractScreenChangedAt = Time.unscaledTime;
-        if (attractScreens == null || attractScreens.Count == 0)
+        StopTitleGameplayBackdrop();
+        titleAttractPhase = TitleAttractPhase.TitleHold;
+        titleAttractPhaseStartedAt = Time.unscaledTime;
+        SetTitlePresentationOpacity(1f);
+    }
+
+    private void UpdateTitleAttractSequence()
+    {
+        if (!enableAttractCycle || !enableTitleGameplayBackdrop || !attractModeActive)
         {
-            ApplyAttractScreen(AttractScreen.Title);
+            if (titleAttractPhase != TitleAttractPhase.TitleHold || titleGameplayBackdropActive)
+                ResetTitleAttractSequence();
             return;
         }
 
-        for (int attempt = 0; attempt < attractScreens.Count; attempt++)
+        float elapsed = Time.unscaledTime - titleAttractPhaseStartedAt;
+        float fadeSeconds = Mathf.Max(0.1f, titleGameplayFadeSeconds);
+        switch (titleAttractPhase)
         {
-            attractScreenIndex = Mod(attractScreenIndex + 1, attractScreens.Count);
-            AttractScreen candidate = attractScreens[attractScreenIndex];
-            if (candidate != AttractScreen.DogTip)
+            case TitleAttractPhase.TitleHold:
+                SetTitlePresentationOpacity(1f);
+                if (elapsed >= Mathf.Max(2f, attractCycleSeconds))
+                    BeginTitleAttractPhase(TitleAttractPhase.FadeToGameplay);
+                break;
+
+            case TitleAttractPhase.FadeToGameplay:
             {
-                ApplyAttractScreen(candidate);
-                return;
+                float t = Mathf.Clamp01(elapsed / fadeSeconds);
+                SetTitlePresentationOpacity(1f - t);
+                SetTitleGameplayMusicVolume(titleGameplayTargetVolume * t);
+                if (t >= 1f)
+                    BeginTitleAttractPhase(TitleAttractPhase.GameplayHold);
+                break;
+            }
+
+            case TitleAttractPhase.GameplayHold:
+                SetTitlePresentationOpacity(0f);
+                SetTitleGameplayMusicVolume(titleGameplayTargetVolume);
+                if (elapsed >= Mathf.Max(1f, titleGameplayDurationSeconds))
+                    BeginTitleAttractPhase(TitleAttractPhase.FadeToTitle);
+                break;
+
+            case TitleAttractPhase.FadeToTitle:
+            {
+                float t = Mathf.Clamp01(elapsed / fadeSeconds);
+                SetTitlePresentationOpacity(t);
+                SetTitleGameplayMusicVolume(titleGameplayTargetVolume * (1f - t));
+                if (t >= 1f)
+                    BeginTitleAttractPhase(TitleAttractPhase.TitleHold);
+                break;
             }
         }
-
-        ApplyAttractScreen(AttractScreen.Title);
     }
 
-    private int FindFirstAttractScreenIndex(AttractScreen desired)
+    private void BeginTitleAttractPhase(TitleAttractPhase phase)
     {
-        if (attractScreens == null || attractScreens.Count == 0)
-            return 0;
-        int index = attractScreens.IndexOf(desired);
-        return index >= 0 ? index : 0;
+        titleAttractPhase = phase;
+        titleAttractPhaseStartedAt = Time.unscaledTime;
+
+        switch (phase)
+        {
+            case TitleAttractPhase.TitleHold:
+                StopTitleGameplayBackdrop();
+                SetTitlePresentationOpacity(1f);
+                return;
+            case TitleAttractPhase.FadeToGameplay:
+                StartTitleGameplayBackdrop();
+                SetTitlePresentationOpacity(1f);
+                SetTitleGameplayMusicVolume(0f);
+                return;
+            case TitleAttractPhase.GameplayHold:
+                SetTitlePresentationOpacity(0f);
+                SetTitleGameplayMusicVolume(titleGameplayTargetVolume);
+                return;
+            case TitleAttractPhase.FadeToTitle:
+                SetTitlePresentationOpacity(0f);
+                return;
+        }
     }
 
-    private AttractScreen CurrentAttractScreen()
+    private void ApplyTitleAttractPresentation()
     {
-        if (!enableAttractCycle || !attractModeActive || attractScreens == null || attractScreens.Count == 0)
-            return AttractScreen.Title;
-        AttractScreen screen = attractScreens[Mod(attractScreenIndex, attractScreens.Count)];
-        return screen == AttractScreen.DogTip ? AttractScreen.GameplayPreview : screen;
+        float fadeSeconds = Mathf.Max(0.1f, titleGameplayFadeSeconds);
+        float elapsed = Time.unscaledTime - titleAttractPhaseStartedAt;
+        float opacity = titleAttractPhase switch
+        {
+            TitleAttractPhase.FadeToGameplay => 1f - Mathf.Clamp01(elapsed / fadeSeconds),
+            TitleAttractPhase.GameplayHold => 0f,
+            TitleAttractPhase.FadeToTitle => Mathf.Clamp01(elapsed / fadeSeconds),
+            _ => 1f
+        };
+        SetTitlePresentationOpacity(opacity);
     }
 
-    private void ApplyAttractScreen()
+    private void SetTitlePresentationOpacity(float opacity)
     {
-        ApplyAttractScreen(CurrentAttractScreen());
+        VisualElement presentation = root?.Q<VisualElement>("title-presentation");
+        if (presentation != null)
+            presentation.style.opacity = Mathf.Clamp01(opacity);
     }
 
-    private void ApplyAttractScreen(AttractScreen screen)
+    private void SetTitleGameplayMusicVolume(float volume)
     {
-        if (root == null || state != ScreenState.Title)
-            return;
-
-        SetVisible(root.Q<VisualElement>("attract-title-panel"), screen == AttractScreen.Title);
-        if (screen == AttractScreen.GameplayPreview)
-            StartTitleGameplayBackdrop();
-        else
-            StopTitleGameplayBackdrop();
+        if (titleGameplayBackdropActive && previewAudioSource != null)
+            previewAudioSource.volume = Mathf.Clamp01(volume);
     }
 
     private void UpdateTitleAttractAnimation()
@@ -178,9 +225,6 @@ public partial class RhythmArcadeFlow
         if (prompt != null)
             prompt.style.opacity = pulse;
 
-        VisualElement title = root.Q<VisualElement>("attract-title-panel");
-        if (title != null && CurrentAttractScreen() == AttractScreen.Title)
-            title.style.opacity = Mathf.Clamp01((Time.unscaledTime - attractScreenChangedAt) / 0.35f);
     }
 
     private void UpdateDogTips()
@@ -271,14 +315,16 @@ public partial class RhythmArcadeFlow
         float start = metadata != null && metadata.previewStartSeconds >= 0f
             ? metadata.previewStartSeconds
             : clip.length * normalized;
-        float demoDuration = Mathf.Max(2f, attractCycleSeconds);
-        if (clip.length - start < Mathf.Min(2f, demoDuration))
-            start = 0f;
+        float demoDuration = Mathf.Max(1f, titleGameplayDurationSeconds) +
+            Mathf.Max(0.1f, titleGameplayFadeSeconds) * 2f;
+        if (clip.length - start < demoDuration)
+            start = Mathf.Max(0f, clip.length - demoDuration - 0.05f);
 
+        titleGameplayTargetVolume = Mathf.Clamp01(previewVolume);
         previewAudioSource.Stop();
         previewAudioSource.clip = clip;
         previewAudioSource.time = Mathf.Clamp(start, 0f, Mathf.Max(0f, clip.length - 0.05f));
-        previewAudioSource.volume = Mathf.Clamp01(previewVolume);
+        previewAudioSource.volume = 0f;
         previewAudioSource.loop = false;
         previewAudioSource.Play();
     }
@@ -325,6 +371,7 @@ public partial class RhythmArcadeFlow
             previewAudioSource.clip = null;
         }
         titleGameplayBackdropActive = false;
+        titleGameplayTargetVolume = 0f;
 
         for (int i = titleGameplayObstacles.Count - 1; i >= 0; i--)
         {

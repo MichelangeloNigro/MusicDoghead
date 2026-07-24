@@ -3,8 +3,17 @@
     <Style src="project://database/Assets/Resources/UI/Screens/TitleScreen.uss?fileID=7433441132597879392&amp;guid=db3d5d1b47ccf84469032e12d1453390&amp;type=3#TitleScreen"/>
     <ui:VisualElement name="title-screen" class="screen vribon-screen page-root title-screen">
         <ui:VisualElement name="page-transition-content" class="page-transition-content" style="flex-grow: 1;">
-            <ui:VisualElement name="attract-title-panel" class="attract-panel attract-title-panel">
-                <ui:VisualElement name="title-animation" class="title-animation idle-target sprite-backed png-target skin-target uses-png-background"/>
+            <ui:VisualElement name="title-presentation" picking-mode="Ignore" class="title-presentation">
+                <ui:VisualElement name="title-backdrop" picking-mode="Ignore" class="title-backdrop"/>
+                <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
+                <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
+                <ui:VisualElement name="attract-title-panel" class="attract-panel attract-title-panel">
+                    <ui:VisualElement name="title-animation" class="title-animation sketch-panel idle-target sprite-backed png-target skin-target">
+                        <ui:Label text="DOGBEAT" class="title-mark"/>
+                        <ui:Label text="ARCADE RHYTHM • BIG SCORE • GOOD DOG" class="title-kicker"/>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label name="title-credits" text="DOGBEAT  •  A GAME BY MICHELANGELO" class="title-credits"/>
             </ui:VisualElement>
             <ui:Label name="title-prompt" text="PRESS START / CONFIRM" class="title-prompt idle-target"/>
         </ui:VisualElement>
