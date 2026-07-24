@@ -414,6 +414,8 @@ public sealed partial class CompanionServerManager
             int best = same.Select(x => x.score).DefaultIfEmpty(0).Max();
             return new CompanionScoreRecord
             {
+                id = same.Where(x => x.score == attempt.score && !string.IsNullOrWhiteSpace(x.id))
+                    .OrderBy(x => x.rankPosition).Select(x => x.id).FirstOrDefault() ?? string.Empty,
                 trackId = attempt.trackId, trackTitle = attempt.trackTitle, difficulty = attempt.difficulty,
                 score = attempt.score, rankPosition = rank, timestampUtc = attempt.endedAtUtc,
                 endReason = attempt.endReason.ToString(), progressNormalized = attempt.progressNormalized,
@@ -457,8 +459,9 @@ public sealed partial class CompanionServerManager
             .Take(50)
             .Select(x => new CompanionPublicBestScoreInfo
             {
+                id = x.id,
                 trackId = x.trackId, trackTitle = x.trackTitle, difficulty = x.difficulty,
-                score = x.score, rankPosition = x.rankPosition
+                score = x.score, rankPosition = x.rankPosition, timestampUtc = x.timestampUtc
             }).ToList();
         List<AchievementDefinition> unlockedAchievements = Achievements
             .Where(x => ContainsId(user.unlockedAchievementIds, x.id))

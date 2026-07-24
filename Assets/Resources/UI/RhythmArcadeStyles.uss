@@ -873,9 +873,12 @@
 }
 
 .result-recap {
-    font-size: 21px;
+    min-height: 132px;
+    font-size: 22px;
     -unity-font-style: bold;
+    letter-spacing: 0.4px;
     white-space: normal;
+    -unity-text-align: upper-left;
 }
 
 .result-song-breakdown {
@@ -886,7 +889,7 @@
 }
 .score-line { min-height: 42px; font-size: 31px; -unity-text-align: middle-right; white-space: normal; }
 .score-total { min-height: 60px; font-size: 48px; -unity-text-align: middle-right; }
-.score-rule { height: 2px; background-color: rgba(230,230,230,0.58); margin-top: 12px; margin-bottom: 12px; }
+.score-rule { height: 2px; background-color: rgba(230,230,230,0.72); margin-top: 14px; margin-bottom: 14px; }
 .character {
     position: absolute;
     left: 72px;

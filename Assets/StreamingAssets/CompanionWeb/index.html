@@ -520,6 +520,38 @@
     </div>
   </div>
 
+  <div id="scoreShareOverlay" class="score-share-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="scoreShareHeading">
+    <div class="score-share-dialog">
+      <div class="score-share-header">
+        <div><span class="eyebrow">SCORE SHARE CARD</span><h1 id="scoreShareHeading">Dogbeat high score</h1></div>
+        <button id="scoreShareClose" class="secondary compact-action" type="button" aria-label="Close score card">Close</button>
+      </div>
+      <article id="scoreShareCard" class="score-share-card">
+        <div class="score-share-brand">DOGBEAT</div>
+        <div class="score-share-main">
+          <div class="score-share-player">
+            <div class="score-share-avatar-wrap">
+              <div class="score-share-avatar"><img id="scoreShareAvatar" class="hidden" alt=""><span id="scoreShareAvatarFallback">?</span></div>
+              <div id="scoreShareAchievement" class="score-share-achievement hidden"></div>
+            </div>
+            <strong id="scoreShareUsername">-----</strong>
+            <span id="scoreShareTitle"></span>
+          </div>
+          <div class="score-share-animation"><img id="scoreShareAnimation" class="hidden" alt="Presentation animation"><span id="scoreShareAnimationBlank">HIGH SCORE</span></div>
+        </div>
+        <div class="score-share-score" id="scoreShareScore">0</div>
+        <div class="score-share-track" id="scoreShareTrack">Unknown track</div>
+        <div class="score-share-meta"><span id="scoreShareDifficulty">-</span><span id="scoreShareRank">UNRANKED</span><span id="scoreShareDate">DATE UNKNOWN</span></div>
+      </article>
+      <p id="scoreShareStatus" class="muted" aria-live="polite"></p>
+      <div class="score-share-actions">
+        <button id="scoreShareButton" class="primary" type="button">Share PNG</button>
+        <button id="scoreDownloadButton" class="secondary" type="button">Download PNG</button>
+        <button id="scoreCopyLinkButton" class="secondary" type="button">Copy link</button>
+      </div>
+    </div>
+  </div>
+
   <div id="setup" class="setup-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
     <form id="setupForm" class="setup-card">
       <span class="eyebrow">WELCOME TO DOGBEAT</span>
@@ -531,6 +563,6 @@
     </form>
   </div>
 
-  <script src="/companion.js?v=16" defer></script>
+  <script src="/companion.js?v=17" defer></script>
 </body>
 </html>

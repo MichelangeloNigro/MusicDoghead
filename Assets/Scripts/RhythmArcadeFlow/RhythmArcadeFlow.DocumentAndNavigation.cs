@@ -207,6 +207,9 @@ public partial class RhythmArcadeFlow
             case ScreenState.HighScoreCinematic:
                 DrawHighScoreContents();
                 break;
+            case ScreenState.Title:
+                DrawTitleScreen();
+                break;
             case ScreenState.MainMenu:
                 DrawMainMenu();
                 break;
@@ -250,6 +253,7 @@ public partial class RhythmArcadeFlow
         ConfigureCharacterPresentationForState(newState);
         stateEnteredAt = Time.unscaledTime;
         inputEnabledAt = stateEnteredAt + inputDebounceSeconds;
+        HandleMenuLoopScreenChanged(oldState, newState);
 
         bool visible = newState != ScreenState.Hidden;
         if (document == null)

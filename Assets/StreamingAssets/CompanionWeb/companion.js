@@ -5,6 +5,7 @@
   const $ = id => document.getElementById(id);
   const storedVolume = Number(localStorage.getItem(storage.volume) ?? 1);
   const initialJoinToken = new URLSearchParams(location.search).get('join') || '';
+  const initialScoreId = new URLSearchParams(location.search).get('score') || '';
   const app = {
     deviceId: localStorage.getItem(storage.device) || createDeviceId(),
     username: (localStorage.getItem(storage.username) || '').toUpperCase(),
@@ -54,7 +55,10 @@
     generationBusy: false,
     uploadPolling: false,
     currentUploadJobId: sessionStorage.getItem(storage.uploadJob) || '',
-    joinConfirmationTimer: 0
+    joinConfirmationTimer: 0,
+    sharedScore: null,
+    shareAnimationTimer: 0,
+    shareAnimationFrame: 0
   };
   localStorage.setItem(storage.device, app.deviceId);
 
@@ -136,9 +140,9 @@
     const confirmation = $('joinConfirmation');
     if (!confirmation || !validUsername(username)) return;
     window.clearTimeout(app.joinConfirmationTimer);
-    confirmation.textContent = `Now playing as ${username}\nScores will be saved to this profile`;
+    confirmation.textContent = `Now playing as ${username}`;
     confirmation.classList.remove('hidden');
-    app.joinConfirmationTimer = window.setTimeout(() => confirmation.classList.add('hidden'), 4000);
+    app.joinConfirmationTimer = window.setTimeout(() => confirmation.classList.add('hidden'), 3200);
   }
   async function refreshSession() {
     try { app.isCurrentPlayer = Boolean((await api('/api/session')).isCurrentPlayer); }
@@ -442,7 +446,8 @@
         const username = String(entry.username || '').toUpperCase();
         const tag = validUsername(username) ? 'button' : 'div';
         const profile = validUsername(username) ? ` data-public-profile="${escapeHtml(username)}" type="button" aria-label="Open ${escapeHtml(username)} public profile"` : '';
-        return `<${tag} class="rank-row ${username === app.username ? 'me' : ''}"${profile}><strong>#${entry.position}</strong><span>${escapeHtml(username || '-----')}</span><span class="points">${Number(entry.score).toLocaleString()}</span></${tag}>`;
+        const share = entry.runId ? `<button class="secondary share-score-button" data-share-score="${escapeHtml(entry.runId)}" type="button">Share</button>` : '';
+        return `<div class="rank-row-with-share"><${tag} class="rank-row ${username === app.username ? 'me' : ''}"${profile}><strong>#${entry.position}</strong><span>${escapeHtml(username || '-----')}</span><span class="points">${Number(entry.score).toLocaleString()}</span></${tag}>${share}</div>`;
       }).join('')
       : emptyCard(emptyText || 'No scores yet.');
   }
@@ -531,24 +536,26 @@
   }
   function resolvePreviewTrack(rawId) {
     const id = String(rawId || '').trim();
-    return app.tracks.find(track => track.id === id) ||
-      app.tracks.find(track => track.id === `user:${id}`) ||
-      app.tracks.find(track => track.id.endsWith(`:${id}`));
+    const normalized = id.toLowerCase();
+    return app.tracks.find(track => String(track.id || '').toLowerCase() === normalized) ||
+      app.tracks.find(track => String(track.id || '').toLowerCase() === `user:${normalized}`);
   }
   function previewButton(trackId, available, label = 'Preview') {
-    return `<button class="primary preview-button" type="button" data-preview-track="${escapeHtml(trackId)}" ${available ? '' : 'disabled'}>${escapeHtml(available ? label : 'Preview unavailable')}</button>`;
+    return `<button class="primary preview-button" type="button" data-preview-track="${escapeHtml(trackId)}" data-preview-available="${available ? 'true' : 'false'}" ${available ? '' : 'disabled'}>${escapeHtml(available ? label : 'Audio missing')}</button>`;
   }
   function updatePreviewButtons() {
     document.querySelectorAll('[data-preview-track]').forEach(button => {
       const buttonTrack = resolvePreviewTrack(button.dataset.previewTrack);
       const selected = Boolean(app.previewTrackId) && buttonTrack && buttonTrack.id === app.previewTrackId;
-      const available = Boolean(buttonTrack && buttonTrack.audioAvailable);
+      const available = buttonTrack
+        ? Boolean(buttonTrack.audioAvailable)
+        : button.dataset.previewAvailable === 'true';
       const loading = selected && app.previewState === 'loading';
       const playing = selected && app.previewState === 'playing';
       const failed = selected && app.previewState === 'failed';
-      button.textContent = !available ? 'Preview unavailable' : loading ? 'Loading preview…' : playing ? 'Stop preview' : failed ? 'Preview unavailable' : (button.dataset.previewLabel || 'Preview');
+      button.textContent = !available ? 'Audio missing' : loading ? 'Loading preview…' : playing ? 'Stop preview' : failed ? 'Preview failed' : (button.dataset.previewLabel || 'Preview');
       button.disabled = !available || loading;
-      button.title = !available ? 'Audio is missing for this track.' : failed ? app.previewError : '';
+      button.title = !available ? 'The audio file is missing for this track.' : failed ? app.previewError : '';
       button.classList.toggle('active', playing);
       button.classList.toggle('loading', loading);
       button.classList.toggle('failed', failed);
@@ -587,13 +594,63 @@
     $('previewStatus').textContent = 'Preview stopped';
     updatePreviewButtons();
   }
+  async function checkPreviewEndpoint(url) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const response = await fetch(url, {
+        headers: { Range: 'bytes=0-0' },
+        cache: 'no-store',
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        const endpointMessage = String(payload.error || '').toLowerCase();
+        const error = new Error(payload.error || `Preview endpoint failed (${response.status}).`);
+        error.previewReason = response.status === 415 || endpointMessage.includes('unsupported')
+          ? 'Unsupported audio source.'
+          : endpointMessage.includes('audio file missing')
+            ? 'Audio file missing.'
+            : endpointMessage.includes('track unavailable')
+              ? 'Track unavailable.'
+              : `Preview endpoint failed (${response.status}).`;
+        throw error;
+      }
+      const contentType = String(response.headers.get('Content-Type') || '').toLowerCase();
+      if (!contentType.startsWith('audio/')) {
+        const error = new Error('Preview endpoint returned a non-audio response.');
+        error.previewReason = 'Preview endpoint failed: the response was not audio.';
+        throw error;
+      }
+      if (response.body) await response.body.cancel();
+    } catch (error) {
+      if (error && error.name === 'AbortError')
+        throw new DOMException('Preview request timed out.', 'TimeoutError');
+      if (error && error.previewReason) throw error;
+      const endpointError = new Error(error?.message || 'Preview endpoint could not be reached.');
+      endpointError.previewReason = 'Preview endpoint failed. Check the arcade connection and try again.';
+      throw endpointError;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
   async function startTrackPreview(rawId, fallbackLabel = 'Track') {
     if (app.previewState === 'loading') return;
     if (!app.tracks.length) await loadTracks();
-    const track = resolvePreviewTrack(rawId);
-    if (!track || !track.audioAvailable) {
+    let track = resolvePreviewTrack(rawId);
+    if (!track) {
+      await loadTracks();
+      track = resolvePreviewTrack(rawId);
+    }
+    if (!track) {
       $('previewPlayer').classList.remove('hidden');
-      $('previewStatus').textContent = `${track?.title || fallbackLabel}: preview unavailable because audio is missing.`;
+      $('previewStatus').textContent = `${fallbackLabel}: track unavailable. Refresh the track list and try again.`;
+      updatePreviewButtons();
+      return;
+    }
+    if (!track.audioAvailable) {
+      $('previewPlayer').classList.remove('hidden');
+      $('previewStatus').textContent = `${track.title || fallbackLabel}: audio file missing.`;
       updatePreviewButtons();
       return;
     }
@@ -608,17 +665,19 @@
     $('previewPlayer').classList.remove('hidden');
     $('previewStatus').textContent = `${track.title || fallbackLabel} · Loading preview…`;
     updatePreviewButtons();
-    audio.src = audioUrl(track.id);
+    const previewUrl = audioUrl(track.id);
+    audio.src = previewUrl;
     audio.volume = 0;
     audio.load();
     try {
-      if (audio.readyState < 1) await new Promise((resolve, reject) => {
+      const metadataReady = audio.readyState >= 1 ? Promise.resolve() : new Promise((resolve, reject) => {
         const timeout = setTimeout(() => reject(new DOMException('Preview request timed out.', 'TimeoutError')), 10000);
         const loaded = () => { clearTimeout(timeout); resolve(); };
         const failed = () => { clearTimeout(timeout); reject(new DOMException('Preview audio is unavailable.', 'NotSupportedError')); };
         audio.addEventListener('loadedmetadata', loaded, { once: true });
         audio.addEventListener('error', failed, { once: true });
       });
+      await Promise.all([checkPreviewEndpoint(previewUrl), metadataReady]);
       if (token !== app.previewToken) return;
       const normalized = Number(track.previewStartNormalized);
       const explicitSeconds = Number(track.previewStartSeconds);
@@ -645,13 +704,15 @@
         audio.pause();
         audio.removeAttribute('src');
         audio.load();
-        const reason = error && error.name === 'NotAllowedError'
+        const reason = error && error.previewReason
+          ? error.previewReason
+          : error && error.name === 'NotAllowedError'
           ? 'Browser autoplay was blocked. Tap Preview again to allow playback.'
           : error && error.name === 'TimeoutError'
             ? 'Network timeout while loading preview. Check the arcade connection and try again.'
             : (error && error.name === 'NotSupportedError') || (mediaError && mediaError.code === 4)
-              ? 'Preview audio is missing or unsupported.'
-              : 'Preview is unavailable right now. Check the connection and try again.';
+              ? 'Unsupported audio source.'
+              : 'Preview endpoint failed. Check the arcade connection and try again.';
         app.previewTrackId = track.id;
         app.previewState = 'failed';
         app.previewError = reason;
@@ -778,6 +839,332 @@
   function imageWithFallback(url, alt, fallback) {
     return `<img src="${escapeHtml(url)}" alt="${escapeHtml(alt)}" data-image-fallback="${escapeHtml(fallback)}">`;
   }
+  function shareScoreButton(id) {
+    return id ? `<button class="secondary compact-action score-card-share-action" data-share-score="${escapeHtml(id)}" type="button">Share score</button>` : '';
+  }
+  function scorePermalink(id) {
+    const url = new URL(location.pathname, location.origin);
+    url.searchParams.set('score', id);
+    return url.href;
+  }
+  function safeServedImageUrl(value) {
+    try {
+      const url = new URL(value, location.origin);
+      return url.origin === location.origin && url.pathname.startsWith('/api/') ? url.href : '';
+    } catch (_) { return ''; }
+  }
+  function setShareImage(image, url, fallback) {
+    const safeUrl = safeServedImageUrl(url);
+    if (!safeUrl) {
+      image.classList.add('hidden');
+      image.removeAttribute('src');
+      if (fallback) fallback.classList.remove('hidden');
+      return;
+    }
+    image.onload = () => {
+      image.classList.remove('hidden');
+      if (fallback) fallback.classList.add('hidden');
+    };
+    image.onerror = () => {
+      image.classList.add('hidden');
+      image.removeAttribute('src');
+      if (fallback) fallback.classList.remove('hidden');
+    };
+    image.src = safeUrl;
+  }
+  function stopShareAnimation() {
+    window.clearInterval(app.shareAnimationTimer);
+    app.shareAnimationTimer = 0;
+    app.shareAnimationFrame = 0;
+  }
+  function closeScoreShare() {
+    stopShareAnimation();
+    $('scoreShareOverlay').classList.add('hidden');
+    document.body.classList.remove('score-share-open');
+  }
+  function renderScoreShare(score) {
+    app.sharedScore = score;
+    $('scoreShareHeading').textContent = score.isGlobalRecord ? 'Global record' : score.isPersonalBest ? 'Personal best' : 'High score';
+    $('scoreShareUsername').textContent = score.username || '-----';
+    $('scoreShareTitle').textContent = score.selectedTitle || '';
+    $('scoreShareScore').textContent = Number(score.score || 0).toLocaleString();
+    $('scoreShareTrack').textContent = score.trackTitle || score.trackId || 'Unknown track';
+    $('scoreShareDifficulty').textContent = String(score.difficulty || 'unknown').toUpperCase();
+    $('scoreShareRank').textContent = Number(score.rankPosition) > 0 ? `RANK #${Number(score.rankPosition)}` : 'UNRANKED';
+    $('scoreShareDate').textContent = score.timestampUtc ? new Date(score.timestampUtc).toLocaleString() : 'DATE UNKNOWN';
+    $('scoreShareAvatarFallback').textContent = String(score.username || '?')[0] || '?';
+    setShareImage($('scoreShareAvatar'), score.avatarUrl, $('scoreShareAvatarFallback'));
+
+    const featured = score.featuredAchievement;
+    $('scoreShareAchievement').classList.toggle('hidden', !featured);
+    $('scoreShareAchievement').title = featured ? featured.displayName || 'Featured achievement' : '';
+    $('scoreShareAchievement').innerHTML = featured && featured.iconUrl ? imageWithFallback(featured.iconUrl, '', '\u2605') : '';
+
+    stopShareAnimation();
+    const frames = (score.presentationAnimationFrames || []).map(safeServedImageUrl).filter(Boolean);
+    const animation = $('scoreShareAnimation');
+    const blank = $('scoreShareAnimationBlank');
+    if (frames.length) {
+      setShareImage(animation, frames[0], blank);
+      if (frames.length > 1) {
+        const delay = Math.max(60, Math.round(1000 / Math.max(1, Number(score.presentationAnimationFps) || 10)));
+        app.shareAnimationTimer = window.setInterval(() => {
+          app.shareAnimationFrame = (app.shareAnimationFrame + 1) % frames.length;
+          animation.src = frames[app.shareAnimationFrame];
+        }, delay);
+      }
+    } else {
+      setShareImage(animation, '', blank);
+    }
+    $('scoreShareStatus').textContent = score.presentationAnimationState
+      ? `${String(score.presentationAnimationState).replaceAll('_', ' ')} presentation selected.`
+      : 'No presentation animation is available; the card remains complete without it.';
+  }
+  async function openScoreShare(id) {
+    if (!id) return;
+    $('scoreShareOverlay').classList.remove('hidden');
+    document.body.classList.add('score-share-open');
+    $('scoreShareStatus').textContent = 'Loading score card...';
+    try {
+      const score = await api('/api/score/public', { query: { id } });
+      renderScoreShare(score);
+    } catch (error) {
+      app.sharedScore = null;
+      $('scoreShareStatus').textContent = error.message;
+    }
+  }
+  async function loadCanvasImage(value) {
+    const url = safeServedImageUrl(value);
+    if (!url) return null;
+    try {
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) return null;
+      const objectUrl = URL.createObjectURL(await response.blob());
+      try {
+        const image = new Image();
+        await new Promise((resolve, reject) => {
+          image.onload = resolve;
+          image.onerror = reject;
+          image.src = objectUrl;
+        });
+        return image;
+      } finally { URL.revokeObjectURL(objectUrl); }
+    } catch (_) { return null; }
+  }
+  function drawRoundedRect(context, x, y, width, height, radius) {
+    const r = Math.min(radius, width / 2, height / 2);
+    context.beginPath();
+    context.moveTo(x + r, y);
+    context.arcTo(x + width, y, x + width, y + height, r);
+    context.arcTo(x + width, y + height, x, y + height, r);
+    context.arcTo(x, y + height, x, y, r);
+    context.arcTo(x, y, x + width, y, r);
+    context.closePath();
+  }
+  function fitCanvasText(context, text, maxWidth, startSize, weight = 900) {
+    let size = startSize;
+    do {
+      context.font = `${weight} ${size}px Arial, sans-serif`;
+      if (context.measureText(text).width <= maxWidth) break;
+      size -= 2;
+    } while (size > 24);
+    return size;
+  }
+  async function buildScorePng() {
+    const score = app.sharedScore;
+    if (!score) throw new Error('No score card is loaded.');
+    const canvas = document.createElement('canvas');
+    canvas.width = 1200;
+    canvas.height = 1200;
+    const context = canvas.getContext('2d');
+    const background = context.createLinearGradient(0, 0, 1200, 1200);
+    background.addColorStop(0, '#171a35');
+    background.addColorStop(.62, '#090b14');
+    background.addColorStop(1, '#11182a');
+    context.fillStyle = background;
+    context.fillRect(0, 0, 1200, 1200);
+    const glow = context.createRadialGradient(1020, 180, 0, 1020, 180, 500);
+    glow.addColorStop(0, 'rgba(255,75,164,.34)');
+    glow.addColorStop(1, 'rgba(255,75,164,0)');
+    context.fillStyle = glow;
+    context.fillRect(0, 0, 1200, 800);
+    const cyanGlow = context.createRadialGradient(100, 1050, 0, 100, 1050, 500);
+    cyanGlow.addColorStop(0, 'rgba(49,219,232,.24)');
+    cyanGlow.addColorStop(1, 'rgba(49,219,232,0)');
+    context.fillStyle = cyanGlow;
+    context.fillRect(0, 600, 800, 600);
+
+    context.fillStyle = '#31dbe8';
+    context.font = '1000 34px Arial, sans-serif';
+    context.fillText('DOGBEAT', 76, 92);
+    context.fillStyle = 'rgba(255,255,255,.18)';
+    context.fillRect(76, 118, 1048, 2);
+
+    const frames = score.presentationAnimationFrames || [];
+    const [avatar, achievement, animation] = await Promise.all([
+      loadCanvasImage(score.avatarUrl),
+      loadCanvasImage(score.featuredAchievement && score.featuredAchievement.iconUrl),
+      loadCanvasImage(frames[app.shareAnimationFrame % Math.max(1, frames.length)] || '')
+    ]);
+    const avatarX = 76, avatarY = 175, avatarSize = 245;
+    context.save();
+    context.beginPath();
+    context.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+    context.clip();
+    context.fillStyle = '#252940';
+    context.fillRect(avatarX, avatarY, avatarSize, avatarSize);
+    if (avatar) context.drawImage(avatar, avatarX, avatarY, avatarSize, avatarSize);
+    else {
+      context.fillStyle = '#f7fbff';
+      context.font = '1000 108px Arial, sans-serif';
+      context.textAlign = 'center';
+      context.textBaseline = 'middle';
+      context.fillText(String(score.username || '?')[0], avatarX + avatarSize / 2, avatarY + avatarSize / 2 + 6);
+    }
+    context.restore();
+    context.strokeStyle = '#f7fbff';
+    context.lineWidth = 8;
+    context.beginPath();
+    context.arc(avatarX + avatarSize / 2, avatarY + avatarSize / 2, avatarSize / 2, 0, Math.PI * 2);
+    context.stroke();
+    if (achievement) {
+      const iconX = 265, iconY = 357, iconSize = 82;
+      context.save();
+      context.beginPath();
+      context.arc(iconX + iconSize / 2, iconY + iconSize / 2, iconSize / 2, 0, Math.PI * 2);
+      context.clip();
+      context.drawImage(achievement, iconX, iconY, iconSize, iconSize);
+      context.restore();
+      context.strokeStyle = '#101322';
+      context.lineWidth = 9;
+      context.beginPath();
+      context.arc(iconX + iconSize / 2, iconY + iconSize / 2, iconSize / 2, 0, Math.PI * 2);
+      context.stroke();
+    }
+    context.textAlign = 'center';
+    context.textBaseline = 'alphabetic';
+    context.fillStyle = '#f7fbff';
+    context.font = '1000 48px Arial, sans-serif';
+    context.fillText(score.username || '-----', 198, 488);
+    context.fillStyle = '#31dbe8';
+    fitCanvasText(context, score.selectedTitle || '', 280, 28, 800);
+    context.fillText(score.selectedTitle || '', 198, 528);
+
+    drawRoundedRect(context, 405, 175, 719, 355, 34);
+    context.fillStyle = 'rgba(0,0,0,.22)';
+    context.fill();
+    context.strokeStyle = 'rgba(255,255,255,.14)';
+    context.lineWidth = 2;
+    context.stroke();
+    if (animation) {
+      const scale = Math.min(650 / animation.width, 300 / animation.height);
+      const width = animation.width * scale;
+      const height = animation.height * scale;
+      context.imageSmoothingEnabled = false;
+      context.drawImage(animation, 405 + (719 - width) / 2, 175 + (355 - height) / 2, width, height);
+      context.imageSmoothingEnabled = true;
+    } else {
+      context.fillStyle = 'rgba(255,255,255,.28)';
+      context.font = '1000 28px Arial, sans-serif';
+      context.textAlign = 'center';
+      context.fillText('HIGH SCORE', 765, 365);
+    }
+
+    context.textAlign = 'left';
+    context.fillStyle = '#f7fbff';
+    fitCanvasText(context, Number(score.score || 0).toLocaleString(), 1048, 168, 1000);
+    context.fillText(Number(score.score || 0).toLocaleString(), 76, 760);
+    fitCanvasText(context, score.trackTitle || score.trackId || 'Unknown track', 1048, 62, 900);
+    context.fillText(score.trackTitle || score.trackId || 'Unknown track', 76, 850);
+
+    const labels = [
+      String(score.difficulty || 'unknown').toUpperCase(),
+      Number(score.rankPosition) > 0 ? `RANK #${Number(score.rankPosition)}` : 'UNRANKED',
+      score.timestampUtc ? new Date(score.timestampUtc).toLocaleString() : 'DATE UNKNOWN'
+    ];
+    context.font = '900 25px Arial, sans-serif';
+    let x = 76;
+    labels.forEach(label => {
+      const width = context.measureText(label).width + 42;
+      drawRoundedRect(context, x, 918, width, 58, 29);
+      context.fillStyle = 'rgba(255,255,255,.09)';
+      context.fill();
+      context.strokeStyle = 'rgba(255,255,255,.18)';
+      context.stroke();
+      context.fillStyle = '#f7fbff';
+      context.fillText(label, x + 21, 956);
+      x += width + 16;
+    });
+    context.fillStyle = 'rgba(255,255,255,.48)';
+    context.font = '700 24px Arial, sans-serif';
+    context.fillText(score.isGlobalRecord ? 'GLOBAL RECORD' : score.isPersonalBest ? 'PERSONAL BEST' : 'HIGH SCORE', 76, 1100);
+    context.textAlign = 'right';
+    context.fillText('PLAY. SCORE. SHARE.', 1124, 1100);
+
+    return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG generation failed.')), 'image/png'));
+  }
+  function downloadScorePng(blob) {
+    const score = app.sharedScore;
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `dogbeat-${String(score.username || 'score').toLowerCase()}-${score.score || 0}.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  async function copyScoreLink() {
+    if (!app.sharedScore) throw new Error('No score card is loaded.');
+    const link = scorePermalink(app.sharedScore.id);
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(link);
+    else {
+      const field = document.createElement('textarea');
+      field.value = link;
+      field.setAttribute('readonly', '');
+      field.style.position = 'fixed';
+      field.style.opacity = '0';
+      document.body.appendChild(field);
+      field.select();
+      if (!document.execCommand('copy')) throw new Error('Copy link is unavailable in this browser.');
+      field.remove();
+    }
+    $('scoreShareStatus').textContent = 'Score link copied.';
+  }
+  async function shareScorePng() {
+    const score = app.sharedScore;
+    if (!score) return;
+    $('scoreShareButton').disabled = true;
+    $('scoreShareStatus').textContent = 'Generating PNG...';
+    try {
+      const blob = await buildScorePng();
+      const file = typeof File === 'function'
+        ? new File([blob], `dogbeat-${score.username}-${score.score}.png`, { type: 'image/png' })
+        : null;
+      let canShareFile = Boolean(navigator.share && file);
+      if (canShareFile && navigator.canShare) {
+        try { canShareFile = navigator.canShare({ files: [file] }); }
+        catch (_) { canShareFile = false; }
+      }
+      if (canShareFile) {
+        await navigator.share({
+          files: [file],
+          title: `Dogbeat score: ${Number(score.score).toLocaleString()}`,
+          text: `${score.username} scored ${Number(score.score).toLocaleString()} on ${score.trackTitle}. ${scorePermalink(score.id)}`
+        });
+        $('scoreShareStatus').textContent = 'Score shared.';
+      } else {
+        downloadScorePng(blob);
+        $('scoreShareStatus').textContent = 'Web Share is unavailable, so the PNG was downloaded.';
+      }
+    } catch (error) {
+      if (error && error.name === 'AbortError') $('scoreShareStatus').textContent = 'Share cancelled.';
+      else {
+        try { await copyScoreLink(); }
+        catch (_) { $('scoreShareStatus').textContent = error.message || 'Score sharing failed.'; }
+      }
+    } finally { $('scoreShareButton').disabled = false; }
+  }
   document.addEventListener('error', event => {
     const image = event.target;
     if (!(image instanceof HTMLImageElement) || image.dataset.imageFallback === undefined) return;
@@ -795,7 +1182,7 @@
     target.innerHTML = emptyCard('Loading scores…');
     try {
       const data = await api('/api/my-scores');
-      target.innerHTML = data.scores.length ? data.scores.map(score => `<article><h3>${escapeHtml(score.trackTitle)}</h3><div class="card-meta"><span>${score.difficulty ? escapeHtml(score.difficulty.toUpperCase()) : 'ALL DIFFICULTIES'}</span><span>RANK #${score.rankPosition}</span><strong>${Number(score.score).toLocaleString()} PTS</strong></div></article>`).join('') : emptyCard(`No leaderboard scores found for ${app.username}.`);
+      target.innerHTML = data.scores.length ? data.scores.map(score => `<article><h3>${escapeHtml(score.trackTitle)}</h3><div class="card-meta"><span>${score.difficulty ? escapeHtml(score.difficulty.toUpperCase()) : 'ALL DIFFICULTIES'}</span><span>RANK #${score.rankPosition}</span><strong>${Number(score.score).toLocaleString()} PTS</strong></div>${shareScoreButton(score.id)}</article>`).join('') : emptyCard(`No leaderboard scores found for ${app.username}.`);
     } catch (error) { target.innerHTML = emptyCard(error.message); }
   }
   async function renderUploads() {
@@ -805,6 +1192,7 @@
     try {
       const data = await api('/api/my-uploads');
       target.innerHTML = data.uploads.length ? data.uploads.map(track => `<article><h3>${escapeHtml(track.title)}</h3><div class="card-meta"><span>${escapeHtml(track.artist || 'Unknown artist')}</span><span>${escapeHtml((track.availableDifficulties || []).join(' / ').toUpperCase())}</span><span>${escapeHtml(track.sourceType || 'upload')}</span></div>${previewButton(track.id, track.audioAvailable)}</article>`).join('') : emptyCard('No uploaded tracks yet. Open Upload Music and upload an MP3 from your phone.');
+      updatePreviewButtons();
     } catch (error) { target.innerHTML = emptyCard(error.message); }
   }
 
@@ -902,7 +1290,7 @@
 
   function renderProfileScores() {
     const attempts = filteredProfileScores();
-    $('profileScoresList').innerHTML = attempts.length ? attempts.map(run => `<article><h3>${escapeHtml(run.trackTitle || run.trackId || 'Unknown track')}</h3><div class="card-meta"><span>${escapeHtml((run.difficulty || '').toUpperCase())}</span><strong>${Number(run.score || 0).toLocaleString()} PTS</strong><span>${escapeHtml(run.endReason || 'Aborted')} / ${Math.round(Number(run.progressNormalized || 0) * 100)}%</span><span>${run.rankPosition > 0 ? `Rank #${run.rankPosition}` : 'No leaderboard rank'}</span><span>${escapeHtml(run.timestampUtc ? new Date(run.timestampUtc).toLocaleString() : 'Unknown time')}</span></div><div class="run-details"><span>Max combo ${Number(run.maxCombo || 0)}</span><span>P ${Number(run.perfectCount || 0)}</span><span>G ${Number(run.goodCount || 0)}</span><span>B ${Number(run.badCount || 0)}</span><span>M ${Number(run.missCount || 0)}</span>${run.isGlobalRecord ? '<b>Global record</b>' : run.isPersonalBest ? '<b>Personal best</b>' : ''}</div></article>`).join('') : emptyCard('No attempts match this filter.');
+    $('profileScoresList').innerHTML = attempts.length ? attempts.map(run => `<article><h3>${escapeHtml(run.trackTitle || run.trackId || 'Unknown track')}</h3><div class="card-meta"><span>${escapeHtml((run.difficulty || '').toUpperCase())}</span><strong>${Number(run.score || 0).toLocaleString()} PTS</strong><span>${escapeHtml(run.endReason || 'Aborted')} / ${Math.round(Number(run.progressNormalized || 0) * 100)}%</span><span>${run.rankPosition > 0 ? `Rank #${run.rankPosition}` : 'No leaderboard rank'}</span><span>${escapeHtml(run.timestampUtc ? new Date(run.timestampUtc).toLocaleString() : 'Unknown time')}</span></div><div class="run-details"><span>Max combo ${Number(run.maxCombo || 0)}</span><span>P ${Number(run.perfectCount || 0)}</span><span>G ${Number(run.goodCount || 0)}</span><span>B ${Number(run.badCount || 0)}</span><span>M ${Number(run.missCount || 0)}</span>${run.isGlobalRecord ? '<b>Global record</b>' : run.isPersonalBest ? '<b>Personal best</b>' : ''}</div>${shareScoreButton(run.id)}</article>`).join('') : emptyCard('No attempts match this filter.');
   }
 
   function renderAchievements(data) {
@@ -993,7 +1381,7 @@
     ];
     $('publicProfileScoreSummary').innerHTML = scoreStats.map(([label, value]) => `<article class="panel"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></article>`).join('');
     const scores = profile.bestScores || [];
-    $('publicProfileBestScores').innerHTML = scores.length ? scores.map(score => `<article><h3>${escapeHtml(score.trackTitle || score.trackId || 'Unknown track')}</h3><div class="card-meta"><span>${escapeHtml((score.difficulty || '').toUpperCase())}</span><strong>${Number(score.score || 0).toLocaleString()} PTS</strong><span>${Number(score.rankPosition) > 0 ? `Rank #${Number(score.rankPosition)}` : 'Unranked'}</span></div></article>`).join('') : emptyCard('No public leaderboard scores yet.');
+    $('publicProfileBestScores').innerHTML = scores.length ? scores.map(score => `<article><h3>${escapeHtml(score.trackTitle || score.trackId || 'Unknown track')}</h3><div class="card-meta"><span>${escapeHtml((score.difficulty || '').toUpperCase())}</span><strong>${Number(score.score || 0).toLocaleString()} PTS</strong><span>${Number(score.rankPosition) > 0 ? `Rank #${Number(score.rankPosition)}` : 'Unranked'}</span></div>${shareScoreButton(score.id)}</article>`).join('') : emptyCard('No public leaderboard scores yet.');
     const uploads = profile.publicUploads || [];
     $('publicProfileUploads').innerHTML = uploads.length ? uploads.map(track => `<article><h3>${escapeHtml(track.title || 'Untitled track')}</h3><p>${escapeHtml(track.artist || 'Unknown artist')}</p><div class="card-meta"><span>${escapeHtml((track.availableDifficulties || []).join(' / ').toUpperCase())}</span><span>${formatTime(track.duration)}</span><span>${Number(track.plays || 0).toLocaleString()} plays</span><span>${Number(track.likes || 0).toLocaleString()} likes</span></div></article>`).join('') : emptyCard('This player has no public uploaded tracks.');
   }
@@ -1957,6 +2345,14 @@
     if (button.dataset.page === 'players') showPlayerSearch();
   }));
   document.addEventListener('click', event => {
+    const target = event.target.closest('[data-share-score]');
+    if (target) {
+      event.preventDefault();
+      event.stopPropagation();
+      openScoreShare(target.dataset.shareScore);
+    }
+  });
+  document.addEventListener('click', event => {
     const target = event.target.closest('[data-public-profile]');
     if (target) openPublicProfile(target.dataset.publicProfile);
   });
@@ -2042,6 +2438,29 @@
   $('adminLogoutButton').addEventListener('click', async () => {
     try { await api('/api/admin/logout', { method: 'POST', body: {} }); } catch (_) {}
     clearAdminSession();
+  });
+  $('scoreShareClose').addEventListener('click', closeScoreShare);
+  $('scoreShareButton').addEventListener('click', shareScorePng);
+  $('scoreDownloadButton').addEventListener('click', async () => {
+    $('scoreDownloadButton').disabled = true;
+    $('scoreShareStatus').textContent = 'Generating PNG...';
+    try {
+      downloadScorePng(await buildScorePng());
+      $('scoreShareStatus').textContent = 'PNG downloaded.';
+    } catch (error) {
+      try { await copyScoreLink(); }
+      catch (_) { $('scoreShareStatus').textContent = error.message || 'PNG download failed.'; }
+    } finally { $('scoreDownloadButton').disabled = false; }
+  });
+  $('scoreCopyLinkButton').addEventListener('click', async () => {
+    try { await copyScoreLink(); }
+    catch (error) { $('scoreShareStatus').textContent = error.message; }
+  });
+  $('scoreShareOverlay').addEventListener('click', event => {
+    if (event.target === $('scoreShareOverlay')) closeScoreShare();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !$('scoreShareOverlay').classList.contains('hidden')) closeScoreShare();
   });
   $('playerSearchInput').addEventListener('input', event => { event.target.value = event.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); });
   $('playerSearchForm').addEventListener('submit', searchPlayers);
@@ -2265,5 +2684,7 @@
   setInterval(() => { if (app.connected) { loadCurrentContext(); if (!app.maxUploadMegabytes) loadCapabilities(); } }, 1000);
   setInterval(() => { if (app.connected && app.isRegistered) loadNotifications(); }, 15000);
   setInterval(updateWeeklyCountdown, 1000);
-  boot();
+  boot().finally(() => {
+    if (initialScoreId) openScoreShare(initialScoreId);
+  });
 })();

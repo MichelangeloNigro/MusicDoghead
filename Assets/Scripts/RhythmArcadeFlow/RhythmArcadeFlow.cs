@@ -9,6 +9,29 @@ using UnityEngine.Events;
 using UnityEngine.UIElements;
 using UnityEngine.Video;
 
+[Serializable]
+public sealed class DogTip
+{
+    public string id = string.Empty;
+    [TextArea(1, 3)] public string text = string.Empty;
+    public string category = string.Empty;
+    [Min(0f)] public float weight = 1f;
+    [Min(0f)] public float minSecondsBetweenRepeats;
+}
+
+public enum MenuIdleReturnTarget
+{
+    StartingMenu,
+    MainMenu
+}
+
+public enum AttractScreen
+{
+    Title,
+    GameplayPreview,
+    DogTip
+}
+
 [DisallowMultipleComponent]
 [RequireComponent(typeof(CompanionServerManager))]
 [DefaultExecutionOrder(-1000)]
@@ -47,8 +70,9 @@ public partial class RhythmArcadeFlow : MonoBehaviour
         public readonly int personalBest;
         public readonly int personalRank;
         public readonly int currentRank;
+        public readonly bool wasSaved;
 
-        public ScoreSaveResult(bool isGlobalBest, bool isPersonalBest, int globalBest, string globalBestName, int personalBest, int personalRank, int currentRank)
+        public ScoreSaveResult(bool isGlobalBest, bool isPersonalBest, int globalBest, string globalBestName, int personalBest, int personalRank, int currentRank, bool wasSaved)
         {
             this.isGlobalBest = isGlobalBest;
             this.isPersonalBest = isPersonalBest;
@@ -57,6 +81,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
             this.personalBest = personalBest;
             this.personalRank = personalRank;
             this.currentRank = currentRank;
+            this.wasSaved = wasSaved;
         }
     }
     public enum HighScoreCelebrationMode { None, Video, InEngineEvent }
@@ -110,6 +135,35 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField, Range(3, 8)] private int nameSlotCount = 5;
     [SerializeField] private bool allowBackButtonInNameEntry = true;
 
+    [Header("Dog Tips")]
+    [SerializeField] private List<DogTip> dogTips = new()
+    {
+        new DogTip { id = "perfect-hits", text = "Perfect hits build score faster.", category = "SCORING", weight = 1f, minSecondsBetweenRepeats = 20f },
+        new DogTip { id = "scan-profile", text = "Scan the QR to save scores to your profile.", category = "COMPANION", weight = 1f, minSecondsBetweenRepeats = 20f },
+        new DogTip { id = "uploaded-tracks", text = "Uploaded Tracks are generated from the companion app.", category = "TRACKS", weight = 1f, minSecondsBetweenRepeats = 20f },
+        new DogTip { id = "weekly-challenge", text = "Weekly Challenge scores live on your phone.", category = "CHALLENGE", weight = 1f, minSecondsBetweenRepeats = 20f },
+        new DogTip { id = "disconnect-player", text = "Press Back on the main menu to disconnect the player.", category = "PLAYER", weight = 1f, minSecondsBetweenRepeats = 20f }
+    };
+    [SerializeField] private bool enableDogTips = true;
+    [SerializeField, Min(1f)] private float dogTipChangeSeconds = 7f;
+    [SerializeField, Min(0f)] private float dogTipFadeSeconds = 0.4f;
+    [SerializeField] private bool dogTipRandomize = true;
+
+    [Header("Menu Idle Return")]
+    [SerializeField] private bool enableMenuIdleReturn = true;
+    [SerializeField, Min(5f)] private float menuIdleReturnSeconds = 60f;
+    [SerializeField] private MenuIdleReturnTarget idleReturnTarget = MenuIdleReturnTarget.StartingMenu;
+
+    [Header("Starting Menu Attract Cycle")]
+    [SerializeField] private bool enableAttractCycle = true;
+    [SerializeField, Min(2f)] private float attractCycleSeconds = 8f;
+    [SerializeField] private List<AttractScreen> attractScreens = new()
+    {
+        AttractScreen.Title,
+        AttractScreen.GameplayPreview,
+        AttractScreen.DogTip
+    };
+
     [Header("Song Selection Preview")]
     [SerializeField] private bool enableSongPreviews = true;
     [SerializeField, Range(0f, 1f)] private float previewStartNormalized = 0.45f;
@@ -148,10 +202,12 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [Tooltip("Optional muzzle/mouth anchor. When empty, the gameplay character root is used.")]
     [SerializeField] private Transform judgementCalloutAnchor;
     [Tooltip("Spawn offset in the selected anchor or persistent character root's local space. Reset near zero when assigning a muzzle anchor.")]
-    [SerializeField] private Vector3 judgementCalloutLocalOffset = new(3f, 0.4f, 0f);
+    [FormerlySerializedAs("judgementCalloutStartOffset")]
+    [SerializeField] private Vector3 judgementCalloutLocalOffset = new(1.2f, 0.2f, 0f);
     [Tooltip("Main travel direction in the selected anchor or character root's local space.")]
     [SerializeField] private Vector3 judgementCalloutConeDirection = new(0.35f, 1f, 0f);
     [FormerlySerializedAs("judgementCalloutRandomAngleDegrees")]
+    [Tooltip("Full width of the subtle randomized travel cone, in degrees.")]
     [SerializeField, Range(0f, 180f)] private float judgementCalloutConeAngle = 24f;
     [FormerlySerializedAs("judgementCalloutMoveDistance")]
     [SerializeField, Min(0f)] private float judgementCalloutDistance = 1.25f;
@@ -232,6 +288,15 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private ScreenState pendingPageEnterState;
     private ScreenState pendingPageEnterFromState;
     private Coroutine uiNavigationRoutine;
+    private readonly Dictionary<int, float> dogTipLastShownAt = new();
+    private int currentDogTipIndex = -1;
+    private int sequentialDogTipCursor = -1;
+    private float currentDogTipShownAt;
+    private float nextDogTipChangeAt;
+    private float lastMenuInputAt;
+    private int attractScreenIndex;
+    private float attractScreenChangedAt;
+    private bool attractModeActive;
 
     public static bool IsGameplayPaused { get; private set; }
     public bool IsShowingArcadeScreen { get { return state != ScreenState.Hidden; } }
@@ -275,10 +340,23 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     {
         if (state == ScreenState.Hidden && Input.GetKey(KeyCode.LeftArrow) && Input.GetKeyDown(GetConfirmKey())) { ShowPauseMenu(); return; }
         if (state == ScreenState.Hidden) return;
-        if (state == ScreenState.MainMenu && Time.unscaledTime >= nextCompanionQrRefreshAt)
+        UpdateMenuLoopPresentation();
+        bool menuInputThisFrame = HasMenuInputThisFrame();
+        if (IsMenuIdleReturnState(state) && menuInputThisFrame)
+            lastMenuInputAt = Time.unscaledTime;
+        if (state == ScreenState.Title && menuInputThisFrame)
+        {
+            ExitAttractModeImmediately();
+            NavigateWithSubmit("title-prompt", ScreenState.MainMenu, ShowMainMenu);
+            return;
+        }
+        if ((state == ScreenState.MainMenu || state == ScreenState.Title) && Time.unscaledTime >= nextCompanionQrRefreshAt)
         {
             nextCompanionQrRefreshAt = Time.unscaledTime + 1f;
-            DrawCompanionJoinPanel();
+            if (state == ScreenState.MainMenu)
+                DrawCompanionJoinPanel();
+            else
+                DrawTitlePlayerStatus();
         }
         AnimateResultCharacter();
         if (uiNavigationBusy) return;
@@ -299,6 +377,8 @@ public partial class RhythmArcadeFlow : MonoBehaviour
             ReturnToResultSelection();
             return;
         }
+        if (TryHandleMenuIdleReturn())
+            return;
 
         bool confirm = Input.GetKeyDown(GetConfirmKey()) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space);
         bool back = Input.GetKeyDown(GetBackKey()) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace);
@@ -309,7 +389,6 @@ public partial class RhythmArcadeFlow : MonoBehaviour
 
         switch (state)
         {
-            case ScreenState.Title: if (Input.anyKeyDown) NavigateWithSubmit("title-prompt", ScreenState.MainMenu, ShowMainMenu); break;
             case ScreenState.Pause: HandlePauseInput(up, down, left, right, confirm, back); break;
             case ScreenState.MainMenu: HandleMainMenu(up, down, confirm, back); break;
             case ScreenState.Options: HandleOptionsMenu(up, down, left, right, confirm, back); break;

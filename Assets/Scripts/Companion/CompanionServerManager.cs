@@ -96,6 +96,21 @@ public sealed partial class CompanionServerManager : MonoBehaviour
     private string cachedLanAddress = string.Empty;
 
     public bool IsRunning => server != null && server.IsRunning;
+    public bool HasActiveUploadOrGeneration
+    {
+        get
+        {
+            foreach (UploadJob job in uploadJobs.Values)
+            {
+                if (job == null)
+                    continue;
+                lock (job.sync)
+                    if (job.response != null && job.response.status is not ("done" or "failed"))
+                        return true;
+            }
+            return false;
+        }
+    }
     public string CompanionUrl => IsRunning
         ? "http://" + (string.IsNullOrWhiteSpace(cachedLanAddress) ? FindLanAddress() : cachedLanAddress) + ":" + Mathf.Clamp(port, 1024, 65535)
         : string.Empty;
@@ -877,14 +892,56 @@ public sealed partial class CompanionServerManager : MonoBehaviour
 
     private bool IsKnownAudioPath(string path)
     {
+        return TryResolveKnownAudioPath(path, out _, out _);
+    }
+
+    private bool TryResolveKnownAudioPath(string path, out string fullPath, out string error)
+    {
+        fullPath = string.Empty;
+        error = string.Empty;
         try
         {
-            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return false;
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            {
+                error = "Audio file missing.";
+                return false;
+            }
             string full = Path.GetFullPath(path);
-            return IsInsideRoot(full, SafeRoot(userTracksRoot)) || IsInsideRoot(full, builtInMusicRoot) ||
-                   IsInsideRoot(full, streamingCompanionAudioRoot);
+            if (!IsInsideRoot(full, SafeRoot(userTracksRoot)) && !IsInsideRoot(full, builtInMusicRoot) &&
+                !IsInsideRoot(full, streamingCompanionAudioRoot))
+            {
+                error = "Unsupported audio source.";
+                return false;
+            }
+            string extension = Path.GetExtension(full).ToLowerInvariant();
+            if (extension is not (".mp3" or ".ogg" or ".wav"))
+            {
+                error = "Unsupported audio source.";
+                return false;
+            }
+            fullPath = full;
+            return true;
         }
-        catch { return false; }
+        catch
+        {
+            error = "Preview endpoint failed to resolve the audio file.";
+            return false;
+        }
+    }
+
+    private CompanionTrackInfo FindTrack(string trackId, CompanionRuntimeSnapshot current = null)
+    {
+        string requested = trackId?.Trim() ?? string.Empty;
+        if (string.IsNullOrEmpty(requested))
+            return null;
+        current ??= GetSnapshot();
+        CompanionTrackInfo exact = current?.tracks?.FirstOrDefault(x =>
+            string.Equals(x.id, requested, StringComparison.OrdinalIgnoreCase));
+        if (exact != null)
+            return exact;
+        string userTrackId = "user:" + requested;
+        return current?.tracks?.FirstOrDefault(x =>
+            x.isUserTrack && string.Equals(x.id, userTrackId, StringComparison.OrdinalIgnoreCase));
     }
 
     internal string GetLeaderboard(string trackId, string difficulty, string deviceId, string view, out int statusCode)
@@ -990,22 +1047,20 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         CompanionRuntimeSnapshot current = GetSnapshot();
         if (string.IsNullOrWhiteSpace(trackId))
             trackId = current?.state?.trackId;
-        CompanionTrackInfo track = current?.tracks?.FirstOrDefault(x =>
-            string.Equals(x.id, trackId, StringComparison.OrdinalIgnoreCase));
+        CompanionTrackInfo track = FindTrack(trackId, current);
         if (track == null)
         {
             statusCode = 404;
-            error = "Unknown trackId.";
+            error = "Track unavailable.";
             return false;
         }
-        if (!IsKnownAudioPath(track.audioFilePath))
+        if (!TryResolveKnownAudioPath(track.audioFilePath, out string resolvedPath, out error))
         {
-            statusCode = 404;
-            error = "Spectator audio is not available for this track.";
+            statusCode = string.Equals(error, "Unsupported audio source.", StringComparison.Ordinal) ? 415 : 404;
             return false;
         }
 
-        audioPath = track.audioFilePath;
+        audioPath = resolvedPath;
         statusCode = 200;
         return true;
     }
@@ -1015,8 +1070,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         audioPath = string.Empty;
         downloadName = string.Empty;
         error = string.Empty;
-        CompanionTrackInfo track = GetSnapshot()?.tracks?.FirstOrDefault(x =>
-            string.Equals(x.id, trackId?.Trim(), StringComparison.OrdinalIgnoreCase));
+        CompanionTrackInfo track = FindTrack(trackId);
         if (track == null)
         {
             statusCode = 404;
@@ -1739,6 +1793,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 {
                     results.Add(new CompanionScoreRecord
                     {
+                        id = entry.runId,
                         trackId = track.id,
                         trackTitle = track.title,
                         difficulty = leaderboard.difficulty,
@@ -1787,10 +1842,11 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 string[] discoveredDifficulties = new[] { "easy", "medium", "hard" }
                     .Where(x => !string.IsNullOrEmpty(FindFile(folder, "chart_" + x + ".json"))).ToArray();
                 string uploadId = string.IsNullOrWhiteSpace(metadata.id) ? Path.GetFileName(folder) : metadata.id.Trim();
-                CompanionTrackStatsRecord stats = GetTrackStats(uploadId);
+                string trackId = "user:" + uploadId;
+                CompanionTrackStatsRecord stats = GetTrackStats(trackId);
                 uploads.Add(new CompanionUploadRecord
                 {
-                    id = uploadId,
+                    id = trackId,
                     title = string.IsNullOrWhiteSpace(metadata.title) ? Path.GetFileName(folder) : metadata.title.Trim(),
                     artist = metadata.artist?.Trim() ?? string.Empty,
                     sourceType = metadata.sourceType?.Trim() ?? string.Empty,
@@ -1803,7 +1859,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                     plays = stats?.totalTimesPlayed ?? 0,
                     likes = stats?.likesTotal ?? 0,
                     generationStatus = "ready",
-                    audioAvailable = !string.IsNullOrEmpty(audio),
+                    audioAvailable = IsKnownAudioPath(audio),
                     chartAvailable = hasChart
                 });
             }
@@ -2303,6 +2359,18 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                     await WriteResponse(stream, 200, "image/png", avatar, "public, max-age=300");
                 else
                     await WriteResponse(stream, 404, "text/plain; charset=utf-8", "Avatar not found.");
+            }
+            else if (request.method == "GET" && request.path == "/api/score/public")
+            {
+                json = owner.GetPublicScore(request.Query("id"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "GET" && request.path == "/api/score/animation-frame")
+            {
+                if (owner.TryGetPublicScoreAnimationFrame(request.Query("id"), request.Query("state"), request.Query("index"), out byte[] frame))
+                    await WriteResponse(stream, 200, "image/png", frame, "public, max-age=300");
+                else
+                    await WriteResponse(stream, 404, "text/plain; charset=utf-8", "Score animation frame not found.");
             }
             else if (request.method == "GET" && request.path == "/api/profile/scores")
             {

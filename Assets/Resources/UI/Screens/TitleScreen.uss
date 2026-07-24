@@ -1,1 +1,189 @@
-/* Layout is centralized in Assets/Resources/UI/RhythmArcadeStyles.uss. */
+.attract-panel {
+    position: absolute;
+    left: 210px;
+    top: 118px;
+    width: 860px;
+    height: 500px;
+}
+
+.title-player-chip {
+    position: absolute;
+    right: 54px;
+    top: 40px;
+    min-width: 280px;
+    min-height: 58px;
+    padding: 9px 18px;
+    align-items: flex-end;
+    background-color: rgba(0, 0, 0, 0.72);
+    border-right-width: 4px;
+    border-right-color: rgb(49, 219, 232);
+}
+
+.title-player-status {
+    color: rgb(49, 219, 232);
+    font-size: 17px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+    -unity-text-align: middle-right;
+}
+
+.title-player-substatus {
+    margin-top: 2px;
+    color: rgba(235, 235, 235, 0.72);
+    font-size: 10px;
+    letter-spacing: 1px;
+    -unity-text-align: middle-right;
+}
+
+.title-screen .title-animation {
+    left: 38px;
+    top: 12px;
+    width: 785px;
+    height: 365px;
+}
+
+.title-kicker {
+    position: absolute;
+    left: 110px;
+    right: 110px;
+    bottom: 50px;
+    color: rgb(255, 227, 48);
+    font-size: 14px;
+    letter-spacing: 2px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.title-dog-tip-strip {
+    position: absolute;
+    left: 120px;
+    right: 120px;
+    bottom: 12px;
+    height: 88px;
+    padding: 12px 24px;
+    flex-direction: row;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.72);
+    border-left-width: 4px;
+    border-left-color: rgb(255, 227, 48);
+}
+
+.title-dog-tip-strip-label {
+    width: 104px;
+    color: rgb(255, 227, 48);
+    font-size: 15px;
+    -unity-font-style: bold;
+    letter-spacing: 1px;
+}
+
+.title-dog-tip-strip-text {
+    flex-grow: 1;
+    color: rgb(245, 245, 245);
+    font-size: 22px;
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+
+.attract-preview-panel {
+    padding: 28px 42px;
+    background-color: rgba(5, 10, 14, 0.9);
+    border-left-width: 3px;
+    border-right-width: 3px;
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-color: rgba(49, 219, 232, 0.8);
+}
+
+.attract-eyebrow,
+.attract-dog-tip-category {
+    height: 34px;
+    color: rgb(255, 227, 48);
+    font-size: 16px;
+    -unity-font-style: bold;
+    letter-spacing: 3px;
+    -unity-text-align: middle-center;
+}
+
+.attract-lanes {
+    height: 220px;
+    margin-top: 18px;
+    flex-direction: row;
+    justify-content: space-around;
+}
+
+.attract-lane {
+    width: 140px;
+    height: 220px;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(255, 255, 255, 0.035);
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-left-color: rgba(235, 235, 235, 0.28);
+    border-right-color: rgba(235, 235, 235, 0.28);
+}
+
+.attract-preview-note {
+    width: 82px;
+    height: 82px;
+    padding-top: 19px;
+    color: rgb(10, 10, 10);
+    background-color: rgb(49, 219, 232);
+    border-top-left-radius: 41px;
+    border-top-right-radius: 41px;
+    border-bottom-right-radius: 41px;
+    border-bottom-left-radius: 41px;
+    font-size: 27px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.attract-preview-message {
+    height: 118px;
+    color: rgb(245, 245, 245);
+    font-size: 34px;
+    -unity-font-style: bold;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.attract-preview-footnote,
+.attract-dog-tip-footnote {
+    height: 26px;
+    color: rgba(235, 235, 235, 0.56);
+    font-size: 11px;
+    letter-spacing: 1px;
+    -unity-text-align: middle-center;
+}
+
+.attract-dog-tip-panel {
+    padding: 62px 80px;
+    justify-content: center;
+    background-color: rgba(8, 8, 8, 0.92);
+    border-left-width: 6px;
+    border-left-color: rgb(255, 227, 48);
+}
+
+.attract-dog-tip-text {
+    min-height: 230px;
+    color: rgb(245, 245, 245);
+    font-size: 44px;
+    -unity-font-style: bold;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+
+.title-screen .title-prompt {
+    top: 670px;
+    height: 88px;
+    color: rgb(255, 227, 48);
+    font-size: 42px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+}
+
+.title-screen .title-credits {
+    bottom: 82px;
+    font-size: 15px;
+    letter-spacing: 1px;
+}

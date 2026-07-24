@@ -86,14 +86,12 @@ public partial class RhythmArcadeFlow
     private void ResolveJudgementCalloutPath(out Vector3 origin, out Vector3 direction)
     {
         Transform reference = judgementCalloutAnchor;
-        if (reference == null && characterPresentation != null)
-            reference = characterPresentation.transform.parent != null
-                ? characterPresentation.transform.parent
-                : characterPresentation.transform;
         if (reference == null && characterRenderer != null)
             reference = characterRenderer.transform.parent != null
                 ? characterRenderer.transform.parent
                 : characterRenderer.transform;
+        if (reference == null && characterPresentation != null)
+            reference = characterPresentation.transform;
 
         if (reference != null)
         {
@@ -118,6 +116,7 @@ public partial class RhythmArcadeFlow
 
     private void OnDrawGizmos()
     {
+#if UNITY_EDITOR
         if (!judgementCalloutDebugGizmos)
             return;
 
@@ -136,6 +135,7 @@ public partial class RhythmArcadeFlow
         Gizmos.color = new Color(0.2f, 0.85f, 1f, 0.8f);
         Gizmos.DrawLine(origin, origin + leftBoundary * distance);
         Gizmos.DrawLine(origin, origin + rightBoundary * distance);
+#endif
     }
 
     private static void DrawJudgementCalloutArrowHead(Vector3 tip, Vector3 direction, float distance)
@@ -490,7 +490,8 @@ public partial class RhythmArcadeFlow
                 foreach (PlaylistTrackScore track in playlistTrackScores)
                     SaveScore(track.trackId, track.difficulty, playerName, track.score, track.legacyLeaderboardName, resultHasRegisteredPlayer);
                 saved = SaveScore(resultLeaderboardName, resultDifficulty, playerName, finalScore, resultLegacyLeaderboardName, resultHasRegisteredPlayer);
-                MarkLastRunAsLeaderboardScore();
+                if (saved.wasSaved)
+                    MarkLastRunAsLeaderboardScore();
             }
             resultPlayerName = playerName;
             resultIsGlobalBest = saved.isGlobalBest;

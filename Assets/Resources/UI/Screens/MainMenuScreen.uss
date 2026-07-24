@@ -1,12 +1,12 @@
 /* Layout is centralized in Assets/Resources/UI/RhythmArcadeStyles.uss. */
 .companion-join-panel {
     position: absolute;
-    right: 660px;
-    top: 490px;
-    width: 310px;
-    height: 460px;
+    left: 58px;
+    bottom: 72px;
+    width: 190px;
+    height: 225px;
     align-items: center;
-    padding: 12px;
+    padding: 8px;
     background-color: rgba(0, 0, 0, 0.82);
     border-left-width: 2px;
     border-right-width: 2px;
@@ -17,29 +17,38 @@
     border-top-color: rgb(255, 255, 255);
     border-bottom-color: rgb(255, 255, 255);
 }
+.companion-join-panel.has-active-player {
+    padding: 0;
+    justify-content: center;
+    background-color: rgba(0, 0, 0, 0);
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+}
 .companion-join-title {
     width: 100%;
-    height: 24px;
+    height: 18px;
     color: rgb(255, 227, 48);
     -unity-font-style: bold;
-    font-size: 14px;
+    font-size: 11px;
     letter-spacing: 1px;
     white-space: nowrap;
     -unity-text-align: middle-center;
-    margin-bottom: 5px;
+    margin-bottom: 3px;
 }
 .companion-qr-image {
-    width: 172px;
-    height: 172px;
-    min-height: 172px;
+    width: 136px;
+    height: 136px;
+    min-height: 136px;
     background-color: rgb(255, 255, 255);
     -unity-background-scale-mode: scale-to-fit;
 }
 .companion-qr-status {
     width: 100%;
-    height: 22px;
+    height: 10px;
     color: rgb(255, 227, 48);
-    font-size: 10px;
+    font-size: 8px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
     margin-top: 2px;
@@ -57,6 +66,15 @@
     border-bottom-right-radius: 10px;
     border-bottom-left-radius: 10px;
 }
+.has-active-player .companion-player-card {
+    min-height: 180px;
+    margin-top: 0;
+    padding: 0;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0);
+}
 .companion-change-player-note {
     width: 100%;
     height: 16px;
@@ -73,12 +91,28 @@
     overflow: hidden;
     -unity-text-align: lower-left;
 }
+.has-active-player .companion-player-status {
+    height: 32px;
+    color: rgb(250, 250, 250);
+    font-size: 22px;
+    letter-spacing: 2px;
+    -unity-text-align: middle-center;
+}
 .companion-player-avatar-wrap {
     position: relative;
     width: 50px;
     height: 50px;
     min-width: 50px;
     margin-right: 10px;
+}
+.has-active-player .companion-player-avatar-wrap {
+    width: 106px;
+    height: 106px;
+    min-width: 106px;
+    min-height: 106px;
+    margin-right: 0;
+    justify-content: center;
+    align-items: center;
 }
 .companion-player-avatar {
     width: 50px;
@@ -93,6 +127,23 @@
     border-bottom-right-radius: 25px;
     border-bottom-left-radius: 25px;
     -unity-background-scale-mode: scale-and-crop;
+}
+.has-active-player .companion-player-avatar {
+    width: 96px;
+    height: 96px;
+    border-left-width: 3px;
+    border-right-width: 3px;
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-color: rgba(245, 245, 245, 0.86);
+    border-top-left-radius: 48px;
+    border-top-right-radius: 48px;
+    border-bottom-right-radius: 48px;
+    border-bottom-left-radius: 48px;
+}
+.has-active-player .companion-player-avatar-fallback {
+    color: rgba(250, 250, 250, 0.86);
+    font-size: 46px;
 }
 .companion-player-avatar-fallback {
     width: 100%;
@@ -124,9 +175,33 @@
     background-color: rgb(20, 20, 20);
     -unity-background-scale-mode: scale-and-crop;
 }
+.has-active-player .companion-player-featured-achievement {
+    right: 0;
+    bottom: 0;
+    width: 34px;
+    height: 34px;
+    border-left-width: 3px;
+    border-right-width: 3px;
+    border-top-width: 3px;
+    border-bottom-width: 3px;
+    border-left-color: rgb(255, 227, 48);
+    border-right-color: rgb(255, 227, 48);
+    border-top-color: rgb(255, 227, 48);
+    border-bottom-color: rgb(255, 227, 48);
+    border-top-left-radius: 17px;
+    border-top-right-radius: 17px;
+    border-bottom-right-radius: 17px;
+    border-bottom-left-radius: 17px;
+}
 .companion-player-identity {
     flex-grow: 1;
     min-width: 0;
+}
+.has-active-player .companion-player-identity {
+    flex-grow: 0;
+    width: 100%;
+    margin-top: 5px;
+    align-items: center;
 }
 .companion-player-title {
     width: 100%;
@@ -136,12 +211,51 @@
     overflow: hidden;
     -unity-text-align: upper-left;
 }
+.has-active-player .companion-player-title {
+    height: 20px;
+    color: rgb(255, 227, 48);
+    font-size: 12px;
+    letter-spacing: 1px;
+    -unity-text-align: middle-center;
+}
+.has-active-player .companion-change-player-note {
+    height: 16px;
+    font-size: 8px;
+}
 .companion-join-url {
     width: 100%;
-    height: 27px;
+    height: 12px;
     color: rgba(220, 220, 220, 0.78);
-    font-size: 9px;
+    font-size: 8px;
     white-space: normal;
     -unity-text-align: middle-center;
     margin-top: 1px;
+}
+
+.main-dog-tip-panel {
+    position: absolute;
+    left: 282px;
+    bottom: 76px;
+    width: 490px;
+    min-height: 96px;
+    padding: 11px 18px;
+    background-color: rgba(0, 0, 0, 0.78);
+    border-left-width: 4px;
+    border-left-color: rgb(255, 227, 48);
+}
+
+.main-dog-tip-category {
+    height: 22px;
+    color: rgb(255, 227, 48);
+    font-size: 12px;
+    -unity-font-style: bold;
+    letter-spacing: 2px;
+}
+
+.main-dog-tip-text {
+    min-height: 50px;
+    color: rgb(245, 245, 245);
+    font-size: 18px;
+    white-space: normal;
+    -unity-text-align: middle-left;
 }

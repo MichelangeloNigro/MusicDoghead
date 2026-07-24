@@ -65,6 +65,7 @@ public class RhythmEvolutionSystem : MonoBehaviour
     private float[] lifeDotPhases;
     private Camera gameplayCamera;
     private Transform resolvedLifeChargeGroupRoot;
+    private Vector3 lifeChargeGroupBaseLocalPosition;
     private Quaternion lifeChargeGroupBaseLocalRotation = Quaternion.identity;
 
     private void OnEnable()
@@ -240,6 +241,7 @@ public class RhythmEvolutionSystem : MonoBehaviour
             ringObject.transform.SetParent(parent, false);
             resolvedLifeChargeGroupRoot = ringObject.transform;
         }
+        lifeChargeGroupBaseLocalPosition = resolvedLifeChargeGroupRoot.localPosition;
         lifeChargeGroupBaseLocalRotation = resolvedLifeChargeGroupRoot.localRotation;
         progressDots = new SpriteRenderer[clearsToEvolve];
         lifeDotBasePositions = new Vector3[clearsToEvolve];
@@ -285,12 +287,31 @@ public class RhythmEvolutionSystem : MonoBehaviour
         }
 
         float time = Time.time;
+        bool animateAsGroup = faceCameraAsGroup && resolvedLifeChargeGroupRoot != null;
         if (resolvedLifeChargeGroupRoot != null)
         {
+            float groupBob = enableIdleMotion
+                ? Mathf.Sin(time * bobSpeed) * bobAmplitude
+                : 0f;
+            float groupSway = enableIdleMotion
+                ? Mathf.Sin(time * swaySpeed + 1.37f) * swayAmplitude
+                : 0f;
+            float groupWiggle = enableIdleMotion
+                ? Mathf.Sin(time * rotationSpeed + 0.73f) * rotationAmplitude
+                : 0f;
+
+            resolvedLifeChargeGroupRoot.localPosition = animateAsGroup
+                ? lifeChargeGroupBaseLocalPosition + new Vector3(groupSway, groupBob, 0f)
+                : lifeChargeGroupBaseLocalPosition;
+
             if (faceCamera && faceCameraAsGroup && gameplayCamera != null)
-                resolvedLifeChargeGroupRoot.rotation = GetBillboardRotation(gameplayCamera.transform);
+                resolvedLifeChargeGroupRoot.rotation =
+                    GetBillboardRotation(gameplayCamera.transform) *
+                    Quaternion.Euler(0f, 0f, groupWiggle);
             else
-                resolvedLifeChargeGroupRoot.localRotation = lifeChargeGroupBaseLocalRotation;
+                resolvedLifeChargeGroupRoot.localRotation =
+                    lifeChargeGroupBaseLocalRotation *
+                    Quaternion.Euler(0f, 0f, animateAsGroup ? groupWiggle : 0f);
         }
 
         int count = Mathf.Min(progressDots.Length, lifeDotBasePositions.Length);
@@ -302,13 +323,13 @@ public class RhythmEvolutionSystem : MonoBehaviour
 
             Transform visual = dot.transform;
             float phase = lifeDotPhases[i];
-            float bob = enableIdleMotion
+            float bob = enableIdleMotion && !animateAsGroup
                 ? Mathf.Sin(time * bobSpeed + phase) * bobAmplitude
                 : 0f;
-            float sway = enableIdleMotion
+            float sway = enableIdleMotion && !animateAsGroup
                 ? Mathf.Sin(time * swaySpeed + phase * 1.37f) * swayAmplitude
                 : 0f;
-            float wiggle = enableIdleMotion
+            float wiggle = enableIdleMotion && !animateAsGroup
                 ? Mathf.Sin(time * rotationSpeed + phase * 0.73f) * rotationAmplitude
                 : 0f;
 

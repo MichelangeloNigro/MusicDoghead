@@ -584,21 +584,30 @@ public partial class RhythmArcadeFlow
         bool isPersonalBest = score > previousPersonalBest;
 
         List<ScoreEntry> scores = previousScores.ToList();
-        scores.Add(new ScoreEntry
+        bool isExactDuplicate = scores.Any(x =>
+            string.Equals(x.name?.Trim(), safeName, StringComparison.OrdinalIgnoreCase) &&
+            x.score == score);
+        if (!isExactDuplicate)
         {
-            name = safeName,
-            score = score,
-            timestampUtc = DateTime.UtcNow.ToString("O"),
-            runId = Guid.NewGuid().ToString("N"),
-            wasQrRegistered = wasQrRegistered
-        });
+            scores.Add(new ScoreEntry
+            {
+                name = safeName,
+                score = score,
+                timestampUtc = DateTime.UtcNow.ToString("O"),
+                runId = Guid.NewGuid().ToString("N"),
+                wasQrRegistered = wasQrRegistered
+            });
+        }
         scores = scores
             .OrderByDescending(x => x.score)
             .ThenBy(x => x.timestampUtc, StringComparer.Ordinal)
             .ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase)
             .ToList();
-        PlayerPrefs.SetString(LeaderboardKey(trackId, difficulty), JsonUtility.ToJson(new ScoreTable { entries = scores }));
-        PlayerPrefs.Save();
+        if (!isExactDuplicate)
+        {
+            PlayerPrefs.SetString(LeaderboardKey(trackId, difficulty), JsonUtility.ToJson(new ScoreTable { entries = scores }));
+            PlayerPrefs.Save();
+        }
 
         ScoreEntry global = scores.FirstOrDefault();
         List<ScoreEntry> personalBestView = BestScorePerPlayer(scores);
@@ -611,6 +620,7 @@ public partial class RhythmArcadeFlow
             global?.name ?? safeName,
             personalIndex >= 0 ? personalBestView[personalIndex].score : score,
             personalIndex >= 0 ? personalIndex + 1 : -1,
-            currentRank);
+            currentRank,
+            !isExactDuplicate);
     }
 }

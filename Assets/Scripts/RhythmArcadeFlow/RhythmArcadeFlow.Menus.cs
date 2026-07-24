@@ -10,6 +10,368 @@ using UnityEngine.Video;
 
 public partial class RhythmArcadeFlow
 {
+    private static readonly string[] AttractPreviewMessages =
+    {
+        "CHASE THE BEAT\nBUILD THE COMBO",
+        "PERFECT TIMING\nBIGGER SCORE",
+        "PICK A TRACK\nFIND THE GROOVE",
+        "READ THE NOTES\nHIT WITH CONFIDENCE"
+    };
+
+    private static readonly string[] AttractPreviewNoteSymbols = { "A", "B", "↑", "↓", "A+B" };
+
+    private void HandleMenuLoopScreenChanged(ScreenState oldState, ScreenState newState)
+    {
+        if (IsMenuIdleReturnState(newState))
+            lastMenuInputAt = Time.unscaledTime;
+
+        if (newState == ScreenState.Title)
+        {
+            attractModeActive = true;
+            attractScreenIndex = FindFirstAttractScreenIndex(AttractScreen.Title);
+            attractScreenChangedAt = Time.unscaledTime;
+            SelectNextDogTip();
+        }
+        else if (oldState == ScreenState.Title)
+        {
+            attractModeActive = false;
+        }
+
+        if (newState == ScreenState.MainMenu)
+            SelectNextDogTip();
+    }
+
+    private void UpdateMenuLoopPresentation()
+    {
+        if (state != ScreenState.Title && state != ScreenState.MainMenu)
+            return;
+
+        UpdateDogTips();
+        if (state != ScreenState.Title)
+            return;
+
+        if (enableAttractCycle && attractModeActive &&
+            Time.unscaledTime - attractScreenChangedAt >= Mathf.Max(2f, attractCycleSeconds))
+        {
+            AdvanceAttractScreen();
+        }
+
+        UpdateTitleAttractAnimation();
+    }
+
+    private bool HasMenuInputThisFrame()
+    {
+        return Input.anyKeyDown ||
+               Input.GetMouseButtonDown(0) ||
+               Input.GetMouseButtonDown(1) ||
+               Input.GetMouseButtonDown(2);
+    }
+
+    private bool IsMenuIdleReturnState(ScreenState screenState)
+    {
+        return screenState is ScreenState.MainMenu or
+            ScreenState.Options or
+            ScreenState.About or
+            ScreenState.HowToPlay or
+            ScreenState.SingleSelection or
+            ScreenState.PlaylistSelection or
+            ScreenState.UserTrackSelection;
+    }
+
+    private bool TryHandleMenuIdleReturn()
+    {
+        if (!enableMenuIdleReturn || !IsMenuIdleReturnState(state))
+            return false;
+        if (Time.unscaledTime - lastMenuInputAt < Mathf.Max(5f, menuIdleReturnSeconds))
+            return false;
+        if (userTrackLoadRoutine != null || startChartDelayRoutine != null || playlistTransition != null)
+        {
+            lastMenuInputAt = Time.unscaledTime;
+            return false;
+        }
+        if (companionServer != null && companionServer.HasActiveUploadOrGeneration)
+        {
+            lastMenuInputAt = Time.unscaledTime;
+            return false;
+        }
+        if (idleReturnTarget == MenuIdleReturnTarget.MainMenu && state == ScreenState.MainMenu)
+            return false;
+
+        StopSongPreviewImmediate();
+        if (idleReturnTarget == MenuIdleReturnTarget.MainMenu)
+            ShowMainMenu();
+        else
+            ShowTitleScreen();
+        return true;
+    }
+
+    private void DrawTitleScreen()
+    {
+        DrawTitlePlayerStatus();
+        EnsureDogTipSelected();
+        ApplyCurrentDogTip();
+        ApplyAttractScreen();
+    }
+
+    private void DrawTitlePlayerStatus()
+    {
+        if (root == null || state != ScreenState.Title)
+            return;
+
+        string username = companionServer != null ? companionServer.GetActivePlayerUsername() : string.Empty;
+        if (string.IsNullOrWhiteSpace(username))
+        {
+            SetText("title-player-status", "PHONE-FREE PLAY READY");
+            SetText("title-player-substatus", "SCAN LATER TO USE YOUR PROFILE");
+            return;
+        }
+
+        string selectedTitle = string.Empty;
+        if (companionServer != null)
+            companionServer.TryGetActivePlayerProfilePresentation(out selectedTitle, out _);
+        SetText("title-player-status", "PLAYER  " + username.Trim().ToUpperInvariant());
+        SetText("title-player-substatus", string.IsNullOrWhiteSpace(selectedTitle)
+            ? "PROFILE CONNECTED"
+            : selectedTitle.Trim().ToUpperInvariant());
+    }
+
+    private void ExitAttractModeImmediately()
+    {
+        attractModeActive = false;
+        attractScreenIndex = FindFirstAttractScreenIndex(AttractScreen.Title);
+        attractScreenChangedAt = Time.unscaledTime;
+        ApplyAttractScreen(AttractScreen.Title);
+    }
+
+    private void AdvanceAttractScreen()
+    {
+        attractScreenChangedAt = Time.unscaledTime;
+        if (attractScreens == null || attractScreens.Count == 0)
+        {
+            ApplyAttractScreen(AttractScreen.Title);
+            return;
+        }
+
+        for (int attempt = 0; attempt < attractScreens.Count; attempt++)
+        {
+            attractScreenIndex = Mod(attractScreenIndex + 1, attractScreens.Count);
+            AttractScreen candidate = attractScreens[attractScreenIndex];
+            if (candidate != AttractScreen.DogTip || HasConfiguredDogTips())
+            {
+                if (candidate == AttractScreen.GameplayPreview)
+                    RandomizeAttractPreview();
+                ApplyAttractScreen(candidate);
+                return;
+            }
+        }
+
+        ApplyAttractScreen(AttractScreen.Title);
+    }
+
+    private int FindFirstAttractScreenIndex(AttractScreen desired)
+    {
+        if (attractScreens == null || attractScreens.Count == 0)
+            return 0;
+        int index = attractScreens.IndexOf(desired);
+        return index >= 0 ? index : 0;
+    }
+
+    private AttractScreen CurrentAttractScreen()
+    {
+        if (!enableAttractCycle || !attractModeActive || attractScreens == null || attractScreens.Count == 0)
+            return AttractScreen.Title;
+        AttractScreen screen = attractScreens[Mod(attractScreenIndex, attractScreens.Count)];
+        return screen == AttractScreen.DogTip && !HasConfiguredDogTips() ? AttractScreen.Title : screen;
+    }
+
+    private void ApplyAttractScreen()
+    {
+        ApplyAttractScreen(CurrentAttractScreen());
+    }
+
+    private void ApplyAttractScreen(AttractScreen screen)
+    {
+        if (root == null || state != ScreenState.Title)
+            return;
+
+        SetVisible(root.Q<VisualElement>("attract-title-panel"), screen == AttractScreen.Title);
+        SetVisible(root.Q<VisualElement>("attract-preview-panel"), screen == AttractScreen.GameplayPreview);
+        SetVisible(root.Q<VisualElement>("attract-dog-tip-panel"), screen == AttractScreen.DogTip && HasConfiguredDogTips());
+    }
+
+    private void RandomizeAttractPreview()
+    {
+        if (root == null)
+            return;
+        SetText("attract-preview-message", AttractPreviewMessages[UnityEngine.Random.Range(0, AttractPreviewMessages.Length)]);
+        for (int i = 1; i <= 4; i++)
+            SetText("attract-preview-note-" + i, AttractPreviewNoteSymbols[UnityEngine.Random.Range(0, AttractPreviewNoteSymbols.Length)]);
+    }
+
+    private void UpdateTitleAttractAnimation()
+    {
+        if (root == null || state != ScreenState.Title)
+            return;
+
+        float pulse = 0.72f + 0.28f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3.25f));
+        VisualElement prompt = root.Q<VisualElement>("title-prompt");
+        if (prompt != null)
+            prompt.style.opacity = pulse;
+
+        float fadeSeconds = Mathf.Min(0.45f, Mathf.Max(0.08f, attractCycleSeconds * 0.12f));
+        float panelOpacity = Mathf.Clamp01((Time.unscaledTime - attractScreenChangedAt) / fadeSeconds);
+        AttractScreen screen = CurrentAttractScreen();
+        VisualElement panel = screen switch
+        {
+            AttractScreen.GameplayPreview => root.Q<VisualElement>("attract-preview-panel"),
+            AttractScreen.DogTip => root.Q<VisualElement>("attract-dog-tip-panel"),
+            _ => root.Q<VisualElement>("attract-title-panel")
+        };
+        if (panel != null)
+            panel.style.opacity = screen == AttractScreen.DogTip ? panelOpacity * GetDogTipOpacity() : panelOpacity;
+
+        for (int i = 1; i <= 4; i++)
+        {
+            VisualElement note = root.Q<VisualElement>("attract-preview-note-" + i);
+            if (note != null)
+                note.style.opacity = 0.45f + 0.55f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f + i * 1.35f));
+        }
+    }
+
+    private void UpdateDogTips()
+    {
+        if (!HasConfiguredDogTips())
+        {
+            currentDogTipIndex = -1;
+            ApplyCurrentDogTip();
+            return;
+        }
+
+        EnsureDogTipSelected();
+        if (Time.unscaledTime >= nextDogTipChangeAt)
+        {
+            SelectNextDogTip();
+            ApplyCurrentDogTip();
+        }
+
+        float opacity = GetDogTipOpacity();
+        SetOpacity(root != null ? root.Q<VisualElement>("main-dog-tip-panel") : null, opacity);
+        SetOpacity(root != null ? root.Q<VisualElement>("title-dog-tip-strip") : null, opacity);
+        if (CurrentAttractScreen() == AttractScreen.DogTip)
+            SetOpacity(root != null ? root.Q<VisualElement>("attract-dog-tip-panel") : null, opacity);
+    }
+
+    private void EnsureDogTipSelected()
+    {
+        if (currentDogTipIndex < 0 || dogTips == null || currentDogTipIndex >= dogTips.Count ||
+            dogTips[currentDogTipIndex] == null || string.IsNullOrWhiteSpace(dogTips[currentDogTipIndex].text))
+        {
+            SelectNextDogTip();
+        }
+    }
+
+    private bool HasConfiguredDogTips()
+    {
+        return enableDogTips && dogTips != null && dogTips.Any(tip => tip != null && !string.IsNullOrWhiteSpace(tip.text));
+    }
+
+    private void SelectNextDogTip()
+    {
+        if (!HasConfiguredDogTips())
+        {
+            currentDogTipIndex = -1;
+            return;
+        }
+
+        List<int> valid = Enumerable.Range(0, dogTips.Count)
+            .Where(i => dogTips[i] != null && !string.IsNullOrWhiteSpace(dogTips[i].text))
+            .ToList();
+        float now = Time.unscaledTime;
+        List<int> candidates = valid.Where(i =>
+            (valid.Count == 1 || i != currentDogTipIndex) &&
+            (!dogTipLastShownAt.TryGetValue(i, out float lastShown) ||
+             now - lastShown >= Mathf.Max(0f, dogTips[i].minSecondsBetweenRepeats))).ToList();
+
+        if (candidates.Count == 0)
+            candidates = valid.Where(i => valid.Count == 1 || i != currentDogTipIndex).ToList();
+        if (candidates.Count == 0)
+            candidates = valid;
+
+        int selected;
+        if (dogTipRandomize)
+        {
+            float totalWeight = candidates.Sum(i => Mathf.Max(0f, dogTips[i].weight));
+            if (totalWeight <= 0f)
+            {
+                selected = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+            }
+            else
+            {
+                float choice = UnityEngine.Random.value * totalWeight;
+                selected = candidates[candidates.Count - 1];
+                foreach (int candidate in candidates)
+                {
+                    choice -= Mathf.Max(0f, dogTips[candidate].weight);
+                    if (choice <= 0f)
+                    {
+                        selected = candidate;
+                        break;
+                    }
+                }
+            }
+        }
+        else
+        {
+            selected = candidates
+                .OrderBy(i => Mod(i - sequentialDogTipCursor - 1, dogTips.Count))
+                .First();
+            sequentialDogTipCursor = selected;
+        }
+
+        currentDogTipIndex = selected;
+        currentDogTipShownAt = now;
+        nextDogTipChangeAt = now + Mathf.Max(1f, dogTipChangeSeconds);
+        dogTipLastShownAt[selected] = now;
+    }
+
+    private float GetDogTipOpacity()
+    {
+        if (currentDogTipIndex < 0)
+            return 0f;
+        float duration = Mathf.Max(1f, dogTipChangeSeconds);
+        float fade = Mathf.Min(Mathf.Max(0f, dogTipFadeSeconds), duration * 0.45f);
+        if (fade <= 0f)
+            return 1f;
+        float elapsed = Time.unscaledTime - currentDogTipShownAt;
+        float fadeIn = Mathf.Clamp01(elapsed / fade);
+        float fadeOut = Mathf.Clamp01((duration - elapsed) / fade);
+        return Mathf.Min(fadeIn, fadeOut);
+    }
+
+    private void ApplyCurrentDogTip()
+    {
+        bool visible = HasConfiguredDogTips() && currentDogTipIndex >= 0 && currentDogTipIndex < dogTips.Count;
+        DogTip tip = visible ? dogTips[currentDogTipIndex] : null;
+        string category = tip == null || string.IsNullOrWhiteSpace(tip.category)
+            ? "DOG TIP"
+            : "DOG TIP  •  " + tip.category.Trim().ToUpperInvariant();
+        string text = tip?.text?.Trim() ?? string.Empty;
+
+        SetVisible(root != null ? root.Q<VisualElement>("main-dog-tip-panel") : null, visible && state == ScreenState.MainMenu);
+        SetVisible(root != null ? root.Q<VisualElement>("title-dog-tip-strip") : null, visible && state == ScreenState.Title);
+        SetText("main-dog-tip-category", category);
+        SetText("main-dog-tip-text", text);
+        SetText("title-dog-tip-category", category);
+        SetText("title-dog-tip-text", text);
+        SetText("title-dog-tip-strip-text", text);
+    }
+
+    private static void SetOpacity(VisualElement element, float opacity)
+    {
+        if (element != null)
+            element.style.opacity = Mathf.Clamp01(opacity);
+    }
+
     private void ShowSelection(bool playlistMode, bool userMode = false)
     {
         RefreshSongCatalog();
@@ -72,6 +434,8 @@ public partial class RhythmArcadeFlow
         SetText("main-menu-description", mainMenuDescriptions[Mathf.Clamp(selectedMainItem, 0, mainMenuDescriptions.Length - 1)]);
         SetText("main-menu-prompt", "UP / DOWN: CHOOSE    " + GetKeyDisplayName(GetConfirmKey()) + ": ENTER");
         DrawCompanionJoinPanel();
+        EnsureDogTipSelected();
+        ApplyCurrentDogTip();
     }
 
     private void DrawCompanionJoinPanel()
@@ -90,6 +454,15 @@ public partial class RhythmArcadeFlow
         }
         string activeUsername = companionServer != null ? companionServer.GetActivePlayerUsername() : string.Empty;
         bool hasActivePlayer = !string.IsNullOrEmpty(activeUsername);
+        VisualElement joinPanel = root.Q<VisualElement>("companion-join-panel");
+        VisualElement joinTitle = root.Q<VisualElement>("companion-join-title");
+        VisualElement qrStatus = root.Q<VisualElement>("companion-qr-status");
+        VisualElement joinUrl = root.Q<VisualElement>("companion-join-url");
+        joinPanel?.EnableInClassList("has-active-player", hasActivePlayer);
+        SetVisible(joinTitle, !hasActivePlayer);
+        SetVisible(qr, !hasActivePlayer && texture != null);
+        SetVisible(qrStatus, !hasActivePlayer);
+        SetVisible(joinUrl, !hasActivePlayer);
         VisualElement playerCard = root.Q<VisualElement>("companion-player-card");
         VisualElement playerAvatar = root.Q<VisualElement>("companion-player-avatar");
         Label avatarFallback = root.Q<Label>("companion-player-avatar-fallback");

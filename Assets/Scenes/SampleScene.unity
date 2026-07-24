@@ -922,6 +922,17 @@ MonoBehaviour:
   lifeRingRadius: {x: 2.5, y: 1.5}
   lifeDotScale: 0.1
   lifeDotSortingOrder: 32760
+  faceCamera: 1
+  faceCameraAsGroup: 1
+  lifeChargeGroupRoot: {fileID: 0}
+  billboardMode: 0
+  enableIdleMotion: 1
+  bobAmplitude: 0.035
+  bobSpeed: 1.2
+  swayAmplitude: 0.02
+  swaySpeed: 0.85
+  rotationAmplitude: 2
+  rotationSpeed: 0.7
   clearsToEvolve: 20
   queenMistakesToDevolve: 1
   mistakesToDevolve: 9
@@ -1111,6 +1122,45 @@ MonoBehaviour:
   nameCharacters: ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-
   nameSlotCount: 5
   allowBackButtonInNameEntry: 1
+  dogTips:
+  - id: perfect-hits
+    text: Perfect hits build score faster.
+    category: SCORING
+    weight: 1
+    minSecondsBetweenRepeats: 20
+  - id: scan-profile
+    text: Scan the QR to save scores to your profile.
+    category: COMPANION
+    weight: 1
+    minSecondsBetweenRepeats: 20
+  - id: uploaded-tracks
+    text: Uploaded Tracks are generated from the companion app.
+    category: TRACKS
+    weight: 1
+    minSecondsBetweenRepeats: 20
+  - id: weekly-challenge
+    text: Weekly Challenge scores live on your phone.
+    category: CHALLENGE
+    weight: 1
+    minSecondsBetweenRepeats: 20
+  - id: disconnect-player
+    text: Press Back on the main menu to disconnect the player.
+    category: PLAYER
+    weight: 1
+    minSecondsBetweenRepeats: 20
+  enableDogTips: 1
+  dogTipChangeSeconds: 7
+  dogTipFadeSeconds: 0.4
+  dogTipRandomize: 1
+  enableMenuIdleReturn: 1
+  menuIdleReturnSeconds: 60
+  idleReturnTarget: 0
+  enableAttractCycle: 1
+  attractCycleSeconds: 8
+  attractScreens:
+  - 0
+  - 1
+  - 2
   howToPlaySections:
   - id: basics
     title: Basics
@@ -1183,6 +1233,17 @@ MonoBehaviour:
   gameOverDialogue: Only joking! Choose another song.
   clearPrompt: 'A: CONTINUE'
   gameOverPrompt: 'A: MUSIC SELECT'
+  enableJudgementCallouts: 1
+  judgementCalloutAnchor: {fileID: 1130838849}
+  judgementCalloutLocalOffset: {x: 0, y: 0, z: 0}
+  judgementCalloutConeDirection: {x: 0.35, y: 1, z: 0}
+  judgementCalloutConeAngle: 24
+  judgementCalloutDistance: 1.25
+  judgementCalloutDebugGizmos: 1
+  judgementCalloutDuration: 0.45
+  judgementCalloutFontSize: 3.5
+  judgementCalloutScalePunch: 1.15
+  judgementCalloutMaxActive: 8
   uiAnimator: {fileID: 479790474}
   pageTransitionAnimator: {fileID: 479790476}
   gameplayUiToHideWhileArcadeScreenVisible: []

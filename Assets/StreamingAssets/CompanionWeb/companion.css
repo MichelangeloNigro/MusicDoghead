@@ -786,7 +786,88 @@ button.rank-row:hover, button.rank-row:focus-visible { background: rgba(49, 219,
 
 .session-badge { position: absolute; top: 18px; right: 18px; z-index: 3; padding: 7px 10px; border-radius: 999px; background: rgba(49,219,232,.16); color: var(--cyan); font-size: 10px; font-weight: 900; letter-spacing: .08em; }
 .session-badge.spectator { background: rgba(255,255,255,.08); color: var(--muted); }
-.join-confirmation { position: fixed; z-index: 20; left: 50%; bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px)); width: max-content; max-width: calc(100vw - 28px); margin: 0; padding: 8px 12px; border: 1px solid rgba(49,219,232,.35); border-radius: 10px; background: rgba(9,11,18,.94); box-shadow: 0 8px 24px rgba(0,0,0,.3); color: var(--cyan); font-size: 12px; font-weight: 800; line-height: 1.3; text-align: center; white-space: pre-line; transform: translateX(-50%); }
+.join-confirmation {
+  position: fixed;
+  z-index: 20;
+  left: 50%;
+  bottom: max(76px, calc(env(safe-area-inset-bottom) + 64px));
+  width: max-content;
+  max-width: calc(100vw - 28px);
+  margin: 0;
+  padding: 7px 11px;
+  border: 1px solid rgba(49, 219, 232, .3);
+  border-radius: 999px;
+  background: rgba(9, 11, 18, .92);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .26);
+  color: var(--cyan);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+
+.rank-row-with-share { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: stretch; }
+.rank-row-with-share .rank-row { width: 100%; min-width: 0; }
+.share-score-button { align-self: stretch; padding: 8px 11px; border-radius: 12px; font-size: 10px; white-space: nowrap; }
+.score-card-share-action { margin-top: 10px; }
+
+.score-share-overlay {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  background: rgba(2, 4, 10, .9);
+  overflow-y: auto;
+}
+.score-share-dialog { width: min(100%, 520px); }
+.score-share-header, .score-share-actions { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.score-share-header h1 { margin: 3px 0 14px; font-size: 22px; }
+.score-share-actions { margin-top: 12px; flex-wrap: wrap; }
+.score-share-actions button { flex: 1 1 130px; }
+.score-share-card {
+  position: relative;
+  min-height: 430px;
+  padding: 26px;
+  border: 1px solid rgba(49, 219, 232, .45);
+  border-radius: 24px;
+  overflow: hidden;
+  color: #f7fbff;
+  background:
+    radial-gradient(circle at 85% 18%, rgba(255, 75, 164, .28), transparent 34%),
+    radial-gradient(circle at 10% 80%, rgba(49, 219, 232, .2), transparent 38%),
+    linear-gradient(145deg, #15172c, #080a12 68%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+}
+.score-share-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(120deg, rgba(255,255,255,.08), transparent 24% 76%, rgba(49,219,232,.06)); }
+.score-share-brand { position: relative; z-index: 1; color: var(--cyan); font-size: 14px; font-weight: 1000; letter-spacing: .28em; }
+.score-share-main { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin: 26px 0 20px; }
+.score-share-player { display: grid; justify-items: center; gap: 4px; min-width: 118px; }
+.score-share-player > strong { margin-top: 7px; font-size: 20px; letter-spacing: .08em; }
+.score-share-player > span { min-height: 17px; color: var(--cyan); font-size: 12px; font-weight: 800; }
+.score-share-avatar-wrap { position: relative; }
+.score-share-avatar { display: grid; width: 96px; height: 96px; place-items: center; border: 3px solid rgba(255,255,255,.85); border-radius: 50%; overflow: hidden; background: rgba(255,255,255,.1); font-size: 36px; font-weight: 1000; }
+.score-share-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.score-share-achievement { position: absolute; right: -5px; bottom: -3px; display: grid; width: 34px; height: 34px; place-items: center; border: 3px solid #101322; border-radius: 50%; overflow: hidden; background: var(--pink); font-size: 16px; }
+.score-share-achievement img { width: 100%; height: 100%; object-fit: cover; }
+.score-share-animation { display: grid; width: 170px; height: 142px; place-items: center; border: 1px solid rgba(255,255,255,.13); border-radius: 18px; background: rgba(0,0,0,.2); overflow: hidden; }
+.score-share-animation img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.score-share-animation span { color: rgba(255,255,255,.26); font-size: 12px; font-weight: 1000; letter-spacing: .18em; }
+.score-share-score { position: relative; z-index: 1; font-size: clamp(48px, 15vw, 74px); font-weight: 1000; line-height: .95; letter-spacing: -.055em; text-shadow: 0 4px 24px rgba(49,219,232,.18); }
+.score-share-track { position: relative; z-index: 1; margin-top: 12px; font-size: 21px; font-weight: 900; line-height: 1.15; }
+.score-share-meta { position: relative; z-index: 1; display: flex; gap: 8px; flex-wrap: wrap; margin-top: 19px; }
+.score-share-meta span { padding: 7px 9px; border: 1px solid rgba(255,255,255,.14); border-radius: 999px; background: rgba(255,255,255,.07); font-size: 10px; font-weight: 900; letter-spacing: .08em; }
+body.score-share-open { overflow: hidden; }
+@media (max-width: 420px) {
+  .score-share-card { min-height: 400px; padding: 21px; }
+  .score-share-main { gap: 10px; }
+  .score-share-avatar { width: 82px; height: 82px; }
+  .score-share-animation { width: 138px; height: 120px; }
+}
 #uploadStatus { white-space: pre-line; }
 .track-stats-panel>div { display: flex; justify-content: space-around; margin-bottom: 15px; color: var(--muted); font-size: 12px; font-weight: 800; }
 .track-stats-panel b { color: var(--ink); font-size: 20px; margin-right: 4px; }

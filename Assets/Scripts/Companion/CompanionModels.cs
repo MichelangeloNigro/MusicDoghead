@@ -123,6 +123,7 @@ public sealed class CompanionLeaderboardResponse
 [Serializable]
 public sealed class CompanionScoreRecord
 {
+    public string id = string.Empty;
     public string trackId = string.Empty;
     public string trackTitle = string.Empty;
     public string difficulty = string.Empty;
@@ -323,11 +324,35 @@ public sealed class CompanionPublicScoreSummary
 [Serializable]
 public sealed class CompanionPublicBestScoreInfo
 {
+    public string id = string.Empty;
     public string trackId = string.Empty;
     public string trackTitle = string.Empty;
     public string difficulty = string.Empty;
     public int score;
     public int rankPosition = -1;
+    public string timestampUtc = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionPublicScoreDetailResponse
+{
+    public string id = string.Empty;
+    public string username = string.Empty;
+    public int score;
+    public string trackId = string.Empty;
+    public string trackTitle = string.Empty;
+    public string difficulty = string.Empty;
+    public int rankPosition = -1;
+    public string timestampUtc = string.Empty;
+    public bool isGlobalRecord;
+    public bool isPersonalBest;
+    public bool hasAvatar;
+    public string avatarUrl = string.Empty;
+    public string selectedTitle = string.Empty;
+    public CompanionPublicAchievementInfo featuredAchievement;
+    public string presentationAnimationState = string.Empty;
+    public int presentationAnimationFps = 10;
+    public string[] presentationAnimationFrames = Array.Empty<string>();
 }
 
 [Serializable]

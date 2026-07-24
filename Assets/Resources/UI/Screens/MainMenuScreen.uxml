@@ -2,6 +2,9 @@
     <Style src="project://database/Assets/Resources/UI/RhythmArcadeStyles.uss?fileID=7433441132597879392&amp;guid=bcb55322034b4b0aa42cce97ab1e7179&amp;type=3#RhythmArcadeStyles"/>
     <Style src="project://database/Assets/Resources/UI/Screens/MainMenuScreen.uss?fileID=7433441132597879392&amp;guid=b723a3074be24284a9fdb66a7d4da401&amp;type=3#MainMenuScreen"/>
     <ui:VisualElement name="main-menu-screen" class="screen vribon-screen page-root wheel-screen main-menu-screen">
+        <ui:VisualElement name="main-menu-character-slot" picking-mode="Ignore" class="menu-character-slot character-stage page-menu-character-slot main-menu-character-slot sprite-backed png-target">
+            <ui:VisualElement name="main-menu-character-sprite" picking-mode="Ignore" class="menu-character-image menu-character-sprite page-menu-character-sprite"/>
+        </ui:VisualElement>
         <ui:VisualElement name="page-transition-content" class="page-transition-content" style="flex-grow: 1;">
             <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
             <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
@@ -28,7 +31,7 @@
                 <ui:Label name="main-menu-description" text="PICK ONE TRACK. LEFT / RIGHT CHANGES DIFFICULTY." class="detail-copy"/>
             </ui:VisualElement>
             <ui:Label name="main-menu-prompt" text="UP / DOWN: CHOOSE    A: ENTER" class="wheel-prompt"/>
-            <ui:VisualElement name="companion-join-panel" class="companion-join-panel" style="height: 386px; top: 563px; width: 279px; right: 717px;">
+            <ui:VisualElement name="companion-join-panel" class="companion-join-panel">
                 <ui:Label name="companion-join-title" text="SCAN TO CHANGE PLAYER" class="companion-join-title"/>
                 <ui:VisualElement name="companion-qr-image" picking-mode="Ignore" class="companion-qr-image"/>
                 <ui:Label name="companion-qr-status" text="QR READY — SCAN WHEN READY" class="companion-qr-status"/>
@@ -47,9 +50,10 @@
                 <ui:Label name="companion-change-player-note" text="" class="companion-change-player-note"/>
                 <ui:Label name="companion-join-url" text="SAME WI-FI NETWORK REQUIRED" class="companion-join-url"/>
             </ui:VisualElement>
-        </ui:VisualElement>
-        <ui:VisualElement name="main-menu-character-slot" picking-mode="Ignore" class="menu-character-slot character-stage page-menu-character-slot main-menu-character-slot sprite-backed png-target">
-            <ui:VisualElement name="main-menu-character-sprite" picking-mode="Ignore" class="menu-character-image menu-character-sprite page-menu-character-sprite"/>
+            <ui:VisualElement name="main-dog-tip-panel" class="main-dog-tip-panel">
+                <ui:Label name="main-dog-tip-category" text="DOG TIP • SCORING" class="main-dog-tip-category"/>
+                <ui:Label name="main-dog-tip-text" text="Perfect hits build score faster." class="main-dog-tip-text"/>
+            </ui:VisualElement>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

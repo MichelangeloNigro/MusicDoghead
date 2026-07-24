@@ -377,6 +377,134 @@ public sealed partial class CompanionServerManager
         catch { return false; }
     }
 
+    internal string GetPublicScore(string id, out int statusCode)
+    {
+        if (!TryResolvePublicScore(id, out CompanionTrackInfo track, out CompanionDifficultyLeaderboard leaderboard,
+                out CompanionLeaderboardEntry entry))
+            return ErrorJson("Score not found.", out statusCode, 404);
+
+        CompanionUserRecord user = GetPublicProfileUser(NormalizeUsername(entry.username));
+        PlayerTitleDefinition title = user == null ? null : Titles.FirstOrDefault(x =>
+            ContainsId(user.unlockedTitleIds, x.id) && IdEquals(x.id, user.selectedTitleId));
+        AchievementDefinition featured = user == null ? null : Achievements.FirstOrDefault(x =>
+            ContainsId(user.unlockedAchievementIds, x.id) && IdEquals(x.id, user.featuredAchievementId));
+        bool isGlobalRecord = entry.position == 1;
+        int personalBest = leaderboard.entries
+            .Where(x => string.Equals(x.username?.Trim(), entry.username?.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Select(x => x.score).DefaultIfEmpty(int.MinValue).Max();
+        bool isPersonalBest = entry.score == personalBest;
+
+        CompanionPublicScoreDetailResponse response = new()
+        {
+            id = entry.runId,
+            username = entry.username?.Trim().ToUpperInvariant() ?? string.Empty,
+            score = entry.score,
+            trackId = track.id,
+            trackTitle = track.title,
+            difficulty = leaderboard.difficulty,
+            rankPosition = entry.position,
+            timestampUtc = entry.timestampUtc,
+            isGlobalRecord = isGlobalRecord,
+            isPersonalBest = isPersonalBest,
+            hasAvatar = user != null && !string.IsNullOrWhiteSpace(user.avatarFile),
+            avatarUrl = user == null ? string.Empty : BuildPublicAvatarUrl(user.username, user.avatarFile),
+            selectedTitle = title?.displayName ?? string.Empty,
+            featuredAchievement = BuildPublicAchievement(featured)
+        };
+
+        if (TryResolveScorePresentation(user, isGlobalRecord, isPersonalBest,
+                out AnimationSkinRuntime skin, out AnimationStateRuntime state))
+        {
+            response.presentationAnimationState = state.id;
+            response.presentationAnimationFps = skin.fps;
+            response.presentationAnimationFrames = Enumerable.Range(0, state.frames.Length)
+                .Select(index => BuildPublicScoreAnimationFrameUrl(entry.runId, state.id, index)).ToArray();
+        }
+
+        statusCode = 200;
+        return JsonUtility.ToJson(response);
+    }
+
+    internal bool TryGetPublicScoreAnimationFrame(string id, string stateId, string indexText, out byte[] png)
+    {
+        png = Array.Empty<byte>();
+        if (!TryResolvePublicScore(id, out _, out CompanionDifficultyLeaderboard leaderboard,
+                out CompanionLeaderboardEntry entry))
+            return false;
+        CompanionUserRecord user = GetPublicProfileUser(NormalizeUsername(entry.username));
+        bool isGlobalRecord = entry.position == 1;
+        int personalBest = leaderboard.entries
+            .Where(x => string.Equals(x.username?.Trim(), entry.username?.Trim(), StringComparison.OrdinalIgnoreCase))
+            .Select(x => x.score).DefaultIfEmpty(int.MinValue).Max();
+        if (!TryResolveScorePresentation(user, isGlobalRecord, entry.score == personalBest,
+                out AnimationSkinRuntime skin, out AnimationStateRuntime state) ||
+            !IdEquals(state.id, stateId))
+            return false;
+        return TryGetAnimationFrame(user.deviceId, skin.id, state.id, indexText, out png);
+    }
+
+    private bool TryResolvePublicScore(string id, out CompanionTrackInfo track,
+        out CompanionDifficultyLeaderboard leaderboard, out CompanionLeaderboardEntry entry)
+    {
+        track = null;
+        leaderboard = null;
+        entry = null;
+        string safeId = id?.Trim() ?? string.Empty;
+        if (safeId.Length is < 8 or > 64 || safeId.Any(x => !char.IsLetterOrDigit(x) && x is not '-' and not '_'))
+            return false;
+
+        CompanionRuntimeSnapshot snapshot = GetSnapshot();
+        foreach (CompanionTrackInfo candidateTrack in snapshot?.tracks ?? new List<CompanionTrackInfo>())
+        {
+            foreach (CompanionDifficultyLeaderboard candidateBoard in candidateTrack?.leaderboards ?? new List<CompanionDifficultyLeaderboard>())
+            {
+                CompanionLeaderboardEntry found = BuildLeaderboardView(candidateBoard.entries, "all")
+                    .FirstOrDefault(x => string.Equals(x.runId, safeId, StringComparison.Ordinal));
+                if (found == null) continue;
+                track = candidateTrack;
+                leaderboard = candidateBoard;
+                entry = found;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private bool TryResolveScorePresentation(CompanionUserRecord user, bool isGlobalRecord, bool isPersonalBest,
+        out AnimationSkinRuntime skin, out AnimationStateRuntime state)
+    {
+        skin = null;
+        state = null;
+        if (user != null && !string.IsNullOrWhiteSpace(user.selectedSkinId))
+        {
+            AnimationSkinRuntime selected = FindAccessibleSkin(user.deviceId, user.selectedSkinId);
+            if (selected != null && !selected.isPublic && IdEquals(selected.ownerDeviceId, user.deviceId))
+            {
+                string specialState = isGlobalRecord ? "global_record" : isPersonalBest ? "personal_best" : string.Empty;
+                state = selected.states.FirstOrDefault(x => IdEquals(x.id, specialState))
+                    ?? selected.states.FirstOrDefault(x => IdEquals(x.id, "highscore"));
+                if (state != null)
+                {
+                    skin = selected;
+                    return true;
+                }
+            }
+        }
+
+        AnimationSkinRuntime system = FindAccessibleSkin(user?.deviceId, defaultAnimationSkinId);
+        state = system?.states.FirstOrDefault(x => IdEquals(x.id, "highscore"));
+        if (state == null) return false;
+        skin = system;
+        return true;
+    }
+
+    private static string BuildPublicScoreAnimationFrameUrl(string id, string stateId, int index)
+    {
+        return "/api/score/animation-frame?id=" + Uri.EscapeDataString(id ?? string.Empty) +
+            "&state=" + Uri.EscapeDataString(stateId ?? string.Empty) +
+            "&index=" + index.ToString(CultureInfo.InvariantCulture);
+    }
+
     private AnimationSkinRuntime FindAccessibleSkin(string deviceId, string skinId)
     {
         string safeDevice = NormalizeDeviceId(deviceId);
