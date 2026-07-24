@@ -26,8 +26,14 @@ public partial class RhythmArcadeFlow
         RequestSelectedSongPreview();
     }
 
-    private void HandleMainMenu(bool up, bool down, bool confirm)
+    private void HandleMainMenu(bool up, bool down, bool confirm, bool back)
     {
+        if (back && companionServer != null && companionServer.HasActivePlayer)
+        {
+            companionServer.LogoutActivePlayer("Back from main menu");
+            DrawCompanionJoinPanel();
+            return;
+        }
         if (up || down) { selectedMainItem = Mod(selectedMainItem + (down ? 1 : -1), mainMenuItems.Length); DrawMainMenu(); Cycle("main-wheel-active"); }
         if (!confirm) return;
 
@@ -83,13 +89,11 @@ public partial class RhythmArcadeFlow
             qr.style.display = texture != null ? DisplayStyle.Flex : DisplayStyle.None;
         }
         string activeUsername = companionServer != null ? companionServer.GetActivePlayerUsername() : string.Empty;
-        if (!string.Equals(activeUsername, lastObservedCompanionPlayer, StringComparison.OrdinalIgnoreCase))
-        {
-            if (!string.IsNullOrWhiteSpace(activeUsername))
-                companionPlayerConfirmationUntil = Time.unscaledTime + 6f;
-            lastObservedCompanionPlayer = activeUsername;
-        }
+        bool hasActivePlayer = !string.IsNullOrEmpty(activeUsername);
+        VisualElement playerCard = root.Q<VisualElement>("companion-player-card");
         VisualElement playerAvatar = root.Q<VisualElement>("companion-player-avatar");
+        Label avatarFallback = root.Q<Label>("companion-player-avatar-fallback");
+        VisualElement featuredAchievement = root.Q<VisualElement>("companion-player-featured-achievement");
         if (companionMenuAvatarTexture != null)
         {
             Destroy(companionMenuAvatarTexture);
@@ -104,29 +108,52 @@ public partial class RhythmArcadeFlow
             {
                 companionMenuAvatarTexture = avatarTexture;
                 playerAvatar.style.backgroundImage = new StyleBackground(avatarTexture);
-                playerAvatar.style.display = DisplayStyle.Flex;
                 avatarShown = true;
             }
             else Destroy(avatarTexture);
         }
         if (playerAvatar != null && !avatarShown)
-        {
             playerAvatar.style.backgroundImage = StyleKeyword.None;
-            playerAvatar.style.display = DisplayStyle.None;
+        SetVisible(avatarFallback, hasActivePlayer && !avatarShown);
+        if (avatarFallback != null)
+            avatarFallback.text = hasActivePlayer ? activeUsername.Substring(0, 1).ToUpperInvariant() : "?";
+
+        if (companionMenuFeaturedAchievementTexture != null)
+        {
+            Destroy(companionMenuFeaturedAchievementTexture);
+            companionMenuFeaturedAchievementTexture = null;
         }
-        bool hasActivePlayer = !string.IsNullOrEmpty(activeUsername);
-        SetText("companion-player-status", hasActivePlayer ? "CURRENT PLAYER: " + activeUsername : "CURRENT PLAYER: NONE");
-        SetText("companion-join-title", hasActivePlayer ? "CHANGE ACTIVE PLAYER" : "PHONE LOGIN");
-        SetText("companion-join-steps", "1. CONNECT YOUR PHONE TO THE SAME NETWORK.\n2. SCAN THE QR CODE.\n3. ENTER OR REUSE YOUR 5-CHARACTER NAME.");
-        SetText("companion-change-player-note", hasActivePlayer && Time.unscaledTime < companionPlayerConfirmationUntil
-            ? "NOW PLAYING AS " + activeUsername + "\nSCORES WILL BE SAVED TO THIS PLAYER"
-            : hasActivePlayer ? "SCANNING CHANGES THE ACTIVE PLAYER." : "PLAY WITHOUT PHONE IS ALWAYS AVAILABLE.");
+        string selectedTitle = string.Empty;
+        byte[] featuredIconBytes = Array.Empty<byte>();
+        if (hasActivePlayer && companionServer != null)
+            companionServer.TryGetActivePlayerProfilePresentation(out selectedTitle, out featuredIconBytes);
+        bool featuredShown = false;
+        if (featuredAchievement != null && featuredIconBytes.Length > 0)
+        {
+            Texture2D featuredTexture = new(2, 2, TextureFormat.RGBA32, false) { name = "Companion Menu Featured Achievement" };
+            if (featuredTexture.LoadImage(featuredIconBytes, true))
+            {
+                companionMenuFeaturedAchievementTexture = featuredTexture;
+                featuredAchievement.style.backgroundImage = new StyleBackground(featuredTexture);
+                featuredShown = true;
+            }
+            else Destroy(featuredTexture);
+        }
+        if (featuredAchievement != null && !featuredShown)
+            featuredAchievement.style.backgroundImage = StyleKeyword.None;
+        SetVisible(featuredAchievement, featuredShown);
+        SetVisible(playerCard, hasActivePlayer);
+        SetText("companion-player-status", hasActivePlayer ? activeUsername : string.Empty);
+        SetText("companion-player-title", selectedTitle);
+        SetVisible(root.Q<Label>("companion-player-title"), !string.IsNullOrWhiteSpace(selectedTitle));
+        SetText("companion-join-title", "SCAN TO CHANGE PLAYER");
+        SetText("companion-change-player-note", hasActivePlayer ? "PRESS BACK TO DISCONNECT" : string.Empty);
         SetText("companion-qr-status", texture == null
-            ? "QR UNAVAILABLE — START THE COMPANION SERVER"
+            ? "QR UNAVAILABLE"
             : Time.unscaledTime < companionQrRefreshedNoticeUntil
-                ? "QR EXPIRED — SCAN THE REFRESHED CODE"
-                : "QR READY — SCAN WHEN READY");
-        SetText("companion-join-url", string.IsNullOrWhiteSpace(url) ? "PHONE COMPANION OFFLINE" : url);
+                ? "QR REFRESHED"
+                : string.Empty);
+        SetText("companion-join-url", string.IsNullOrWhiteSpace(url) ? "PHONE COMPANION OFFLINE" : "SAME WI-FI NETWORK REQUIRED");
     }
 
     private void ShowOptionsMenu() { selectedOptionsItem = Mathf.Clamp(selectedOptionsItem, 0, optionsItems.Length - 1); ShowOnly(ScreenState.Options); SetText("options-status", string.Empty); DrawOptionsMenu(); }

@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.Events;
 using UnityEngine.UIElements;
 using UnityEngine.Video;
@@ -144,11 +145,19 @@ public partial class RhythmArcadeFlow : MonoBehaviour
 
     [Header("Judgement Callouts")]
     [SerializeField] private bool enableJudgementCallouts = true;
+    [Tooltip("Optional muzzle/mouth anchor. When empty, the gameplay character root is used.")]
+    [SerializeField] private Transform judgementCalloutAnchor;
+    [Tooltip("Spawn offset in the selected anchor or persistent character root's local space. Reset near zero when assigning a muzzle anchor.")]
+    [SerializeField] private Vector3 judgementCalloutLocalOffset = new(3f, 0.4f, 0f);
+    [Tooltip("Main travel direction in the selected anchor or character root's local space.")]
+    [SerializeField] private Vector3 judgementCalloutConeDirection = new(0.35f, 1f, 0f);
+    [FormerlySerializedAs("judgementCalloutRandomAngleDegrees")]
+    [SerializeField, Range(0f, 180f)] private float judgementCalloutConeAngle = 24f;
+    [FormerlySerializedAs("judgementCalloutMoveDistance")]
+    [SerializeField, Min(0f)] private float judgementCalloutDistance = 1.25f;
+    [SerializeField] private bool judgementCalloutDebugGizmos;
     [SerializeField, Min(0.1f)] private float judgementCalloutDuration = 0.45f;
-    [SerializeField, Min(0f)] private float judgementCalloutMoveDistance = 1.25f;
     [SerializeField, Min(1f)] private float judgementCalloutFontSize = 3.5f;
-    [SerializeField, Range(0f, 180f)] private float judgementCalloutRandomAngleDegrees = 60f;
-    [SerializeField] private Vector2 judgementCalloutStartOffset = new Vector2(0f, 0.15f);
     [SerializeField, Min(1f)] private float judgementCalloutScalePunch = 1.15f;
     [SerializeField, Range(1, 32)] private int judgementCalloutMaxActive = 8;
 
@@ -176,8 +185,6 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private float nextCompanionQrRefreshAt;
     private Texture2D lastCompanionQrTexture;
     private float companionQrRefreshedNoticeUntil;
-    private float companionPlayerConfirmationUntil;
-    private string lastObservedCompanionPlayer = string.Empty;
     private int finalScore, baseScore, formBonus, selectedNameSlot, selectedSong, selectedDifficulty, selectedPlaylist, selectedUserTrack, selectedPauseItem, selectedMainItem, selectedOptionsItem;
     private int resultGlobalBest, resultPersonalBest, resultPersonalRank = -1, resultCurrentRank = -1;
     private RhythmFinalForm resultFinalForm = RhythmFinalForm.Rabbit;
@@ -199,6 +206,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private Texture2D resultAvatarTexture;
     private Texture2D resultFeaturedAchievementTexture;
     private Texture2D companionMenuAvatarTexture;
+    private Texture2D companionMenuFeaturedAchievementTexture;
     private readonly List<Texture2D> resultPresentationTextures = new List<Texture2D>();
     private Coroutine resultPresentationAnimation;
 
@@ -252,6 +260,8 @@ public partial class RhythmArcadeFlow : MonoBehaviour
             Destroy(resultAvatarTexture);
         if (companionMenuAvatarTexture != null)
             Destroy(companionMenuAvatarTexture);
+        if (companionMenuFeaturedAchievementTexture != null)
+            Destroy(companionMenuFeaturedAchievementTexture);
         if (userTrackLoadRoutine != null)
             StopCoroutine(userTrackLoadRoutine);
         ReleaseUserTrackChartAssets();
@@ -301,7 +311,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
         {
             case ScreenState.Title: if (Input.anyKeyDown) NavigateWithSubmit("title-prompt", ScreenState.MainMenu, ShowMainMenu); break;
             case ScreenState.Pause: HandlePauseInput(up, down, left, right, confirm, back); break;
-            case ScreenState.MainMenu: HandleMainMenu(up, down, confirm); break;
+            case ScreenState.MainMenu: HandleMainMenu(up, down, confirm, back); break;
             case ScreenState.Options: HandleOptionsMenu(up, down, left, right, confirm, back); break;
             case ScreenState.About: HandleAboutInput(up, down, back); break;
             case ScreenState.HowToPlay: HandleHowToPlayInput(up, down, left, right, confirm, back); break;

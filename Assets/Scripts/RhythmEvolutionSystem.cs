@@ -24,6 +24,10 @@ public class RhythmEvolutionSystem : MonoBehaviour
 
     [Header("Life Charge Visuals")]
     [SerializeField] private bool faceCamera = true;
+    [Tooltip("Rotate the shared life-charge plane toward the camera so dot spacing stays coherent.")]
+    [SerializeField] private bool faceCameraAsGroup = true;
+    [Tooltip("Optional transform that owns the generated life dots. A Life Ring group is created when empty.")]
+    [SerializeField] private Transform lifeChargeGroupRoot;
     [SerializeField] private LifeChargeBillboardMode billboardMode = LifeChargeBillboardMode.Full;
     [SerializeField] private bool enableIdleMotion = true;
     [SerializeField, Min(0f)] private float bobAmplitude = 0.035f;
@@ -60,6 +64,8 @@ public class RhythmEvolutionSystem : MonoBehaviour
     private Quaternion[] lifeDotBaseRotations;
     private float[] lifeDotPhases;
     private Camera gameplayCamera;
+    private Transform resolvedLifeChargeGroupRoot;
+    private Quaternion lifeChargeGroupBaseLocalRotation = Quaternion.identity;
 
     private void OnEnable()
     {
@@ -224,8 +230,17 @@ public class RhythmEvolutionSystem : MonoBehaviour
             ? lifeRingParent
             : characterRenderer.transform;
 
-        GameObject ringObject = new("Life Ring");
-        ringObject.transform.SetParent(parent, false);
+        if (lifeChargeGroupRoot != null)
+        {
+            resolvedLifeChargeGroupRoot = lifeChargeGroupRoot;
+        }
+        else
+        {
+            GameObject ringObject = new("Life Ring");
+            ringObject.transform.SetParent(parent, false);
+            resolvedLifeChargeGroupRoot = ringObject.transform;
+        }
+        lifeChargeGroupBaseLocalRotation = resolvedLifeChargeGroupRoot.localRotation;
         progressDots = new SpriteRenderer[clearsToEvolve];
         lifeDotBasePositions = new Vector3[clearsToEvolve];
         lifeDotBaseRotations = new Quaternion[clearsToEvolve];
@@ -235,7 +250,7 @@ public class RhythmEvolutionSystem : MonoBehaviour
         {
             float angle = Mathf.PI * 2f * i / progressDots.Length + Mathf.PI * 0.5f;
             GameObject dotObject = new($"Life Dot {i + 1:00}");
-            dotObject.transform.SetParent(ringObject.transform, false);
+            dotObject.transform.SetParent(resolvedLifeChargeGroupRoot, false);
             dotObject.transform.localPosition = new Vector3(
                 Mathf.Cos(angle) * lifeRingRadius.x,
                 Mathf.Sin(angle) * lifeRingRadius.y,
@@ -270,6 +285,14 @@ public class RhythmEvolutionSystem : MonoBehaviour
         }
 
         float time = Time.time;
+        if (resolvedLifeChargeGroupRoot != null)
+        {
+            if (faceCamera && faceCameraAsGroup && gameplayCamera != null)
+                resolvedLifeChargeGroupRoot.rotation = GetBillboardRotation(gameplayCamera.transform);
+            else
+                resolvedLifeChargeGroupRoot.localRotation = lifeChargeGroupBaseLocalRotation;
+        }
+
         int count = Mathf.Min(progressDots.Length, lifeDotBasePositions.Length);
         for (int i = 0; i < count; i++)
         {
@@ -291,7 +314,7 @@ public class RhythmEvolutionSystem : MonoBehaviour
 
             visual.localPosition = lifeDotBasePositions[i] + new Vector3(sway, bob, 0f);
 
-            if (faceCamera && gameplayCamera != null)
+            if (faceCamera && !faceCameraAsGroup && gameplayCamera != null)
                 visual.rotation = GetBillboardRotation(gameplayCamera.transform) * Quaternion.Euler(0f, 0f, wiggle);
             else
                 visual.localRotation = lifeDotBaseRotations[i] * Quaternion.Euler(0f, 0f, wiggle);

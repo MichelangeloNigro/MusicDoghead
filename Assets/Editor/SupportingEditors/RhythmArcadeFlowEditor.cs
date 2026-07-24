@@ -22,7 +22,7 @@ public class RhythmArcadeFlowEditor : Editor
         DrawSection("How To Play Booklet", "howToPlaySections");
         DrawSection("About Changelog", "aboutChangelogEntries", "showApplicationVersionOnAbout", "informationPageScrollStep");
         DrawSection("Result Screen Text", "clearDialogue", "gameOverDialogue", "clearPrompt", "gameOverPrompt");
-        DrawSection("Judgement Callouts", "enableJudgementCallouts", "judgementCalloutDuration", "judgementCalloutMoveDistance", "judgementCalloutFontSize", "judgementCalloutRandomAngleDegrees", "judgementCalloutStartOffset", "judgementCalloutScalePunch", "judgementCalloutMaxActive");
+        DrawSection("Judgement Callouts", "enableJudgementCallouts", "judgementCalloutAnchor", "judgementCalloutLocalOffset", "judgementCalloutConeDirection", "judgementCalloutConeAngle", "judgementCalloutDistance", "judgementCalloutDebugGizmos", "judgementCalloutDuration", "judgementCalloutFontSize", "judgementCalloutScalePunch", "judgementCalloutMaxActive");
         DrawSection("UI Services", "document", "panelSettings", "uiAnimator", "pageTransitionAnimator", "gameplayUiToHideWhileArcadeScreenVisible");
 
         showScreenAssets = EditorGUILayout.Foldout(showScreenAssets, "Screen UXML Overrides", true);

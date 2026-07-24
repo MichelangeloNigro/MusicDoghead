@@ -28,17 +28,24 @@
                 <ui:Label name="main-menu-description" text="PICK ONE TRACK. LEFT / RIGHT CHANGES DIFFICULTY." class="detail-copy"/>
             </ui:VisualElement>
             <ui:Label name="main-menu-prompt" text="UP / DOWN: CHOOSE    A: ENTER" class="wheel-prompt"/>
-            <ui:VisualElement name="companion-join-panel" class="companion-join-panel">
-                <ui:Label name="companion-join-title" text="PHONE LOGIN" class="companion-join-title"/>
-                <ui:Label name="companion-join-steps" text="1. CONNECT YOUR PHONE TO THE SAME NETWORK.&#10;2. SCAN THE QR CODE.&#10;3. ENTER OR REUSE YOUR 5-CHARACTER NAME." class="companion-join-steps"/>
+            <ui:VisualElement name="companion-join-panel" class="companion-join-panel" style="height: 386px; top: 563px; width: 279px; right: 717px;">
+                <ui:Label name="companion-join-title" text="SCAN TO CHANGE PLAYER" class="companion-join-title"/>
                 <ui:VisualElement name="companion-qr-image" picking-mode="Ignore" class="companion-qr-image"/>
                 <ui:Label name="companion-qr-status" text="QR READY — SCAN WHEN READY" class="companion-qr-status"/>
-                <ui:VisualElement name="companion-player-row" class="companion-player-row">
-                    <ui:Label name="companion-player-status" text="NO PHONE PLAYER" class="companion-player-status"/>
-                    <ui:VisualElement name="companion-player-avatar" picking-mode="Ignore" class="companion-player-avatar"/>
+                <ui:VisualElement name="companion-player-card" class="companion-player-card">
+                    <ui:VisualElement name="companion-player-avatar-wrap" picking-mode="Ignore" class="companion-player-avatar-wrap">
+                        <ui:VisualElement name="companion-player-avatar" class="companion-player-avatar">
+                            <ui:Label name="companion-player-avatar-fallback" text="?" class="companion-player-avatar-fallback"/>
+                        </ui:VisualElement>
+                        <ui:VisualElement name="companion-player-featured-achievement" class="companion-player-featured-achievement"/>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="companion-player-identity" class="companion-player-identity">
+                        <ui:Label name="companion-player-status" text="NO PLAYER CONNECTED" class="companion-player-status"/>
+                        <ui:Label name="companion-player-title" text="" class="companion-player-title"/>
+                    </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label name="companion-change-player-note" text="" class="companion-change-player-note"/>
-                <ui:Label name="companion-join-url" text="PHONE COMPANION OFFLINE" class="companion-join-url"/>
+                <ui:Label name="companion-join-url" text="SAME WI-FI NETWORK REQUIRED" class="companion-join-url"/>
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="main-menu-character-slot" picking-mode="Ignore" class="menu-character-slot character-stage page-menu-character-slot main-menu-character-slot sprite-backed png-target">

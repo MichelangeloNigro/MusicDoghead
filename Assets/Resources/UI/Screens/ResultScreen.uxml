@@ -8,11 +8,11 @@
             <ui:VisualElement name="result-character" class="character character-left idle-target sprite-backed png-target" />
             <ui:VisualElement name="result-score-panel" class="score-block sketch-panel idle-target sprite-backed png-target skin-target">
                 <ui:VisualElement name="result-score-bg" class="ui-bg panel-bg" picking-mode="Ignore" />
+                <ui:Label name="result-recap" text="PERFECT: 0&#10;GOOD: 0&#10;BAD: 0&#10;MISS: 0&#10;MAX COMBO: 0" class="result-recap" />
+                <ui:VisualElement class="score-rule" />
                 <ui:Label name="base-score" text="BASE POINTS 0" class="score-line" />
                 <ui:Label name="bonus-score" text="+ FORM BONUS 0" class="score-line bonus" />
-                <ui:VisualElement class="score-rule" />
                 <ui:Label name="final-score" text="TOTAL 0" class="score-total" />
-                <ui:Label name="result-recap" text="MAX COMBO 0 · P 0 · G 0 · B 0 · M 0" class="result-recap" />
                 <ui:Label name="result-song-breakdown" text="" class="result-song-breakdown" />
             </ui:VisualElement>
             <ui:Label name="result-dialogue" text="That's a clear!" class="dialogue-box sketch-panel sprite-backed png-target" />

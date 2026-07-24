@@ -136,9 +136,9 @@
     const confirmation = $('joinConfirmation');
     if (!confirmation || !validUsername(username)) return;
     window.clearTimeout(app.joinConfirmationTimer);
-    confirmation.textContent = `Now playing as ${username}\nScores will be credited to this player`;
+    confirmation.textContent = `Now playing as ${username}\nScores will be saved to this profile`;
     confirmation.classList.remove('hidden');
-    app.joinConfirmationTimer = window.setTimeout(() => confirmation.classList.add('hidden'), 6000);
+    app.joinConfirmationTimer = window.setTimeout(() => confirmation.classList.add('hidden'), 4000);
   }
   async function refreshSession() {
     try { app.isCurrentPlayer = Boolean((await api('/api/session')).isCurrentPlayer); }

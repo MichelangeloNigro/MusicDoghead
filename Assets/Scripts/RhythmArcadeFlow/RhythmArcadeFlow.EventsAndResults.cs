@@ -41,17 +41,14 @@ public partial class RhythmArcadeFlow
             if (oldest != null) Destroy(oldest.gameObject);
         }
 
-        Vector3 origin = gameController != null && gameController.hitPoint != null
-            ? gameController.hitPoint.position
-            : characterRenderer != null ? characterRenderer.transform.position : transform.position;
-        origin += new Vector3(judgementCalloutStartOffset.x, judgementCalloutStartOffset.y, 0f);
-        float halfCone = Mathf.Max(0f, judgementCalloutRandomAngleDegrees) * 0.5f;
-        float angleFromUp = UnityEngine.Random.Range(-halfCone, halfCone);
-        Vector3 direction = Quaternion.Euler(0f, 0f, angleFromUp) * Vector3.up;
+        ResolveJudgementCalloutPath(out Vector3 origin, out Vector3 mainDirection);
+        float halfCone = Mathf.Max(0f, judgementCalloutConeAngle) * 0.5f;
+        float randomAngle = UnityEngine.Random.Range(-halfCone, halfCone);
+        Vector3 direction = Quaternion.AngleAxis(randomAngle, Vector3.forward) * mainDirection;
 
         GameObject calloutObject = new($"Judgement {judgement}");
         calloutObject.transform.position = origin;
-        calloutObject.transform.rotation = Quaternion.Euler(0f, 0f, angleFromUp);
+        calloutObject.transform.rotation = Quaternion.FromToRotation(Vector3.up, direction);
         TextMeshPro label = calloutObject.AddComponent<TextMeshPro>();
         label.text = judgement.ToString().ToUpperInvariant();
         label.fontSize = Mathf.Max(1f, judgementCalloutFontSize);
@@ -74,7 +71,7 @@ public partial class RhythmArcadeFlow
         {
             float t = Mathf.Clamp01(elapsed / duration);
             float eased = 1f - (1f - t) * (1f - t);
-            label.transform.position = origin + direction * (judgementCalloutMoveDistance * eased);
+            label.transform.position = origin + direction * (judgementCalloutDistance * eased);
             label.transform.localScale = baseScale * Mathf.Lerp(judgementCalloutScalePunch, 1f, eased);
             label.color = new Color(startColor.r, startColor.g, startColor.b, 1f - t);
             yield return null;
@@ -84,6 +81,69 @@ public partial class RhythmArcadeFlow
             activeJudgementCallouts.Remove(label);
             Destroy(label.gameObject);
         }
+    }
+
+    private void ResolveJudgementCalloutPath(out Vector3 origin, out Vector3 direction)
+    {
+        Transform reference = judgementCalloutAnchor;
+        if (reference == null && characterPresentation != null)
+            reference = characterPresentation.transform.parent != null
+                ? characterPresentation.transform.parent
+                : characterPresentation.transform;
+        if (reference == null && characterRenderer != null)
+            reference = characterRenderer.transform.parent != null
+                ? characterRenderer.transform.parent
+                : characterRenderer.transform;
+
+        if (reference != null)
+        {
+            origin = reference.TransformPoint(judgementCalloutLocalOffset);
+            direction = reference.TransformDirection(judgementCalloutConeDirection);
+        }
+        else
+        {
+            // Preserve the previous safe origin only when no character transform is available.
+            origin = gameController != null && gameController.hitPoint != null
+                ? gameController.hitPoint.position
+                : transform.position;
+            origin += judgementCalloutLocalOffset;
+            direction = judgementCalloutConeDirection;
+        }
+
+        if (direction.sqrMagnitude < 0.0001f)
+            direction = Vector3.up;
+        else
+            direction.Normalize();
+    }
+
+    private void OnDrawGizmos()
+    {
+        if (!judgementCalloutDebugGizmos)
+            return;
+
+        ResolveJudgementCalloutPath(out Vector3 origin, out Vector3 direction);
+        float distance = Mathf.Max(0.1f, judgementCalloutDistance);
+        float halfCone = Mathf.Max(0f, judgementCalloutConeAngle) * 0.5f;
+        Vector3 leftBoundary = Quaternion.AngleAxis(-halfCone, Vector3.forward) * direction;
+        Vector3 rightBoundary = Quaternion.AngleAxis(halfCone, Vector3.forward) * direction;
+        Vector3 tip = origin + direction * distance;
+
+        Gizmos.color = new Color(1f, 0.8f, 0.1f, 1f);
+        Gizmos.DrawSphere(origin, 0.075f);
+        Gizmos.DrawLine(origin, tip);
+        DrawJudgementCalloutArrowHead(tip, direction, distance);
+
+        Gizmos.color = new Color(0.2f, 0.85f, 1f, 0.8f);
+        Gizmos.DrawLine(origin, origin + leftBoundary * distance);
+        Gizmos.DrawLine(origin, origin + rightBoundary * distance);
+    }
+
+    private static void DrawJudgementCalloutArrowHead(Vector3 tip, Vector3 direction, float distance)
+    {
+        float headLength = Mathf.Min(0.2f, distance * 0.25f);
+        Vector3 back = -direction * headLength;
+        Gizmos.DrawLine(tip, tip + Quaternion.AngleAxis(28f, Vector3.forward) * back);
+        Gizmos.DrawLine(tip, tip + Quaternion.AngleAxis(-28f, Vector3.forward) * back);
     }
 
     private static Color JudgementCalloutColor(RhythmJudgement judgement)
@@ -329,7 +389,9 @@ public partial class RhythmArcadeFlow
     private string BuildResultRecap(bool gameOver)
     {
         string judgements = string.Format(
-            resultIsPlaylist ? "BEST COMBO {0}  ·  P {1}  ·  G {2}  ·  B {3}  ·  M {4}" : "MAX COMBO {0}  ·  P {1}  ·  G {2}  ·  B {3}  ·  M {4}",
+            resultIsPlaylist
+                ? "PERFECT: {1}\nGOOD: {2}\nBAD: {3}\nMISS: {4}\nBEST COMBO: {0}"
+                : "PERFECT: {1}\nGOOD: {2}\nBAD: {3}\nMISS: {4}\nMAX COMBO: {0}",
             resultMaxCombo, resultPerfectCount, resultGoodCount, resultBadCount, resultMissCount);
         if (!resultIsPlaylist)
             return judgements;
@@ -344,7 +406,7 @@ public partial class RhythmArcadeFlow
     {
         const int maxRows = 3;
         List<string> rows = playlistTrackScores.Take(maxRows)
-            .Select(x => $"{x.songName} — {x.score:N0} · COMBO {x.maxCombo} · P {x.perfectCount} · G {x.goodCount} · B {x.badCount} · M {x.missCount}")
+            .Select(x => $"{x.songName} — {x.score:N0} · COMBO {x.maxCombo} · PERFECT {x.perfectCount} · GOOD {x.goodCount} · BAD {x.badCount} · MISS {x.missCount}")
             .ToList();
         if (playlistTrackScores.Count > maxRows)
             rows.Add($"+ {playlistTrackScores.Count - maxRows} MORE");
