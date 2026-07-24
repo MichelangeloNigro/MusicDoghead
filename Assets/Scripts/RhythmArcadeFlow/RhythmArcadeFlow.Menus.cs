@@ -22,7 +22,7 @@ public partial class RhythmArcadeFlow
             attractModeActive = true;
             attractScreenIndex = FindFirstAttractScreenIndex(AttractScreen.Title);
             attractScreenChangedAt = Time.unscaledTime;
-            StartTitleGameplayBackdrop();
+            StopTitleGameplayBackdrop();
         }
         else if (oldState == ScreenState.Title)
         {
@@ -162,6 +162,10 @@ public partial class RhythmArcadeFlow
             return;
 
         SetVisible(root.Q<VisualElement>("attract-title-panel"), screen == AttractScreen.Title);
+        if (screen == AttractScreen.GameplayPreview)
+            StartTitleGameplayBackdrop();
+        else
+            StopTitleGameplayBackdrop();
     }
 
     private void UpdateTitleAttractAnimation()
@@ -201,22 +205,25 @@ public partial class RhythmArcadeFlow
 
     private void StartTitleGameplayBackdrop()
     {
-        if (!enableTitleGameplayBackdrop)
+        if (!enableTitleGameplayBackdrop || titleGameplayBackdropActive)
             return;
 
+        titleGameplayBackdropActive = true;
         nextTitleGameplaySpawnAt = Time.unscaledTime + 0.1f;
+        PlayRandomTitleGameplaySong();
     }
 
     private void UpdateTitleGameplayBackdrop()
     {
-        if (!enableTitleGameplayBackdrop || gameController == null)
+        if (!enableTitleGameplayBackdrop || !titleGameplayBackdropActive || gameController == null)
             return;
 
         float now = Time.unscaledTime;
         if (now >= nextTitleGameplaySpawnAt)
         {
             SpawnTitleGameplayObstacle(now);
-            nextTitleGameplaySpawnAt = now + Mathf.Max(0.25f, titleGameplaySpawnInterval);
+            nextTitleGameplaySpawnAt = now +
+                Mathf.Max(0.25f, titleGameplaySpawnInterval * UnityEngine.Random.Range(0.7f, 1.25f));
         }
 
         for (int i = titleGameplayObstacles.Count - 1; i >= 0; i--)
@@ -236,6 +243,44 @@ public partial class RhythmArcadeFlow
             Destroy(item.obstacle.gameObject);
             titleGameplayObstacles.RemoveAt(i);
         }
+    }
+
+    private void PlayRandomTitleGameplaySong()
+    {
+        if (chartLibrary?.entries == null)
+            return;
+
+        List<RhythmChartLibraryEntry> candidates = chartLibrary.entries
+            .Where(entry => entry?.song != null)
+            .GroupBy(entry => entry.song)
+            .Select(group => group.First())
+            .ToList();
+        if (candidates.Count == 0)
+            return;
+
+        RhythmChartLibraryEntry selected = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        AudioClip clip = selected.song;
+        if (clip == null || clip.length <= 0.05f)
+            return;
+
+        EnsurePreviewAudioSource();
+        RhythmTrackMetadata metadata = selected.metadata;
+        float normalized = metadata != null && metadata.previewStartNormalized >= 0f && metadata.previewStartNormalized <= 1f
+            ? metadata.previewStartNormalized
+            : Mathf.Clamp01(previewStartNormalized);
+        float start = metadata != null && metadata.previewStartSeconds >= 0f
+            ? metadata.previewStartSeconds
+            : clip.length * normalized;
+        float demoDuration = Mathf.Max(2f, attractCycleSeconds);
+        if (clip.length - start < Mathf.Min(2f, demoDuration))
+            start = 0f;
+
+        previewAudioSource.Stop();
+        previewAudioSource.clip = clip;
+        previewAudioSource.time = Mathf.Clamp(start, 0f, Mathf.Max(0f, clip.length - 0.05f));
+        previewAudioSource.volume = Mathf.Clamp01(previewVolume);
+        previewAudioSource.loop = false;
+        previewAudioSource.Play();
     }
 
     private void SpawnTitleGameplayObstacle(float now)
@@ -273,11 +318,22 @@ public partial class RhythmArcadeFlow
 
     private void StopTitleGameplayBackdrop()
     {
+        if (titleGameplayBackdropActive && previewAudioSource != null)
+        {
+            previewAudioSource.Stop();
+            previewAudioSource.volume = 0f;
+            previewAudioSource.clip = null;
+        }
+        titleGameplayBackdropActive = false;
+
         for (int i = titleGameplayObstacles.Count - 1; i >= 0; i--)
         {
             RhythmObstacle obstacle = titleGameplayObstacles[i]?.obstacle;
             if (obstacle != null)
+            {
+                obstacle.gameObject.SetActive(false);
                 Destroy(obstacle.gameObject);
+            }
         }
         titleGameplayObstacles.Clear();
     }
@@ -407,11 +463,13 @@ public partial class RhythmArcadeFlow
 
     private void HandleMainMenu(bool up, bool down, bool confirm, bool back)
     {
-        if (back)
+        if (back && companionServer != null && companionServer.HasActivePlayer)
         {
-            NavigateWithBack("main-wheel-active", ScreenState.Title, ShowTitleScreen);
+            companionServer.LogoutActivePlayer("Back from main menu");
+            DrawCompanionJoinPanel();
             return;
         }
+        if (back) return;
         if (up || down) { selectedMainItem = Mod(selectedMainItem + (down ? 1 : -1), mainMenuItems.Length); DrawMainMenu(); Cycle("main-wheel-active"); }
         if (!confirm) return;
 

@@ -302,6 +302,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private int attractScreenIndex;
     private float attractScreenChangedAt;
     private bool attractModeActive;
+    private bool titleGameplayBackdropActive;
     private float nextTitleGameplaySpawnAt;
     private readonly List<TitleGameplayObstacle> titleGameplayObstacles = new();
 
