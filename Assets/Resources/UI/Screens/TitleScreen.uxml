@@ -3,49 +3,10 @@
     <Style src="project://database/Assets/Resources/UI/Screens/TitleScreen.uss?fileID=7433441132597879392&amp;guid=db3d5d1b47ccf84469032e12d1453390&amp;type=3#TitleScreen"/>
     <ui:VisualElement name="title-screen" class="screen vribon-screen page-root title-screen">
         <ui:VisualElement name="page-transition-content" class="page-transition-content" style="flex-grow: 1;">
-            <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
-            <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
-            <ui:VisualElement name="title-player-chip" class="title-player-chip">
-                <ui:Label name="title-player-status" text="PHONE-FREE PLAY READY" class="title-player-status"/>
-                <ui:Label name="title-player-substatus" text="SCAN LATER TO USE YOUR PROFILE" class="title-player-substatus"/>
-            </ui:VisualElement>
             <ui:VisualElement name="attract-title-panel" class="attract-panel attract-title-panel">
-                <ui:VisualElement name="title-animation" class="title-animation sketch-panel idle-target sprite-backed png-target skin-target">
-                    <ui:VisualElement name="title-animation-bg" picking-mode="Ignore" class="ui-bg panel-bg"/>
-                    <ui:Label text="DOGBEAT" class="title-mark"/>
-                    <ui:Label text="ARCADE RHYTHM • BIG SCORE • GOOD DOG" class="title-kicker"/>
-                </ui:VisualElement>
-                <ui:VisualElement name="title-dog-tip-strip" class="title-dog-tip-strip">
-                    <ui:Label text="DOG TIP" class="title-dog-tip-strip-label"/>
-                    <ui:Label name="title-dog-tip-strip-text" text="Perfect hits build score faster." class="title-dog-tip-strip-text"/>
-                </ui:VisualElement>
-            </ui:VisualElement>
-            <ui:VisualElement name="attract-preview-panel" class="attract-panel attract-preview-panel">
-                <ui:Label text="GAMEPLAY PREVIEW" class="attract-eyebrow"/>
-                <ui:VisualElement class="attract-lanes">
-                    <ui:VisualElement class="attract-lane">
-                        <ui:Label name="attract-preview-note-1" text="A" class="attract-preview-note"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="attract-lane">
-                        <ui:Label name="attract-preview-note-2" text="B" class="attract-preview-note"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="attract-lane">
-                        <ui:Label name="attract-preview-note-3" text="↑" class="attract-preview-note"/>
-                    </ui:VisualElement>
-                    <ui:VisualElement class="attract-lane">
-                        <ui:Label name="attract-preview-note-4" text="↓" class="attract-preview-note"/>
-                    </ui:VisualElement>
-                </ui:VisualElement>
-                <ui:Label name="attract-preview-message" text="CHASE THE BEAT&#10;BUILD THE COMBO" class="attract-preview-message"/>
-                <ui:Label text="VISUAL PREVIEW • GAMEPLAY STARTS ONLY WHEN YOU PRESS" class="attract-preview-footnote"/>
-            </ui:VisualElement>
-            <ui:VisualElement name="attract-dog-tip-panel" class="attract-panel attract-dog-tip-panel">
-                <ui:Label name="title-dog-tip-category" text="DOG TIP • SCORING" class="attract-dog-tip-category"/>
-                <ui:Label name="title-dog-tip-text" text="Perfect hits build score faster." class="attract-dog-tip-text"/>
-                <ui:Label text="A LITTLE WISDOM WHILE YOU WAIT" class="attract-dog-tip-footnote"/>
+                <ui:VisualElement name="title-animation" class="title-animation idle-target sprite-backed png-target skin-target uses-png-background"/>
             </ui:VisualElement>
             <ui:Label name="title-prompt" text="PRESS START / CONFIRM" class="title-prompt idle-target"/>
-            <ui:Label name="title-credits" text="DOGBEAT  •  A GAME BY MICHELANGELO" class="title-credits"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

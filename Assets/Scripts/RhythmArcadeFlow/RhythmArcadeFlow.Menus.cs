@@ -10,15 +10,7 @@ using UnityEngine.Video;
 
 public partial class RhythmArcadeFlow
 {
-    private static readonly string[] AttractPreviewMessages =
-    {
-        "CHASE THE BEAT\nBUILD THE COMBO",
-        "PERFECT TIMING\nBIGGER SCORE",
-        "PICK A TRACK\nFIND THE GROOVE",
-        "READ THE NOTES\nHIT WITH CONFIDENCE"
-    };
-
-    private static readonly string[] AttractPreviewNoteSymbols = { "A", "B", "↑", "↓", "A+B" };
+    private static readonly string[] TitleGameplayObstacleTypes = { "A", "B", "UP", "DOWN", "A_B", "A_UP", "B_DOWN" };
 
     private void HandleMenuLoopScreenChanged(ScreenState oldState, ScreenState newState)
     {
@@ -30,11 +22,12 @@ public partial class RhythmArcadeFlow
             attractModeActive = true;
             attractScreenIndex = FindFirstAttractScreenIndex(AttractScreen.Title);
             attractScreenChangedAt = Time.unscaledTime;
-            SelectNextDogTip();
+            StartTitleGameplayBackdrop();
         }
         else if (oldState == ScreenState.Title)
         {
             attractModeActive = false;
+            StopTitleGameplayBackdrop();
         }
 
         if (newState == ScreenState.MainMenu)
@@ -50,6 +43,7 @@ public partial class RhythmArcadeFlow
         if (state != ScreenState.Title)
             return;
 
+        UpdateTitleGameplayBackdrop();
         if (enableAttractCycle && attractModeActive &&
             Time.unscaledTime - attractScreenChangedAt >= Mathf.Max(2f, attractCycleSeconds))
         {
@@ -107,32 +101,7 @@ public partial class RhythmArcadeFlow
 
     private void DrawTitleScreen()
     {
-        DrawTitlePlayerStatus();
-        EnsureDogTipSelected();
-        ApplyCurrentDogTip();
         ApplyAttractScreen();
-    }
-
-    private void DrawTitlePlayerStatus()
-    {
-        if (root == null || state != ScreenState.Title)
-            return;
-
-        string username = companionServer != null ? companionServer.GetActivePlayerUsername() : string.Empty;
-        if (string.IsNullOrWhiteSpace(username))
-        {
-            SetText("title-player-status", "PHONE-FREE PLAY READY");
-            SetText("title-player-substatus", "SCAN LATER TO USE YOUR PROFILE");
-            return;
-        }
-
-        string selectedTitle = string.Empty;
-        if (companionServer != null)
-            companionServer.TryGetActivePlayerProfilePresentation(out selectedTitle, out _);
-        SetText("title-player-status", "PLAYER  " + username.Trim().ToUpperInvariant());
-        SetText("title-player-substatus", string.IsNullOrWhiteSpace(selectedTitle)
-            ? "PROFILE CONNECTED"
-            : selectedTitle.Trim().ToUpperInvariant());
     }
 
     private void ExitAttractModeImmediately()
@@ -156,10 +125,8 @@ public partial class RhythmArcadeFlow
         {
             attractScreenIndex = Mod(attractScreenIndex + 1, attractScreens.Count);
             AttractScreen candidate = attractScreens[attractScreenIndex];
-            if (candidate != AttractScreen.DogTip || HasConfiguredDogTips())
+            if (candidate != AttractScreen.DogTip)
             {
-                if (candidate == AttractScreen.GameplayPreview)
-                    RandomizeAttractPreview();
                 ApplyAttractScreen(candidate);
                 return;
             }
@@ -181,7 +148,7 @@ public partial class RhythmArcadeFlow
         if (!enableAttractCycle || !attractModeActive || attractScreens == null || attractScreens.Count == 0)
             return AttractScreen.Title;
         AttractScreen screen = attractScreens[Mod(attractScreenIndex, attractScreens.Count)];
-        return screen == AttractScreen.DogTip && !HasConfiguredDogTips() ? AttractScreen.Title : screen;
+        return screen == AttractScreen.DogTip ? AttractScreen.GameplayPreview : screen;
     }
 
     private void ApplyAttractScreen()
@@ -195,17 +162,6 @@ public partial class RhythmArcadeFlow
             return;
 
         SetVisible(root.Q<VisualElement>("attract-title-panel"), screen == AttractScreen.Title);
-        SetVisible(root.Q<VisualElement>("attract-preview-panel"), screen == AttractScreen.GameplayPreview);
-        SetVisible(root.Q<VisualElement>("attract-dog-tip-panel"), screen == AttractScreen.DogTip && HasConfiguredDogTips());
-    }
-
-    private void RandomizeAttractPreview()
-    {
-        if (root == null)
-            return;
-        SetText("attract-preview-message", AttractPreviewMessages[UnityEngine.Random.Range(0, AttractPreviewMessages.Length)]);
-        for (int i = 1; i <= 4; i++)
-            SetText("attract-preview-note-" + i, AttractPreviewNoteSymbols[UnityEngine.Random.Range(0, AttractPreviewNoteSymbols.Length)]);
     }
 
     private void UpdateTitleAttractAnimation()
@@ -218,24 +174,9 @@ public partial class RhythmArcadeFlow
         if (prompt != null)
             prompt.style.opacity = pulse;
 
-        float fadeSeconds = Mathf.Min(0.45f, Mathf.Max(0.08f, attractCycleSeconds * 0.12f));
-        float panelOpacity = Mathf.Clamp01((Time.unscaledTime - attractScreenChangedAt) / fadeSeconds);
-        AttractScreen screen = CurrentAttractScreen();
-        VisualElement panel = screen switch
-        {
-            AttractScreen.GameplayPreview => root.Q<VisualElement>("attract-preview-panel"),
-            AttractScreen.DogTip => root.Q<VisualElement>("attract-dog-tip-panel"),
-            _ => root.Q<VisualElement>("attract-title-panel")
-        };
-        if (panel != null)
-            panel.style.opacity = screen == AttractScreen.DogTip ? panelOpacity * GetDogTipOpacity() : panelOpacity;
-
-        for (int i = 1; i <= 4; i++)
-        {
-            VisualElement note = root.Q<VisualElement>("attract-preview-note-" + i);
-            if (note != null)
-                note.style.opacity = 0.45f + 0.55f * (0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 4f + i * 1.35f));
-        }
+        VisualElement title = root.Q<VisualElement>("attract-title-panel");
+        if (title != null && CurrentAttractScreen() == AttractScreen.Title)
+            title.style.opacity = Mathf.Clamp01((Time.unscaledTime - attractScreenChangedAt) / 0.35f);
     }
 
     private void UpdateDogTips()
@@ -256,9 +197,89 @@ public partial class RhythmArcadeFlow
 
         float opacity = GetDogTipOpacity();
         SetOpacity(root != null ? root.Q<VisualElement>("main-dog-tip-panel") : null, opacity);
-        SetOpacity(root != null ? root.Q<VisualElement>("title-dog-tip-strip") : null, opacity);
-        if (CurrentAttractScreen() == AttractScreen.DogTip)
-            SetOpacity(root != null ? root.Q<VisualElement>("attract-dog-tip-panel") : null, opacity);
+    }
+
+    private void StartTitleGameplayBackdrop()
+    {
+        if (!enableTitleGameplayBackdrop)
+            return;
+
+        nextTitleGameplaySpawnAt = Time.unscaledTime + 0.1f;
+    }
+
+    private void UpdateTitleGameplayBackdrop()
+    {
+        if (!enableTitleGameplayBackdrop || gameController == null)
+            return;
+
+        float now = Time.unscaledTime;
+        if (now >= nextTitleGameplaySpawnAt)
+        {
+            SpawnTitleGameplayObstacle(now);
+            nextTitleGameplaySpawnAt = now + Mathf.Max(0.25f, titleGameplaySpawnInterval);
+        }
+
+        for (int i = titleGameplayObstacles.Count - 1; i >= 0; i--)
+        {
+            TitleGameplayObstacle item = titleGameplayObstacles[i];
+            if (item?.obstacle == null)
+            {
+                titleGameplayObstacles.RemoveAt(i);
+                continue;
+            }
+
+            float elapsed = now - item.spawnedAt;
+            item.obstacle.UpdatePosition(elapsed);
+            if (elapsed < item.travelSeconds + 0.12f)
+                continue;
+
+            Destroy(item.obstacle.gameObject);
+            titleGameplayObstacles.RemoveAt(i);
+        }
+    }
+
+    private void SpawnTitleGameplayObstacle(float now)
+    {
+        if (gameController.prefabSet == null || gameController.spawnPoint == null || gameController.hitPoint == null)
+            return;
+
+        string type = TitleGameplayObstacleTypes[UnityEngine.Random.Range(0, TitleGameplayObstacleTypes.Length)];
+        GameObject prefab = gameController.prefabSet.GetPrefab(type);
+        if (prefab == null)
+            return;
+
+        float travel = Mathf.Max(0.5f, titleGameplayTravelSeconds);
+        Vector3 spawn = gameController.spawnPoint.position;
+        Vector3 hit = gameController.hitPoint.position;
+        GameObject instance = Instantiate(prefab, spawn, Quaternion.identity, gameController.obstacleParent);
+        RhythmObstacle obstacle = instance.GetComponent<RhythmObstacle>() ?? instance.AddComponent<RhythmObstacle>();
+        obstacle.Initialize(new RhythmEvent
+        {
+            time = travel,
+            type = type,
+            intensity = 1f,
+            travelTime = travel,
+            rotateOnApproach = UnityEngine.Random.value > 0.65f,
+            spawnRotationDegrees = UnityEngine.Random.Range(-35f, 35f)
+        }, spawn, hit, travel);
+        obstacle.SetRuntimeDebugLabelVisible(false);
+        titleGameplayObstacles.Add(new TitleGameplayObstacle
+        {
+            obstacle = obstacle,
+            spawnedAt = now,
+            travelSeconds = travel
+        });
+    }
+
+    private void StopTitleGameplayBackdrop()
+    {
+        for (int i = titleGameplayObstacles.Count - 1; i >= 0; i--)
+        {
+            RhythmObstacle obstacle = titleGameplayObstacles[i]?.obstacle;
+            if (obstacle != null)
+                Destroy(obstacle.gameObject);
+        }
+        titleGameplayObstacles.Clear();
     }
 
     private void EnsureDogTipSelected()
@@ -358,12 +379,8 @@ public partial class RhythmArcadeFlow
         string text = tip?.text?.Trim() ?? string.Empty;
 
         SetVisible(root != null ? root.Q<VisualElement>("main-dog-tip-panel") : null, visible && state == ScreenState.MainMenu);
-        SetVisible(root != null ? root.Q<VisualElement>("title-dog-tip-strip") : null, visible && state == ScreenState.Title);
         SetText("main-dog-tip-category", category);
         SetText("main-dog-tip-text", text);
-        SetText("title-dog-tip-category", category);
-        SetText("title-dog-tip-text", text);
-        SetText("title-dog-tip-strip-text", text);
     }
 
     private static void SetOpacity(VisualElement element, float opacity)
@@ -390,10 +407,9 @@ public partial class RhythmArcadeFlow
 
     private void HandleMainMenu(bool up, bool down, bool confirm, bool back)
     {
-        if (back && companionServer != null && companionServer.HasActivePlayer)
+        if (back)
         {
-            companionServer.LogoutActivePlayer("Back from main menu");
-            DrawCompanionJoinPanel();
+            NavigateWithBack("main-wheel-active", ScreenState.Title, ShowTitleScreen);
             return;
         }
         if (up || down) { selectedMainItem = Mod(selectedMainItem + (down ? 1 : -1), mainMenuItems.Length); DrawMainMenu(); Cycle("main-wheel-active"); }

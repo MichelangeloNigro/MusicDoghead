@@ -801,7 +801,12 @@ public partial class RhythmArcadeFlow
     public void ShowSingleTrackSelection() { ShowSelection(false); }
     public void ShowPlaylistSelection() { ShowSelection(true); }
     public void ShowUserTrackSelection() { ShowSelection(false, true); }
-    private void ShowTitleScreen() { ShowOnly(ScreenState.Title); }
+    private void ShowTitleScreen()
+    {
+        if (state == ScreenState.MainMenu && companionServer != null && companionServer.HasActivePlayer)
+            companionServer.LogoutActivePlayer("Returning from main menu to starting menu");
+        ShowOnly(ScreenState.Title);
+    }
     public void ShowMainMenu() { selectedMainItem = Mathf.Clamp(selectedMainItem, 0, mainMenuItems.Length - 1); ShowOnly(ScreenState.MainMenu); DrawMainMenu(); }
 
     private void ReturnToResultSelection()

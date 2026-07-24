@@ -1160,7 +1160,9 @@ MonoBehaviour:
   attractScreens:
   - 0
   - 1
-  - 2
+  enableTitleGameplayBackdrop: 1
+  titleGameplaySpawnInterval: 0.8
+  titleGameplayTravelSeconds: 2.8
   howToPlaySections:
   - id: basics
     title: Basics
@@ -1246,7 +1248,8 @@ MonoBehaviour:
   judgementCalloutMaxActive: 8
   uiAnimator: {fileID: 479790474}
   pageTransitionAnimator: {fileID: 479790476}
-  gameplayUiToHideWhileArcadeScreenVisible: []
+  gameplayUiToHideWhileArcadeScreenVisible:
+  - {fileID: 37847667}
 --- !u!114 &479790474
 MonoBehaviour:
   m_ObjectHideFlags: 0

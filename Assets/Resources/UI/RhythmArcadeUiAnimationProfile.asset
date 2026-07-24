@@ -47,3 +47,37 @@ MonoBehaviour:
     sharedTransitionClip: {fileID: 0}
     hideSketchFallbackWhenSpriteAssigned: 1
     hideTextWhenSpriteAssigned: 0
+  - elementName: title-animation
+    motion: 1
+    amplitude: 3
+    scaleAmount: 0.02
+    rotationDegrees: 0
+    speed: 0.85
+    playMotion: 1
+    stillSprite: {fileID: 0}
+    idleFrames: []
+    cycleFrames: []
+    submitFrames: []
+    backFrames: []
+    invalidFrames: []
+    detailFrames: []
+    pageEnterFrames: []
+    pageExitFrames: []
+    sharedTransitionFrames: []
+    pageFrames: []
+    framesPerSecond: 8
+    eventFramesPerSecond: 12
+    loopIdleFrames: 1
+    scaleMode: 2
+    pageRoutes: []
+    idleClip: {fileID: 0}
+    cycleClip: {fileID: 0}
+    submitClip: {fileID: 0}
+    backClip: {fileID: 0}
+    invalidClip: {fileID: 0}
+    detailClip: {fileID: 0}
+    pageEnterClip: {fileID: 0}
+    pageExitClip: {fileID: 0}
+    sharedTransitionClip: {fileID: 0}
+    hideSketchFallbackWhenSpriteAssigned: 1
+    hideTextWhenSpriteAssigned: 1

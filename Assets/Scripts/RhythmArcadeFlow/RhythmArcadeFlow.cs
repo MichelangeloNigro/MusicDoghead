@@ -160,9 +160,14 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private List<AttractScreen> attractScreens = new()
     {
         AttractScreen.Title,
-        AttractScreen.GameplayPreview,
-        AttractScreen.DogTip
+        AttractScreen.GameplayPreview
     };
+
+    [Header("Starting Menu Gameplay Backdrop")]
+    [Tooltip("Runs a scoreless obstacle simulation over the real gameplay scene while the starting menu is open.")]
+    [SerializeField] private bool enableTitleGameplayBackdrop = true;
+    [SerializeField, Min(0.25f)] private float titleGameplaySpawnInterval = 0.8f;
+    [SerializeField, Min(0.5f)] private float titleGameplayTravelSeconds = 2.8f;
 
     [Header("Song Selection Preview")]
     [SerializeField] private bool enableSongPreviews = true;
@@ -297,9 +302,19 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private int attractScreenIndex;
     private float attractScreenChangedAt;
     private bool attractModeActive;
+    private float nextTitleGameplaySpawnAt;
+    private readonly List<TitleGameplayObstacle> titleGameplayObstacles = new();
+
+    private sealed class TitleGameplayObstacle
+    {
+        public RhythmObstacle obstacle;
+        public float spawnedAt;
+        public float travelSeconds;
+    }
 
     public static bool IsGameplayPaused { get; private set; }
     public bool IsShowingArcadeScreen { get { return state != ScreenState.Hidden; } }
+    public bool IsShowingTitleScreen { get { return state == ScreenState.Title; } }
 
     private void Awake()
     {
@@ -316,7 +331,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     }
 
     private void OnEnable() { AutoFindReferences(); RegisterPanelReloadCallback(); SubscribeEvents(); }
-    private void OnDisable() { StopSongPreviewImmediate(); CompleteRunHistory(RunEndReason.Aborted); UnsubscribeEvents(); ResumePausedGameplay(false); SetGameplayUiHidden(false); }
+    private void OnDisable() { StopSongPreviewImmediate(); StopTitleGameplayBackdrop(); CompleteRunHistory(RunEndReason.Aborted); UnsubscribeEvents(); ResumePausedGameplay(false); SetGameplayUiHidden(false); }
     private void OnDestroy()
     {
         StopSongPreviewImmediate();
@@ -344,19 +359,17 @@ public partial class RhythmArcadeFlow : MonoBehaviour
         bool menuInputThisFrame = HasMenuInputThisFrame();
         if (IsMenuIdleReturnState(state) && menuInputThisFrame)
             lastMenuInputAt = Time.unscaledTime;
-        if (state == ScreenState.Title && menuInputThisFrame)
+        bool confirmPressed = Input.GetKeyDown(GetConfirmKey()) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space);
+        if (state == ScreenState.Title && confirmPressed && !uiNavigationBusy && Time.unscaledTime >= inputEnabledAt)
         {
             ExitAttractModeImmediately();
             NavigateWithSubmit("title-prompt", ScreenState.MainMenu, ShowMainMenu);
             return;
         }
-        if ((state == ScreenState.MainMenu || state == ScreenState.Title) && Time.unscaledTime >= nextCompanionQrRefreshAt)
+        if (state == ScreenState.MainMenu && Time.unscaledTime >= nextCompanionQrRefreshAt)
         {
             nextCompanionQrRefreshAt = Time.unscaledTime + 1f;
-            if (state == ScreenState.MainMenu)
-                DrawCompanionJoinPanel();
-            else
-                DrawTitlePlayerStatus();
+            DrawCompanionJoinPanel();
         }
         AnimateResultCharacter();
         if (uiNavigationBusy) return;
@@ -380,7 +393,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
         if (TryHandleMenuIdleReturn())
             return;
 
-        bool confirm = Input.GetKeyDown(GetConfirmKey()) || Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.Space);
+        bool confirm = confirmPressed;
         bool back = Input.GetKeyDown(GetBackKey()) || Input.GetKeyDown(KeyCode.Escape) || Input.GetKeyDown(KeyCode.Backspace);
         bool up = Input.GetKeyDown(GetUpKey());
         bool down = Input.GetKeyDown(GetDownKey());

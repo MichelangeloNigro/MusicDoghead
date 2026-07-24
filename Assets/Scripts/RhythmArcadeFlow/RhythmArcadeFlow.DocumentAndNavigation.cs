@@ -317,7 +317,10 @@ public partial class RhythmArcadeFlow
         }
 
         SetGameplayUiHidden(true);
-        ShowPersistentPageCharacterForArcadeScreen();
+        if (newState == ScreenState.Title)
+            HidePersistentPageCharacterNow();
+        else
+            ShowPersistentPageCharacterForArcadeScreen();
 
         if (!waitingForPanelReload && root != null)
         {

@@ -103,7 +103,8 @@ public class RhythmDebugManager : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!debugEnabled || cameraDirector == null || (!showCameraChangeCountdown && !showCameraZoomLevel))
+        if (!debugEnabled || cameraDirector == null || (arcadeFlow != null && arcadeFlow.IsShowingTitleScreen) ||
+            (!showCameraChangeCountdown && !showCameraZoomLevel))
             return;
 
         GUIStyle style = new GUIStyle(GUI.skin.label)
