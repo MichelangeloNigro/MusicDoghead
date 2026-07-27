@@ -61,6 +61,8 @@ public sealed class RunAttempt
 {
     public string attemptId = string.Empty;
     public string username = string.Empty;
+    // Portable profile identity. Older files stored deviceId here and are
+    // migrated when the run database is loaded.
     public string profileId = string.Empty;
     public string trackId = string.Empty;
     public string trackTitle = string.Empty;

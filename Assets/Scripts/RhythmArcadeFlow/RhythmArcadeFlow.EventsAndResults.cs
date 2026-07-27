@@ -3,7 +3,6 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
-using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.UIElements;
@@ -11,150 +10,18 @@ using UnityEngine.Video;
 
 public partial class RhythmArcadeFlow
 {
-    private readonly List<TextMeshPro> activeJudgementCallouts = new();
-
     private void SubscribeJudgementCallouts()
     {
-        if (scoreSystem != null)
-            scoreSystem.OnJudgementResolved += HandleJudgementCallout;
+        if (judgementCallouts == null)
+            return;
+        judgementCallouts.ConfigureRuntimeReferences(
+            scoreSystem, characterRenderer, characterPresentation, gameController);
+        judgementCallouts.Subscribe();
     }
 
     private void UnsubscribeJudgementCallouts()
     {
-        if (scoreSystem != null)
-            scoreSystem.OnJudgementResolved -= HandleJudgementCallout;
-        for (int i = activeJudgementCallouts.Count - 1; i >= 0; i--)
-            if (activeJudgementCallouts[i] != null)
-                Destroy(activeJudgementCallouts[i].gameObject);
-        activeJudgementCallouts.Clear();
-    }
-
-    private void HandleJudgementCallout(RhythmJudgement judgement, string _)
-    {
-        if (!enableJudgementCallouts || !isActiveAndEnabled)
-            return;
-
-        while (activeJudgementCallouts.Count >= Mathf.Max(1, judgementCalloutMaxActive))
-        {
-            TextMeshPro oldest = activeJudgementCallouts[0];
-            activeJudgementCallouts.RemoveAt(0);
-            if (oldest != null) Destroy(oldest.gameObject);
-        }
-
-        ResolveJudgementCalloutPath(out Vector3 origin, out Vector3 mainDirection);
-        float halfCone = Mathf.Max(0f, judgementCalloutConeAngle) * 0.5f;
-        float randomAngle = UnityEngine.Random.Range(-halfCone, halfCone);
-        Vector3 direction = Quaternion.AngleAxis(randomAngle, Vector3.forward) * mainDirection;
-
-        GameObject calloutObject = new($"Judgement {judgement}");
-        calloutObject.transform.position = origin;
-        calloutObject.transform.rotation = Quaternion.FromToRotation(Vector3.up, direction);
-        TextMeshPro label = calloutObject.AddComponent<TextMeshPro>();
-        label.text = judgement.ToString().ToUpperInvariant();
-        label.fontSize = Mathf.Max(1f, judgementCalloutFontSize);
-        label.fontStyle = FontStyles.Bold;
-        label.alignment = TextAlignmentOptions.Bottom;
-        label.textWrappingMode = TextWrappingModes.NoWrap;
-        label.raycastTarget = false;
-        label.color = JudgementCalloutColor(judgement);
-        label.sortingOrder = 100;
-        activeJudgementCallouts.Add(label);
-        StartCoroutine(AnimateJudgementCallout(label, origin, direction));
-    }
-
-    private IEnumerator AnimateJudgementCallout(TextMeshPro label, Vector3 origin, Vector3 direction)
-    {
-        float duration = Mathf.Max(0.1f, judgementCalloutDuration);
-        Color startColor = label.color;
-        Vector3 baseScale = label.transform.localScale;
-        for (float elapsed = 0f; elapsed < duration && label != null; elapsed += Time.deltaTime)
-        {
-            float t = Mathf.Clamp01(elapsed / duration);
-            float eased = 1f - (1f - t) * (1f - t);
-            label.transform.position = origin + direction * (judgementCalloutDistance * eased);
-            label.transform.localScale = baseScale * Mathf.Lerp(judgementCalloutScalePunch, 1f, eased);
-            label.color = new Color(startColor.r, startColor.g, startColor.b, 1f - t);
-            yield return null;
-        }
-        if (label != null)
-        {
-            activeJudgementCallouts.Remove(label);
-            Destroy(label.gameObject);
-        }
-    }
-
-    private void ResolveJudgementCalloutPath(out Vector3 origin, out Vector3 direction)
-    {
-        Transform reference = judgementCalloutAnchor;
-        if (reference == null && characterRenderer != null)
-            reference = characterRenderer.transform.parent != null
-                ? characterRenderer.transform.parent
-                : characterRenderer.transform;
-        if (reference == null && characterPresentation != null)
-            reference = characterPresentation.transform;
-
-        if (reference != null)
-        {
-            origin = reference.TransformPoint(judgementCalloutLocalOffset);
-            direction = reference.TransformDirection(judgementCalloutConeDirection);
-        }
-        else
-        {
-            // Preserve the previous safe origin only when no character transform is available.
-            origin = gameController != null && gameController.hitPoint != null
-                ? gameController.hitPoint.position
-                : transform.position;
-            origin += judgementCalloutLocalOffset;
-            direction = judgementCalloutConeDirection;
-        }
-
-        if (direction.sqrMagnitude < 0.0001f)
-            direction = Vector3.up;
-        else
-            direction.Normalize();
-    }
-
-    private void OnDrawGizmos()
-    {
-#if UNITY_EDITOR
-        if (!judgementCalloutDebugGizmos)
-            return;
-
-        ResolveJudgementCalloutPath(out Vector3 origin, out Vector3 direction);
-        float distance = Mathf.Max(0.1f, judgementCalloutDistance);
-        float halfCone = Mathf.Max(0f, judgementCalloutConeAngle) * 0.5f;
-        Vector3 leftBoundary = Quaternion.AngleAxis(-halfCone, Vector3.forward) * direction;
-        Vector3 rightBoundary = Quaternion.AngleAxis(halfCone, Vector3.forward) * direction;
-        Vector3 tip = origin + direction * distance;
-
-        Gizmos.color = new Color(1f, 0.8f, 0.1f, 1f);
-        Gizmos.DrawSphere(origin, 0.075f);
-        Gizmos.DrawLine(origin, tip);
-        DrawJudgementCalloutArrowHead(tip, direction, distance);
-
-        Gizmos.color = new Color(0.2f, 0.85f, 1f, 0.8f);
-        Gizmos.DrawLine(origin, origin + leftBoundary * distance);
-        Gizmos.DrawLine(origin, origin + rightBoundary * distance);
-#endif
-    }
-
-    private static void DrawJudgementCalloutArrowHead(Vector3 tip, Vector3 direction, float distance)
-    {
-        float headLength = Mathf.Min(0.2f, distance * 0.25f);
-        Vector3 back = -direction * headLength;
-        Gizmos.DrawLine(tip, tip + Quaternion.AngleAxis(28f, Vector3.forward) * back);
-        Gizmos.DrawLine(tip, tip + Quaternion.AngleAxis(-28f, Vector3.forward) * back);
-    }
-
-    private static Color JudgementCalloutColor(RhythmJudgement judgement)
-    {
-        return judgement switch
-        {
-            RhythmJudgement.Perfect => new Color(1f, 0.9f, 0.2f),
-            RhythmJudgement.Good => new Color(0.25f, 1f, 0.55f),
-            RhythmJudgement.Bad => new Color(1f, 0.55f, 0.2f),
-            _ => new Color(1f, 0.25f, 0.3f)
-        };
+        judgementCallouts?.Unsubscribe();
     }
 
     private void SubscribeEvents()

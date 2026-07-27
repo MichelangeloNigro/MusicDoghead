@@ -144,6 +144,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         builtInMusicRoot = SafeRoot(Path.Combine(Application.dataPath, "Music"));
         streamingCompanionAudioRoot = SafeRoot(Path.Combine(Application.streamingAssetsPath, "CompanionAudio"));
         defaultAnalyzerScript = Path.Combine(projectRoot, "Tools", "analyze_song.py");
+        InitializeDataExport();
         LoadUsers();
         InitializeNotifications();
         InitializeProfileProgress();
@@ -577,7 +578,13 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 string.Equals(x.deviceId, deviceId, StringComparison.Ordinal));
             if (user == null)
             {
-                user = new CompanionUserRecord { deviceId = deviceId, firstSeen = now, createdAt = now };
+                user = new CompanionUserRecord
+                {
+                    profileId = CreatePortableProfileId(),
+                    deviceId = deviceId,
+                    firstSeen = now,
+                    createdAt = now
+                };
                 userDatabase.users.Add(user);
             }
             user.username = username;
@@ -1885,6 +1892,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             user.lastSeen = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture);
             return new CompanionUserRecord
             {
+                profileId = user.profileId,
                 deviceId = user.deviceId,
                 username = user.username,
                 firstSeen = user.firstSeen,
@@ -1917,12 +1925,31 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             }
             userDatabase.users ??= new List<CompanionUserRecord>();
             userDatabase.users.RemoveAll(x => x == null);
+            bool migratedPortableIds = false;
+            HashSet<string> assignedPortableIds = new(StringComparer.Ordinal);
             foreach (CompanionUserRecord user in userDatabase.users)
             {
+                string normalizedProfileId = NormalizePortableProfileId(user.profileId);
+                if (string.IsNullOrEmpty(normalizedProfileId) || !assignedPortableIds.Add(normalizedProfileId))
+                {
+                    do normalizedProfileId = CreatePortableProfileId();
+                    while (!assignedPortableIds.Add(normalizedProfileId));
+                    migratedPortableIds = true;
+                }
+                if (!string.Equals(user.profileId, normalizedProfileId, StringComparison.Ordinal))
+                {
+                    user.profileId = normalizedProfileId;
+                    migratedPortableIds = true;
+                }
                 user.createdAt = string.IsNullOrWhiteSpace(user.createdAt) ? user.firstSeen : user.createdAt;
                 user.updatedAt = string.IsNullOrWhiteSpace(user.updatedAt) ? user.lastSeen : user.updatedAt;
                 user.unlockedTitleIds ??= new List<string>();
                 user.unlockedAchievementIds ??= new List<string>();
+            }
+            if (migratedPortableIds)
+            {
+                SaveUsersLocked();
+                QueueLog("Assigned stable portable profile IDs to existing profiles.");
             }
         }
     }
@@ -2312,6 +2339,13 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 await WriteResponse(stream, 200, "application/json", owner.GetCurrentTrackContext(request.Query("deviceId")));
             else if (request.method == "GET" && request.path == "/api/capabilities")
                 await WriteResponse(stream, 200, "application/json", owner.GetCapabilities());
+            else if (request.method == "GET" && request.path == "/api/settings/data-tools/export-info")
+            {
+                json = owner.GetDataExportInfo(request.Query("deviceId"), out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
+            else if (request.method == "POST" && request.path == "/api/settings/data-tools/export")
+                await ServeDataExport(stream, request);
             else if (request.method == "POST" && request.path == "/api/admin/login")
             {
                 json = owner.AdminLogin(request.body, out status);
@@ -2677,6 +2711,46 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             await stream.FlushAsync(cancellation.Token);
         }
 
+        private async Task ServeDataExport(NetworkStream stream, HttpRequest request)
+        {
+            if (!owner.TryCreateDataExport(request.body, out DataExportFile package, out string error, out int status))
+            {
+                await WriteResponse(stream, status, "application/json",
+                    JsonUtility.ToJson(new CompanionErrorResponse { success = false, error = error }));
+                return;
+            }
+
+            try
+            {
+                if (package == null || !File.Exists(package.path))
+                {
+                    await WriteResponse(stream, 500, "application/json",
+                        "{\"success\":false,\"error\":\"The export package is unavailable.\"}");
+                    return;
+                }
+                long length = new FileInfo(package.path).Length;
+                string safeName = (package.filename ?? "DogbeatData.zip")
+                    .Replace("\"", string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
+                string headers = "HTTP/1.1 200 OK\r\nContent-Type: application/zip\r\nContent-Length: " +
+                                 length.ToString(CultureInfo.InvariantCulture) +
+                                 "\r\nContent-Disposition: attachment; filename=\"" + safeName +
+                                 "\"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n" +
+                                 "X-Frame-Options: DENY\r\nConnection: close\r\n\r\n";
+                byte[] headerBytes = Encoding.ASCII.GetBytes(headers);
+                await stream.WriteAsync(headerBytes, 0, headerBytes.Length, cancellation.Token);
+                using FileStream file = new(package.path, FileMode.Open, FileAccess.Read, FileShare.Read);
+                byte[] buffer = new byte[64 * 1024];
+                int read;
+                while ((read = await file.ReadAsync(buffer, 0, buffer.Length, cancellation.Token)) > 0)
+                    await stream.WriteAsync(buffer, 0, read, cancellation.Token);
+                await stream.FlushAsync(cancellation.Token);
+            }
+            finally
+            {
+                owner.DeleteDataExportFile(package);
+            }
+        }
+
         private static bool TryParseRange(string value, long fileLength, out long start, out long end)
         {
             start = 0;
@@ -2980,7 +3054,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
 
         private static async Task WriteResponse(NetworkStream stream, int status, string contentType, byte[] body, string cacheControl = "no-store")
         {
-            string reason = status switch { 200 => "OK", 202 => "Accepted", 400 => "Bad Request", 403 => "Forbidden", 404 => "Not Found", 409 => "Conflict", 410 => "Gone", 413 => "Payload Too Large", 500 => "Internal Server Error", 501 => "Not Implemented", _ => "OK" };
+            string reason = status switch { 200 => "OK", 202 => "Accepted", 400 => "Bad Request", 401 => "Unauthorized", 403 => "Forbidden", 404 => "Not Found", 409 => "Conflict", 410 => "Gone", 413 => "Payload Too Large", 500 => "Internal Server Error", 501 => "Not Implemented", 503 => "Service Unavailable", _ => "OK" };
             string headers = "HTTP/1.1 " + status + " " + reason + "\r\n" +
                              "Content-Type: " + contentType + "\r\n" +
                              "Content-Length: " + body.Length + "\r\n" +

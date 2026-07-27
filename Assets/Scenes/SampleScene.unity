@@ -624,6 +624,157 @@ MonoBehaviour:
     resultAnimatorController: {fileID: 0}
     leaderboardAnimatorController: {fileID: 0}
   warnAboutMissingTriggers: 1
+--- !u!1 &189982823
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 189982824}
+  - component: {fileID: 189982826}
+  - component: {fileID: 189982825}
+  m_Layer: 0
+  m_Name: Song Preview AudioSource
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &189982824
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 189982823}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 479790471}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &189982825
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 189982823}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 0
+  m_Volume: 0
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &189982826
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 189982823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a8cd37a212964f3b8dc16f5ba0698950, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmSongPreviewManager
+  previewAudioSource: {fileID: 189982825}
+  enableSongPreviews: 1
+  previewStartNormalized: 0.45
+  previewDurationSeconds: 6
+  previewSelectionDelaySeconds: 0.25
+  previewFadeSeconds: 0.75
+  previewVolume: 0.6
+  logUserTrackPreviewFailures: 1
+  stopOnDisable: 1
 --- !u!1 &194595184
 GameObject:
   m_ObjectHideFlags: 0
@@ -974,7 +1125,11 @@ Transform:
   m_LocalPosition: {x: -411.702, y: -313.60376, z: -3.23947}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 1047453863}
+  - {fileID: 189982824}
+  - {fileID: 1222966066}
+  - {fileID: 1845193826}
   m_Father: {fileID: 1525613332}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!82 &479790472
@@ -1122,100 +1277,10 @@ MonoBehaviour:
   nameCharacters: ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-
   nameSlotCount: 5
   allowBackButtonInNameEntry: 1
-  dogTips:
-  - id: perfect-hits
-    text: Perfect hits build score faster.
-    category: SCORING
-    weight: 1
-    minSecondsBetweenRepeats: 20
-  - id: scan-profile
-    text: Scan the QR to save scores to your profile.
-    category: COMPANION
-    weight: 1
-    minSecondsBetweenRepeats: 20
-  - id: uploaded-tracks
-    text: Uploaded Tracks are generated from the companion app.
-    category: TRACKS
-    weight: 1
-    minSecondsBetweenRepeats: 20
-  - id: weekly-challenge
-    text: Weekly Challenge scores live on your phone.
-    category: CHALLENGE
-    weight: 1
-    minSecondsBetweenRepeats: 20
-  - id: disconnect-player
-    text: Press Back on the main menu to disconnect the player.
-    category: PLAYER
-    weight: 1
-    minSecondsBetweenRepeats: 20
-  enableDogTips: 1
-  dogTipChangeSeconds: 7
-  dogTipFadeSeconds: 0.4
-  dogTipRandomize: 1
-  enableMenuIdleReturn: 1
-  menuIdleReturnSeconds: 60
-  idleReturnTarget: 0
-  enableAttractCycle: 1
-  attractCycleSeconds: 8
-  enableTitleGameplayBackdrop: 1
-  titleGameplayDurationSeconds: 10
-  titleGameplayFadeSeconds: 1.25
-  titleGameplaySpawnInterval: 0.8
-  titleGameplayTravelSeconds: 2.8
-  howToPlaySections:
-  - id: basics
-    title: Basics
-    bodyText: "Choose a track and follow the approaching prompts. Match each prompt when it reaches the timing point. Keep the rhythm, protect your run, and finish the song."
-    icon: {fileID: 0}
-    sortOrder: 0
-  - id: inputs
-    title: Inputs
-    bodyText: "Cabinet controls: {CONFIRM} is the A / Confirm button, {BACK} is the B / Back button, and {UP} / {DOWN} are the vertical directions. Menu prompts always show the active bindings."
-    icon: {fileID: 0}
-    sortOrder: 10
-  - id: notes
-    title: Notes
-    bodyText: "Read the symbol on each incoming note and press the matching cabinet input at the timing point. Some notes ask for more than one input at once."
-    icon: {fileID: 0}
-    sortOrder: 20
-  - id: combos
-    title: Combos
-    bodyText: "Accurate consecutive hits build your combo. Missing a note breaks the current combo, so steady timing is more valuable than rushing."
-    icon: {fileID: 0}
-    sortOrder: 30
-  - id: forms
-    title: Forms
-    bodyText: "Your character presentation can evolve during a run. Strong play and the current chart determine the form shown as the song progresses."
-    icon: {fileID: 0}
-    sortOrder: 40
-  - id: score
-    title: Score
-    bodyText: "Timing judgements, combos, and run bonuses contribute to the final score. Results are saved to the appropriate song and difficulty leaderboard."
-    icon: {fileID: 0}
-    sortOrder: 50
-  - id: companion-app
-    title: Companion App
-    bodyText: "Scan the QR code on the main menu to join from a phone. The companion flow can identify the active player and connect profile progress to the arcade run."
-    icon: {fileID: 0}
-    sortOrder: 60
-  - id: uploads
-    title: Uploads
-    bodyText: "Community tracks appear under User Tracks after they are available to the cabinet. Choose one there and play it with the normal arcade controls."
-    icon: {fileID: 0}
-    sortOrder: 70
-  - id: weekly-challenge
-    title: Weekly Challenge
-    bodyText: "Weekly challenges are surfaced through the companion experience. Check the current challenge details there, then complete the requested arcade run."
-    icon: {fileID: 0}
-    sortOrder: 80
-  aboutChangelogEntries:
-  - versionLabel: "Current Update"
-    dateText: ""
-    title: "Instruction Booklet and Update Notes"
-    bodyText: "How To Play now has a topic index with scrollable articles. About now presents version-by-version changelog entries configured from the Unity Inspector."
-    sortOrder: 0
-  showApplicationVersionOnAbout: 1
-  informationPageScrollStep: 84
+  judgementCallouts: {fileID: 1047453864}
+  songPreview: {fileID: 189982826}
+  qrPlayerDisplay: {fileID: 1222966067}
+  menuContent: {fileID: 1845193827}
   restoreLeaderboardPassword: mazinga
   restoreLeaderboardPasswordCaseSensitive: 0
   restoreLeaderboardPasswordTimeoutSeconds: 20
@@ -1234,17 +1299,6 @@ MonoBehaviour:
   gameOverDialogue: Only joking! Choose another song.
   clearPrompt: 'A: CONTINUE'
   gameOverPrompt: 'A: MUSIC SELECT'
-  enableJudgementCallouts: 1
-  judgementCalloutAnchor: {fileID: 1130838849}
-  judgementCalloutLocalOffset: {x: 0, y: 0, z: 0}
-  judgementCalloutConeDirection: {x: 0.35, y: 1, z: 0}
-  judgementCalloutConeAngle: 24
-  judgementCalloutDistance: 1.25
-  judgementCalloutDebugGizmos: 1
-  judgementCalloutDuration: 0.45
-  judgementCalloutFontSize: 3.5
-  judgementCalloutScalePunch: 1.15
-  judgementCalloutMaxActive: 8
   uiAnimator: {fileID: 479790474}
   pageTransitionAnimator: {fileID: 479790476}
   gameplayUiToHideWhileArcadeScreenVisible:
@@ -2797,6 +2851,65 @@ MonoBehaviour:
   cameraDirector: {fileID: 519420033}
   evolutionSystem: {fileID: 444689350}
   arcadeFlow: {fileID: 479790473}
+--- !u!1 &1047453862
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1047453863}
+  - component: {fileID: 1047453864}
+  m_Layer: 0
+  m_Name: judgment calloout manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1047453863
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1047453862}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 479790471}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1047453864
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1047453862}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee73bb581d1b49228dd306028eda909f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmJudgementCalloutManager
+  scoreSystem: {fileID: 1430183087}
+  characterRenderer: {fileID: 188745733}
+  characterPresentation: {fileID: 188745735}
+  gameController: {fileID: 625848573}
+  enableCallouts: 1
+  calloutAnchor: {fileID: 1130838849}
+  localOffset: {x: 0.06, y: -0.19, z: 0}
+  coneDirection: {x: 0.35, y: 0.67, z: 0}
+  coneAngle: 70.8
+  moveDistance: 1.41
+  fontSize: 1.8
+  scalePunch: 1.15
+  duration: 0.45
+  maxActive: 8
+  showDebugGizmos: 1
 --- !u!1 &1130838848
 GameObject:
   m_ObjectHideFlags: 0
@@ -2982,6 +3095,62 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: -82}
   m_SizeDelta: {x: 67.5503, y: 67.55029}
   m_Pivot: {x: 0.5, y: 1}
+--- !u!1 &1222966065
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1222966066}
+  - component: {fileID: 1222966067}
+  m_Layer: 0
+  m_Name: qr displayer manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1222966066
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1222966065}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 479790471}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1222966067
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1222966065}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27e4d90d9d744074b5d551e876da060b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmQrPlayerDisplayManager
+  companionServer: {fileID: 479790477}
+  joinTitle: SCAN TO CHANGE PLAYER
+  unavailableText: QR UNAVAILABLE
+  disconnectInstruction: PRESS BACK TO DISCONNECT
+  offlineText: PHONE COMPANION OFFLINE
+  networkInstruction: SAME WI-FI NETWORK REQUIRED
+  showAvatar: 1
+  showSelectedTitle: 1
+  showFeaturedAchievement: 1
+  refreshedNoticeSeconds: 6
+  refreshedText: QR REFRESHED
+  releaseTexturesOnRebind: 1
 --- !u!1 &1231382295
 GameObject:
   m_ObjectHideFlags: 0
@@ -3691,6 +3860,94 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1835175621}
   m_CullTransparentMesh: 1
+--- !u!1 &1845193825
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1845193826}
+  - component: {fileID: 1845193827}
+  m_Layer: 0
+  m_Name: menu content manager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1845193826
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1845193825}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 479790471}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1845193827
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1845193825}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 849c3b1453634219acb578ad21dcf512, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RhythmMenuContentManager
+  dogTips:
+  - id: perfect-hits
+    text: Perfect hits build score faster.
+    category: SCORING
+    weight: 1
+    minSecondsBetweenRepeats: 20
+  - id: scan-profile
+    text: Scan the QR to save scores to your profile.
+    category: COMPANION
+    weight: 1
+    minSecondsBetweenRepeats: 20
+  - id: uploaded-tracks
+    text: Uploaded Tracks are generated from the companion app.
+    category: TRACKS
+    weight: 1
+    minSecondsBetweenRepeats: 20
+  - id: weekly-challenge
+    text: Weekly Challenge scores live on your phone.
+    category: CHALLENGE
+    weight: 1
+    minSecondsBetweenRepeats: 20
+  - id: disconnect-player
+    text: Press Back on the main menu to disconnect the player.
+    category: PLAYER
+    weight: 1
+    minSecondsBetweenRepeats: 20
+  enableDogTips: 1
+  dogTipChangeSeconds: 7
+  dogTipFadeSeconds: 0.4
+  dogTipRandomize: 1
+  enableAttractCycle: 1
+  attractCycleSeconds: 8
+  enableTitleGameplayBackdrop: 1
+  titleGameplayDurationSeconds: 10
+  titleGameplayFadeSeconds: 1.25
+  titleGameplaySpawnInterval: 0.8
+  titleGameplayTravelSeconds: 2.8
+  enableMenuIdleReturn: 1
+  menuIdleReturnSeconds: 60
+  idleReturnTarget: 0
+  howToPlaySections: []
+  informationPageScrollStep: 84
+  aboutChangelogEntries: []
+  showApplicationVersionOnAbout: 1
 --- !u!1 &1965160243
 GameObject:
   m_ObjectHideFlags: 0

@@ -50,6 +50,7 @@
     previewToken: 0,
     previewState: 'idle',
     previewError: '',
+    dataExportInfo: null,
     maxUploadMegabytes: 0,
     capabilitiesLoading: false,
     generationBusy: false,
@@ -813,6 +814,128 @@
       $('notifyLikes').checked = data.uploadLikedEnabled !== false;
       $('notifyAnnouncements').checked = data.adminAnnouncementEnabled !== false;
     } catch (error) { $('notificationSettingsStatus').textContent = error.message; }
+  }
+  function formatDataSize(bytes) {
+    const value = Math.max(0, Number(bytes) || 0);
+    if (value < 1024) return `${Math.round(value)} B`;
+    if (value < 1024 * 1024) return `${(value / 1024).toFixed(1)} KB`;
+    if (value < 1024 * 1024 * 1024) return `${(value / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(value / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+  function selectedDataExportSections() {
+    return [
+      ['profiles', true],
+      ['avatars', $('exportAvatars').checked],
+      ['leaderboards', $('exportLeaderboards').checked],
+      ['runAttempts', $('exportRunAttempts').checked],
+      ['trackStats', $('exportTrackStats').checked],
+      ['weeklyChallenges', $('exportWeeklyChallenges').checked],
+      ['uploadedTracks', $('exportUploadedCharts').checked],
+      ['uploadedAudio', $('exportUploadedAudio').checked],
+      ['customAnimations', $('exportCustomAnimations').checked],
+      ['notifications', $('exportNotifications').checked]
+    ].filter(([, enabled]) => enabled).map(([id]) => id);
+  }
+  function updateDataExportEstimate() {
+    const audioEnabled = $('exportUploadedAudio').checked;
+    $('dataExportAudioWarning').classList.toggle('hidden', !audioEnabled);
+    const sections = Array.isArray(app.dataExportInfo?.sections) ? app.dataExportInfo.sections : [];
+    if (!sections.length) {
+      $('dataExportEstimate').textContent = String(app.username || '').toUpperCase() === 'MICHE'
+        ? 'Size and record estimates are unavailable until the arcade responds.'
+        : 'Switch this browser identity to MICHE and enter the admin password to export.';
+      return;
+    }
+    const selected = new Set(selectedDataExportSections());
+    const visible = sections.filter(section => selected.has(section.id));
+    const count = visible.reduce((sum, section) => sum + Math.max(0, Number(section.count) || 0), 0);
+    const bytes = visible.reduce((sum, section) => sum + Math.max(0, Number(section.byteSize) || 0), 0);
+    const audio = sections.find(section => section.id === 'uploadedAudio');
+    const audioNote = audioEnabled && audio
+      ? ` Uploaded audio alone is approximately ${formatDataSize(audio.byteSize)}.`
+      : '';
+    $('dataExportEstimate').textContent =
+      `Selected data: about ${count.toLocaleString()} records/items and at least ${formatDataSize(bytes)} before ZIP compression.${audioNote}`;
+  }
+  async function loadDataExportInfo() {
+    if (String(app.username || '').toUpperCase() !== 'MICHE') {
+      app.dataExportInfo = null;
+      updateDataExportEstimate();
+      return;
+    }
+    try {
+      app.dataExportInfo = await api('/api/settings/data-tools/export-info');
+      updateDataExportEstimate();
+    } catch (error) {
+      app.dataExportInfo = null;
+      $('dataExportStatus').textContent = error.message;
+      updateDataExportEstimate();
+    }
+  }
+  async function submitDataExport(event) {
+    event.preventDefault();
+    const button = $('dataExportButton');
+    $('dataExportStatus').textContent = '';
+    let password = $('dataExportPassword').value;
+    if (!password) {
+      $('dataExportStatus').textContent = 'Enter the admin password.';
+      return;
+    }
+    let requestBody = JSON.stringify({
+      deviceId: app.deviceId,
+      username: app.username,
+      password,
+      includeProfiles: true,
+      includeAvatars: $('exportAvatars').checked,
+      includeLeaderboards: $('exportLeaderboards').checked,
+      includeRunAttempts: $('exportRunAttempts').checked,
+      includeTrackStats: $('exportTrackStats').checked,
+      includeTitlesAchievements: $('exportTitlesAchievements').checked,
+      includeWeeklyChallenges: $('exportWeeklyChallenges').checked,
+      includeUploadedCharts: $('exportUploadedCharts').checked,
+      includeUploadedAudio: $('exportUploadedAudio').checked,
+      includeCustomAnimations: $('exportCustomAnimations').checked,
+      includeNotifications: $('exportNotifications').checked
+    });
+    password = '';
+    $('dataExportPassword').value = '';
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    $('dataExportStatus').textContent = 'Creating export package…';
+    try {
+      const responsePromise = fetch(query('/api/settings/data-tools/export'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: requestBody,
+        cache: 'no-store'
+      });
+      requestBody = '';
+      const response = await responsePromise;
+      if (!response.ok) {
+        const failure = await response.json().catch(() => ({ error: `Export failed (${response.status}).` }));
+        throw new Error(failure.error || `Export failed (${response.status}).`);
+      }
+      const blob = await response.blob();
+      const disposition = response.headers.get('Content-Disposition') || '';
+      const filenameMatch = disposition.match(/filename="([^"]+)"/i);
+      const filename = filenameMatch?.[1] || `DogbeatData_${new Date().toISOString().slice(0, 16).replace('T', '_').replace(':', '-')}.zip`;
+      const href = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = href;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 1000);
+      $('dataExportStatus').textContent = `Export ready: ${filename} (${formatDataSize(blob.size)}).`;
+      await loadDataExportInfo();
+    } catch (error) {
+      $('dataExportStatus').textContent = error.message || 'The export could not be created.';
+    } finally {
+      requestBody = '';
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
   }
   async function markNotificationRead(id) {
     await api('/api/notifications/read', { method: 'POST', body: { id } });
@@ -2477,6 +2600,13 @@
     revealActiveTab(button);
     if (button.dataset.profileTab === 'animation') { loadAnimationStates(); loadDogAnimations(); }
   }));
+  document.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => {
+    document.querySelectorAll('[data-settings-tab]').forEach(item => item.classList.toggle('active', item === button));
+    document.querySelectorAll('.settings-tab').forEach(tab => tab.classList.toggle('active', tab.id === `settings-tab-${button.dataset.settingsTab}`));
+    revealActiveTab(button);
+    if (button.dataset.settingsTab === 'notifications') loadNotificationSettings();
+    if (button.dataset.settingsTab === 'data-tools') loadDataExportInfo();
+  }));
   document.querySelectorAll('[data-weekly-tab]').forEach(button => button.addEventListener('click', () => {
     document.querySelectorAll('[data-weekly-tab]').forEach(item => item.classList.toggle('active', item === button));
     document.querySelectorAll('.weekly-tab').forEach(tab => tab.classList.toggle('active', tab.id === `weekly-tab-${button.dataset.weeklyTab}`));
@@ -2624,6 +2754,9 @@
     } catch (error) { $('notificationSettingsStatus').textContent = error.message; }
     finally { button.disabled = false; }
   });
+  $('dataExportForm').addEventListener('submit', submitDataExport);
+  document.querySelectorAll('#dataExportForm input[type="checkbox"]').forEach(input =>
+    input.addEventListener('change', updateDataExportEstimate));
   $('uploadForm').addEventListener('submit', submitUpload);
   $('mp3Input').addEventListener('change', refreshUploadPreflight);
   $('uploadDifficulty').addEventListener('change', refreshUploadPreflight);

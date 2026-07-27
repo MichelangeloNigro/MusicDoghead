@@ -187,6 +187,7 @@ public partial class RhythmArcadeFlow
         nameSlots = root == null ? null : root.Q<VisualElement>("name-slots");
         leaderboardRows = root == null ? null : root.Q<VisualElement>("leaderboard-rows");
         CacheInformationPageElements();
+        qrPlayerDisplay?.Bind(root, companionServer);
         optionsVolumeFill = root == null ? null : root.Q<VisualElement>("options-volume-fill");
         if (uiAnimator != null)
             uiAnimator.Bind(root);

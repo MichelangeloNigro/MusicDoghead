@@ -1,4 +1,5 @@
 #if UNITY_EDITOR
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -6,45 +7,129 @@ using UnityEngine.UIElements;
 [CustomEditor(typeof(RhythmArcadeFlow))]
 public class RhythmArcadeFlowEditor : Editor
 {
+    private readonly HashSet<string> drawnProperties = new();
     private bool showScreenAssets;
     private bool showHighScore;
-    private bool showAdvanced;
+    private bool showDebugAdmin;
 
     public override void OnInspectorGUI()
     {
         serializedObject.Update();
+        drawnProperties.Clear();
 
-        EditorGUILayout.HelpBox("RhythmArcadeFlow coordinates screen navigation and gameplay results. Configure How To Play topics and About changelog entries below; edit screen layout in UXML/USS.", MessageType.Info);
+        EditorGUILayout.HelpBox(
+            "RhythmArcadeFlow is the top-level state machine. Detailed callouts, preview audio, QR/player presentation, and menu content belong to the focused manager components.",
+            MessageType.Info);
 
-        DrawSection("Required Gameplay References", "gameController", "scoreSystem", "evolutionSystem", "characterRenderer", "characterPresentation", "chartLibrary");
-        DrawSection("Startup and Player Input", "showTitleScreenOnAwake", "showSongSelectionOnAwake", "clearScreenSeconds", "inputDebounceSeconds", "nameSlotCount", "allowBackButtonInNameEntry");
-        DrawSection("Dog Tips", "enableDogTips", "dogTipChangeSeconds", "dogTipFadeSeconds", "dogTipRandomize", "dogTips");
-        DrawSection("Menu / Attract Loop", "enableMenuIdleReturn", "menuIdleReturnSeconds", "idleReturnTarget",
-            "enableAttractCycle", "attractCycleSeconds", "enableTitleGameplayBackdrop",
-            "titleGameplayDurationSeconds", "titleGameplayFadeSeconds",
-            "titleGameplaySpawnInterval", "titleGameplayTravelSeconds");
-        DrawSection("Song Selection Preview", "enableSongPreviews", "previewStartNormalized", "previewDurationSeconds", "previewFadeSeconds", "previewVolume", "previewSelectionDelaySeconds", "previewAudioSource");
-        DrawSection("How To Play Booklet", "howToPlaySections");
-        DrawSection("About Changelog", "aboutChangelogEntries", "showApplicationVersionOnAbout", "informationPageScrollStep");
-        DrawSection("Result Screen Text", "clearDialogue", "gameOverDialogue", "clearPrompt", "gameOverPrompt");
-        DrawSection("Judgement Callouts", "enableJudgementCallouts", "judgementCalloutAnchor", "judgementCalloutLocalOffset", "judgementCalloutConeDirection", "judgementCalloutConeAngle", "judgementCalloutDistance", "judgementCalloutDebugGizmos", "judgementCalloutDuration", "judgementCalloutFontSize", "judgementCalloutScalePunch", "judgementCalloutMaxActive");
-        DrawSection("UI Services", "document", "panelSettings", "uiAnimator", "pageTransitionAnimator", "gameplayUiToHideWhileArcadeScreenVisible");
+        DrawSection("Core References",
+            "gameController", "scoreSystem", "evolutionSystem",
+            "characterRenderer", "characterPresentation", "chartLibrary",
+            "companionServer");
 
-        showScreenAssets = EditorGUILayout.Foldout(showScreenAssets, "Screen UXML Overrides", true);
+        DrawSection("UI Document / Screen Assets",
+            "document", "panelSettings", "sortingOrder",
+            "loadScreenAssetsFromResources", "screenResourceFolder",
+            "themeResourcePath");
+
+        showScreenAssets = EditorGUILayout.Foldout(
+            showScreenAssets, "Screen UXML Overrides", true);
         if (showScreenAssets)
         {
-            EditorGUILayout.HelpBox("Normally leave Load From Resources enabled and edit Assets/Resources/UI/Screens. Assign fields below only to override individual screens.", MessageType.None);
-            DrawSection(null, "loadScreenAssetsFromResources", "titleScreenTree", "mainMenuScreenTree", "singleTrackSelectionScreenTree", "playlistSelectionScreenTree", "playlistTrackStartingScreenTree", "optionsScreenTree", "aboutScreenTree", "howToPlayScreenTree", "pauseScreenTree", "clearScreenTree", "gameOverScreenTree", "nameEntryScreenTree", "leaderboardScreenTree");
+            EditorGUILayout.HelpBox(
+                "Null overrides load from Resources/UI/Screens when resource loading is enabled.",
+                MessageType.None);
+            DrawSection(null,
+                "titleScreenTree", "mainMenuScreenTree",
+                "singleTrackSelectionScreenTree",
+                "playlistSelectionScreenTree",
+                "userTrackSelectionScreenTree",
+                "playlistTrackStartingScreenTree",
+                "optionsScreenTree", "aboutScreenTree",
+                "howToPlayScreenTree", "pauseScreenTree",
+                "clearScreenTree", "gameOverScreenTree",
+                "nameEntryScreenTree", "highScoreScreenTree",
+                "leaderboardScreenTree");
+        }
+        else
+        {
+            MarkDeferred(
+                "titleScreenTree", "mainMenuScreenTree",
+                "singleTrackSelectionScreenTree",
+                "playlistSelectionScreenTree",
+                "userTrackSelectionScreenTree",
+                "playlistTrackStartingScreenTree",
+                "optionsScreenTree", "aboutScreenTree",
+                "howToPlayScreenTree", "pauseScreenTree",
+                "clearScreenTree", "gameOverScreenTree",
+                "nameEntryScreenTree", "highScoreScreenTree",
+                "leaderboardScreenTree");
         }
 
-        showHighScore = EditorGUILayout.Foldout(showHighScore, "Optional #1 High-score Celebration", true);
+        DrawSection("Startup / Input / Safety",
+            "showTitleScreenOnAwake", "showSongSelectionOnAwake",
+            "inputDebounceSeconds", "clearScreenSeconds",
+            "activePlayerResultTimeoutSeconds",
+            "nameCharacters", "nameSlotCount",
+            "allowBackButtonInNameEntry");
+
+        DrawSection("Flow Managers",
+            "judgementCallouts", "songPreview",
+            "qrPlayerDisplay", "menuContent");
+        DrawManagerStatus();
+
+        DrawSection("UI Services",
+            "uiAnimator", "pageTransitionAnimator",
+            "gameplayUiToHideWhileArcadeScreenVisible");
+
+        DrawSection("Result Text",
+            "clearDialogue", "gameOverDialogue",
+            "clearPrompt", "gameOverPrompt");
+
+        showHighScore = EditorGUILayout.Foldout(
+            showHighScore, "High Score Presentation", true);
         if (showHighScore)
-            DrawSection(null, "highScoreCelebrationMode", "highScoreVideoPlayer", "highScoreVideo", "highScoreCelebrationDuration", "allowSkippingHighScoreCelebration", "onHighScoreCelebrationStarted", "onHighScoreCelebrationFinished");
+        {
+            EditorGUILayout.HelpBox(
+                "This is optional result presentation only. It does not change scoring or introduce a victory state.",
+                MessageType.None);
+            DrawSection(null,
+                "highScoreCelebrationMode", "highScoreVideoPlayer",
+                "highScoreVideo", "highScoreCelebrationDuration",
+                "allowSkippingHighScoreCelebration",
+                "onHighScoreCelebrationStarted",
+                "onHighScoreCelebrationFinished");
+        }
+        else
+        {
+            MarkDeferred(
+                "highScoreCelebrationMode", "highScoreVideoPlayer",
+                "highScoreVideo", "highScoreCelebrationDuration",
+                "allowSkippingHighScoreCelebration",
+                "onHighScoreCelebrationStarted",
+                "onHighScoreCelebrationFinished");
+        }
 
-        showAdvanced = EditorGUILayout.Foldout(showAdvanced, "Advanced Panel Loading", true);
-        if (showAdvanced)
-            DrawSection(null, "sortingOrder", "screenResourceFolder", "themeResourcePath", "nameCharacters", "restoreLeaderboardPassword", "restoreLeaderboardPasswordCaseSensitive", "restoreLeaderboardPasswordTimeoutSeconds");
+        showDebugAdmin = EditorGUILayout.Foldout(
+            showDebugAdmin, "Debug / Admin", true);
+        if (showDebugAdmin)
+        {
+            EditorGUILayout.HelpBox(
+                "Restore Leaderboards deletes the cabinet's global all-time score data after password confirmation. Weekly leaderboards remain companion-app only.",
+                MessageType.Warning);
+            DrawSection(null,
+                "restoreLeaderboardPassword",
+                "restoreLeaderboardPasswordCaseSensitive",
+                "restoreLeaderboardPasswordTimeoutSeconds");
+        }
+        else
+        {
+            MarkDeferred(
+                "restoreLeaderboardPassword",
+                "restoreLeaderboardPasswordCaseSensitive",
+                "restoreLeaderboardPasswordTimeoutSeconds");
+        }
 
+        DrawAnyUndrawnProperties();
         serializedObject.ApplyModifiedProperties();
 
         EditorGUILayout.Space(8f);
@@ -52,11 +137,16 @@ public class RhythmArcadeFlowEditor : Editor
         using (new EditorGUI.DisabledScope(!Application.isPlaying))
         {
             RhythmArcadeFlow flow = (RhythmArcadeFlow)target;
-            if (GUILayout.Button("Show Music Selection")) flow.DebugShowSongSelection();
-            if (GUILayout.Button("Hide Arcade UI")) flow.DebugHideArcadeUi();
-            if (GUILayout.Button("Trigger Clear Now")) flow.DebugEndSongNow();
-            if (GUILayout.Button("Perfect Clear Remaining")) flow.DebugPerfectClearRemaining();
-            if (GUILayout.Button("Trigger Game Over")) flow.DebugTriggerGameOver();
+            if (GUILayout.Button("Show Music Selection"))
+                flow.DebugShowSongSelection();
+            if (GUILayout.Button("Hide Arcade UI"))
+                flow.DebugHideArcadeUi();
+            if (GUILayout.Button("Trigger Clear Now"))
+                flow.DebugEndSongNow();
+            if (GUILayout.Button("Perfect Clear Remaining"))
+                flow.DebugPerfectClearRemaining();
+            if (GUILayout.Button("Trigger Game Over"))
+                flow.DebugTriggerGameOver();
         }
     }
 
@@ -69,18 +159,76 @@ public class RhythmArcadeFlowEditor : Editor
         }
 
         foreach (string propertyName in propertyNames)
+            DrawProperty(propertyName);
+    }
+
+    private void DrawProperty(string propertyName)
+    {
+        if (!drawnProperties.Add(propertyName))
+            return;
+        SerializedProperty property =
+            serializedObject.FindProperty(propertyName);
+        if (property != null)
+            EditorGUILayout.PropertyField(property, includeChildren: true);
+    }
+
+    private void MarkDeferred(params string[] propertyNames)
+    {
+        foreach (string propertyName in propertyNames)
+            drawnProperties.Add(propertyName);
+    }
+
+    private void DrawAnyUndrawnProperties()
+    {
+        SerializedProperty iterator = serializedObject.GetIterator();
+        bool enterChildren = true;
+        bool wroteHeading = false;
+        while (iterator.NextVisible(enterChildren))
         {
-            SerializedProperty property = serializedObject.FindProperty(propertyName);
-            if (property != null)
-                EditorGUILayout.PropertyField(property, includeChildren: true);
+            enterChildren = false;
+            if (iterator.depth != 0 ||
+                iterator.propertyPath == "m_Script" ||
+                drawnProperties.Contains(iterator.propertyPath))
+                continue;
+            if (!wroteHeading)
+            {
+                EditorGUILayout.Space(5f);
+                EditorGUILayout.LabelField(
+                    "Additional Serialized Fields",
+                    EditorStyles.boldLabel);
+                wroteHeading = true;
+            }
+            drawnProperties.Add(iterator.propertyPath);
+            EditorGUILayout.PropertyField(iterator, includeChildren: true);
         }
+    }
+
+    private void DrawManagerStatus()
+    {
+        string[] names =
+        {
+            "judgementCallouts", "songPreview",
+            "qrPlayerDisplay", "menuContent"
+        };
+        bool anyMissing = false;
+        foreach (string name in names)
+        {
+            SerializedProperty property = serializedObject.FindProperty(name);
+            anyMissing |= property == null ||
+                          property.objectReferenceValue == null;
+        }
+        if (anyMissing)
+            EditorGUILayout.HelpBox(
+                "One or more focused managers are unassigned. Add them to this object or a child, then use the Flow component's 'Find Child Managers' context menu. Missing features disable themselves without blocking phone-free gameplay.",
+                MessageType.Warning);
     }
 
     [MenuItem("Tools/Rhythm Game/Create Arcade Flow UI")]
     private static void CreateArcadeFlowUi()
     {
         GameObject existing = GameObject.Find("Rhythm Arcade Flow");
-        GameObject go = existing != null ? existing : new GameObject("Rhythm Arcade Flow");
+        GameObject go =
+            existing != null ? existing : new GameObject("Rhythm Arcade Flow");
         Undo.RegisterCreatedObjectUndo(go, "Create Rhythm Arcade Flow UI");
 
         if (go.GetComponent<PanelRenderer>() == null)
@@ -90,7 +238,8 @@ public class RhythmArcadeFlowEditor : Editor
 
         Selection.activeGameObject = go;
         EditorGUIUtility.PingObject(go);
-        Debug.Log("Created/selected Rhythm Arcade Flow UI. Put RhythmArcadeUI.uxml/.uss in Assets/Resources/UI, then enter Play Mode.");
+        Debug.Log(
+            "Created/selected Rhythm Arcade Flow UI. Assign independent screen assets or keep Resources loading enabled.");
     }
 }
 #endif

@@ -128,47 +128,15 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField, Range(3, 8)] private int nameSlotCount = 5;
     [SerializeField] private bool allowBackButtonInNameEntry = true;
 
-    [Header("Dog Tips")]
-    [SerializeField] private List<DogTip> dogTips = new()
-    {
-        new DogTip { id = "perfect-hits", text = "Perfect hits build score faster.", category = "SCORING", weight = 1f, minSecondsBetweenRepeats = 20f },
-        new DogTip { id = "scan-profile", text = "Scan the QR to save scores to your profile.", category = "COMPANION", weight = 1f, minSecondsBetweenRepeats = 20f },
-        new DogTip { id = "uploaded-tracks", text = "Uploaded Tracks are generated from the companion app.", category = "TRACKS", weight = 1f, minSecondsBetweenRepeats = 20f },
-        new DogTip { id = "weekly-challenge", text = "Weekly Challenge scores live on your phone.", category = "CHALLENGE", weight = 1f, minSecondsBetweenRepeats = 20f },
-        new DogTip { id = "disconnect-player", text = "Press Back on the main menu to disconnect the player.", category = "PLAYER", weight = 1f, minSecondsBetweenRepeats = 20f }
-    };
-    [SerializeField] private bool enableDogTips = true;
-    [SerializeField, Min(1f)] private float dogTipChangeSeconds = 7f;
-    [SerializeField, Min(0f)] private float dogTipFadeSeconds = 0.4f;
-    [SerializeField] private bool dogTipRandomize = true;
-
-    [Header("Menu Idle Return")]
-    [SerializeField] private bool enableMenuIdleReturn = true;
-    [SerializeField, Min(5f)] private float menuIdleReturnSeconds = 60f;
-    [SerializeField] private MenuIdleReturnTarget idleReturnTarget = MenuIdleReturnTarget.StartingMenu;
-
-    [Header("Starting Menu Attract Cycle")]
-    [SerializeField] private bool enableAttractCycle = true;
-    [Tooltip("Seconds the complete title card remains visible before fading to the gameplay demo.")]
-    [SerializeField, Min(2f)] private float attractCycleSeconds = 8f;
-
-    [Header("Starting Menu Gameplay Backdrop")]
-    [Tooltip("Runs a scoreless obstacle simulation over the real gameplay scene while the starting menu is open.")]
-    [SerializeField] private bool enableTitleGameplayBackdrop = true;
-    [SerializeField, Min(1f)] private float titleGameplayDurationSeconds = 10f;
-    [SerializeField, Min(0.1f)] private float titleGameplayFadeSeconds = 1.25f;
-    [SerializeField, Min(0.25f)] private float titleGameplaySpawnInterval = 0.8f;
-    [SerializeField, Min(0.5f)] private float titleGameplayTravelSeconds = 2.8f;
-
-    [Header("Song Selection Preview")]
-    [SerializeField] private bool enableSongPreviews = true;
-    [SerializeField, Range(0f, 1f)] private float previewStartNormalized = 0.45f;
-    [SerializeField, Min(0.1f)] private float previewDurationSeconds = 6f;
-    [SerializeField, Min(0f)] private float previewFadeSeconds = 0.75f;
-    [SerializeField, Range(0f, 1f)] private float previewVolume = 0.6f;
-    [SerializeField, Min(0f)] private float previewSelectionDelaySeconds = 0.25f;
-    [Tooltip("Optional dedicated source. A separate 2D AudioSource is created automatically when empty or when this references gameplay audio.")]
-    [SerializeField] private AudioSource previewAudioSource;
+    [Header("Flow Managers")]
+    [Tooltip("Owns PERFECT, GOOD, BAD, and MISS world-space callouts.")]
+    [SerializeField] private RhythmJudgementCalloutManager judgementCallouts;
+    [Tooltip("Owns selection and title-attract preview audio.")]
+    [SerializeField] private RhythmSongPreviewManager songPreview;
+    [Tooltip("Owns the main-menu QR and active-player presentation only.")]
+    [SerializeField] private RhythmQrPlayerDisplayManager qrPlayerDisplay;
+    [Tooltip("Owns dog tips, attract/idle settings, How To Play content, and About content.")]
+    [SerializeField] private RhythmMenuContentManager menuContent;
 
     [Header("Leaderboard Restore Protection")]
     [Tooltip("Hidden admin code required before Restore Leaderboards actually deletes saved scores. Leave empty to disable restore.")]
@@ -193,26 +161,6 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     [SerializeField] private string clearPrompt = "A: CONTINUE";
     [SerializeField] private string gameOverPrompt = "A: CONTINUE";
 
-    [Header("Judgement Callouts")]
-    [SerializeField] private bool enableJudgementCallouts = true;
-    [Tooltip("Optional muzzle/mouth anchor. When empty, the gameplay character root is used.")]
-    [SerializeField] private Transform judgementCalloutAnchor;
-    [Tooltip("Spawn offset in the selected anchor or persistent character root's local space. Reset near zero when assigning a muzzle anchor.")]
-    [FormerlySerializedAs("judgementCalloutStartOffset")]
-    [SerializeField] private Vector3 judgementCalloutLocalOffset = new(1.2f, 0.2f, 0f);
-    [Tooltip("Main travel direction in the selected anchor or character root's local space.")]
-    [SerializeField] private Vector3 judgementCalloutConeDirection = new(0.35f, 1f, 0f);
-    [FormerlySerializedAs("judgementCalloutRandomAngleDegrees")]
-    [Tooltip("Full width of the subtle randomized travel cone, in degrees.")]
-    [SerializeField, Range(0f, 180f)] private float judgementCalloutConeAngle = 24f;
-    [FormerlySerializedAs("judgementCalloutMoveDistance")]
-    [SerializeField, Min(0f)] private float judgementCalloutDistance = 1.25f;
-    [SerializeField] private bool judgementCalloutDebugGizmos;
-    [SerializeField, Min(0.1f)] private float judgementCalloutDuration = 0.45f;
-    [SerializeField, Min(1f)] private float judgementCalloutFontSize = 3.5f;
-    [SerializeField, Min(1f)] private float judgementCalloutScalePunch = 1.15f;
-    [SerializeField, Range(1, 32)] private int judgementCalloutMaxActive = 8;
-
     [Header("UI Feedback + PNG Animator")]
     [Tooltip("Owns menu idle drift, button pulses, SFX hooks, element PNG frame animation, and per-page character idle animations.")]
     [SerializeField] private UiToolkitSpriteAnimator uiAnimator;
@@ -235,8 +183,6 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private ScreenState state = ScreenState.Hidden;
     private float stateEnteredAt, inputEnabledAt, timeScaleBeforePause = 1f;
     private float nextCompanionQrRefreshAt;
-    private Texture2D lastCompanionQrTexture;
-    private float companionQrRefreshedNoticeUntil;
     private int finalScore, baseScore, formBonus, selectedNameSlot, selectedSong, selectedDifficulty, selectedPlaylist, selectedUserTrack, selectedPauseItem, selectedMainItem, selectedOptionsItem;
     private int resultGlobalBest, resultPersonalBest, resultPersonalRank = -1, resultCurrentRank = -1;
     private RhythmFinalForm resultFinalForm = RhythmFinalForm.Rabbit;
@@ -257,8 +203,6 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private bool resultPlaylistWasStopped;
     private Texture2D resultAvatarTexture;
     private Texture2D resultFeaturedAchievementTexture;
-    private Texture2D companionMenuAvatarTexture;
-    private Texture2D companionMenuFeaturedAchievementTexture;
     private readonly List<Texture2D> resultPresentationTextures = new List<Texture2D>();
     private Coroutine resultPresentationAnimation;
 
@@ -284,11 +228,6 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     private ScreenState pendingPageEnterState;
     private ScreenState pendingPageEnterFromState;
     private Coroutine uiNavigationRoutine;
-    private readonly Dictionary<int, float> dogTipLastShownAt = new();
-    private int currentDogTipIndex = -1;
-    private int sequentialDogTipCursor = -1;
-    private float currentDogTipShownAt;
-    private float nextDogTipChangeAt;
     private float lastMenuInputAt;
     private bool attractModeActive;
     private bool titleGameplayBackdropActive;
@@ -321,6 +260,7 @@ public partial class RhythmArcadeFlow : MonoBehaviour
     {
         AutoFindReferences();
         EnsurePreviewAudioSource();
+        WarnForMissingFlowManagers();
         BuildDocument();
         RefreshSongCatalog();
         RefreshUserTracks();
@@ -339,10 +279,6 @@ public partial class RhythmArcadeFlow : MonoBehaviour
         StopHighScoreProfileVisual();
         if (resultAvatarTexture != null)
             Destroy(resultAvatarTexture);
-        if (companionMenuAvatarTexture != null)
-            Destroy(companionMenuAvatarTexture);
-        if (companionMenuFeaturedAchievementTexture != null)
-            Destroy(companionMenuFeaturedAchievementTexture);
         if (userTrackLoadRoutine != null)
             StopCoroutine(userTrackLoadRoutine);
         ReleaseUserTrackChartAssets();

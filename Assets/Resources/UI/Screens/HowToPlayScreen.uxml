@@ -14,7 +14,7 @@
                         <ui:VisualElement name="howto-index-list" class="howto-index-list"/>
                     </ui:ScrollView>
                 </ui:VisualElement>
-                <ui:VisualElement name="howto-body-panel" class="howto-body-panel sketch-panel idle-target">
+                <ui:VisualElement name="howto-body-panel" class="howto-body-panel sketch-panel idle-target" style="height: 64%;">
                     <ui:Label name="howto-body-title" text="HOW TO PLAY" class="howto-body-title"/>
                     <ui:ScrollView name="howto-body-scroll" mode="Vertical" class="howto-body-scroll">
                         <ui:Label name="howto-body-text" text="No How To Play sections yet." enable-rich-text="true" class="howto-body-text"/>

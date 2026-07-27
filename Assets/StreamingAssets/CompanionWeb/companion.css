@@ -966,6 +966,30 @@ button.weekly-rank-row:hover, button.weekly-rank-row:focus-visible { border-colo
 }
 .profile-tab { display: none; }
 .profile-tab.active { display: block; animation: page-in .18s ease both; }
+.settings-tab { display: none; }
+.settings-tab.active { display: block; animation: page-in .18s ease both; }
+.settings-tabs { margin-bottom: 14px; }
+.data-tools-panel h2, .data-tools-coming-soon h2 { margin: 5px 0 8px; }
+.data-export-options { margin-bottom: 14px; }
+.data-tools-warning {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 184, 77, .55);
+  border-radius: 13px;
+  background: rgba(255, 184, 77, .11);
+  color: #ffd08a;
+  font-weight: 800;
+}
+.data-export-estimate {
+  margin: 12px 0 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--panel-2);
+  line-height: 1.5;
+}
+.data-tools-panel .primary { width: 100%; margin-top: 12px; }
+.data-tools-coming-soon { margin-top: 14px; opacity: .82; }
 .profile-card { text-align: center; }
 .profile-card-avatar-wrap { position: relative; width: 132px; margin: 4px auto 14px; }
 .profile-card-avatar {

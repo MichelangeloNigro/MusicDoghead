@@ -101,6 +101,21 @@ public sealed class CompanionRuntimeSnapshot
 {
     public CompanionGameState state = new();
     public List<CompanionTrackInfo> tracks = new();
+    public List<CompanionAllTimeLeaderboardSnapshot> allTimeLeaderboards = new();
+}
+
+/// <summary>
+/// Main-thread snapshot of one PlayerPrefs-backed global all-time leaderboard.
+/// This lets the local HTTP server export portable JSON without reading Unity
+/// PlayerPrefs from a worker thread.
+/// </summary>
+[Serializable]
+public sealed class CompanionAllTimeLeaderboardSnapshot
+{
+    public string trackId = string.Empty;
+    public string trackTitle = string.Empty;
+    public string difficulty = string.Empty;
+    public List<CompanionLeaderboardEntry> entries = new();
 }
 
 [Serializable]
@@ -187,6 +202,10 @@ public sealed class CompanionMeResponse
 [Serializable]
 public sealed class CompanionUserRecord
 {
+    // Portable profile identity. It is deliberately independent of the local
+    // browser/device binding and is safe to include in manual data exports.
+    public string profileId = string.Empty;
+    // Local browser/device binding. This must never be included in an export.
     public string deviceId = string.Empty;
     public string username = string.Empty;
     public string firstSeen = string.Empty;

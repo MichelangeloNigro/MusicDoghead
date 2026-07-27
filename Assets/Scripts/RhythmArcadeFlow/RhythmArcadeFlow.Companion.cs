@@ -12,7 +12,53 @@ public partial class RhythmArcadeFlow
         CompanionRuntimeSnapshot snapshot = new();
         snapshot.state = BuildCompanionGameState();
         snapshot.tracks = BuildCompanionTrackCatalog();
+        snapshot.allTimeLeaderboards = BuildCompanionAllTimeLeaderboardSnapshot(snapshot.tracks);
         return snapshot;
+    }
+
+    private List<CompanionAllTimeLeaderboardSnapshot> BuildCompanionAllTimeLeaderboardSnapshot(
+        IEnumerable<CompanionTrackInfo> tracks)
+    {
+        List<CompanionAllTimeLeaderboardSnapshot> result = new();
+        foreach (CompanionTrackInfo track in tracks ?? Enumerable.Empty<CompanionTrackInfo>())
+        {
+            foreach (CompanionDifficultyLeaderboard board in track?.leaderboards ?? new List<CompanionDifficultyLeaderboard>())
+            {
+                result.Add(new CompanionAllTimeLeaderboardSnapshot
+                {
+                    trackId = track.id ?? string.Empty,
+                    trackTitle = track.title ?? string.Empty,
+                    difficulty = board.difficulty ?? string.Empty,
+                    entries = board.entries?.ToList() ?? new List<CompanionLeaderboardEntry>()
+                });
+            }
+        }
+
+        foreach (RhythmPlaylist playlist in GetPlaylists())
+        {
+            string trackId = "playlist:" + playlist.name;
+            foreach (string difficulty in new[] { "easy", "medium", "hard" })
+            {
+                List<ScoreEntry> scores = LoadScores(trackId, difficulty, "PLAYLIST:" + playlist.name);
+                if (scores.Count == 0) continue;
+                result.Add(new CompanionAllTimeLeaderboardSnapshot
+                {
+                    trackId = trackId,
+                    trackTitle = playlist.name,
+                    difficulty = difficulty,
+                    entries = scores.Select((score, index) => new CompanionLeaderboardEntry
+                    {
+                        position = index + 1,
+                        username = score.name ?? string.Empty,
+                        score = score.score,
+                        timestampUtc = score.timestampUtc ?? string.Empty,
+                        runId = score.runId ?? string.Empty,
+                        wasQrRegistered = score.wasQrRegistered
+                    }).ToList()
+                });
+            }
+        }
+        return result;
     }
 
     public string GetCompanionUrl()

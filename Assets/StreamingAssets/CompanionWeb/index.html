@@ -422,36 +422,81 @@
     </section>
 
     <section id="page-settings" class="page">
-      <article class="panel settings-panel">
-        <span class="eyebrow">IDENTITY</span>
-        <label class="field-label" for="settingsUsername">5-LETTER USERNAME</label>
-        <div class="inline-form">
-          <input id="settingsUsername" type="text" maxlength="5" inputmode="text" autocomplete="off">
-          <button id="saveUsername" class="primary" type="button">Save</button>
-        </div>
-        <p id="settingsError" class="form-error"></p>
-        <dl class="details">
-          <div><dt>DEVICE ID</dt><dd id="deviceId">—</dd></div>
-          <div><dt>PHONE CONNECTION</dt><dd id="connectionStatus">Offline</dd></div>
-          <div><dt>GAME SCREEN</dt><dd id="gameScreen">—</dd></div>
-          <div><dt>PLAYER SESSION</dt><dd id="playerSession">Public spectator</dd></div>
-        </dl>
-        <button id="logoutPlayer" class="secondary hidden" type="button">Log out active player</button>
-      </article>
-      <article class="panel settings-panel notification-settings-panel">
-        <span class="eyebrow">NOTIFICATIONS</span>
-        <h2>In-app notifications</h2>
-        <p class="muted">Choose which new companion notifications you want to receive.</p>
-        <form id="notificationSettingsForm" class="toggle-list">
-          <label><span><strong>Titles</strong><small>Newly unlocked player titles</small></span><input id="notifyTitles" type="checkbox" checked></label>
-          <label><span><strong>Achievements</strong><small>Newly unlocked achievements</small></span><input id="notifyAchievements" type="checkbox" checked></label>
-          <label><span><strong>Weekly score beaten</strong><small>Another player passes your weekly top-three score</small></span><input id="notifyWeekly" type="checkbox" checked></label>
-          <label><span><strong>Likes on my uploads</strong><small>Someone likes a song you uploaded</small></span><input id="notifyLikes" type="checkbox" checked></label>
-          <label><span><strong>Announcements</strong><small>In-app messages from the arcade admin</small></span><input id="notifyAnnouncements" type="checkbox" checked></label>
-          <button id="saveNotificationSettings" class="primary" type="submit">Save notification settings</button>
-          <p id="notificationSettingsStatus" class="form-error" aria-live="polite"></p>
-        </form>
-      </article>
+      <div class="profile-tabs settings-tabs" role="tablist" aria-label="Settings sections">
+        <button class="active" data-settings-tab="identity" type="button">Identity</button>
+        <button data-settings-tab="notifications" type="button">Notifications</button>
+        <button data-settings-tab="data-tools" type="button">Data Tools</button>
+      </div>
+
+      <div id="settings-tab-identity" class="settings-tab active">
+        <article class="panel settings-panel">
+          <span class="eyebrow">IDENTITY</span>
+          <label class="field-label" for="settingsUsername">5-LETTER USERNAME</label>
+          <div class="inline-form">
+            <input id="settingsUsername" type="text" maxlength="5" inputmode="text" autocomplete="off">
+            <button id="saveUsername" class="primary" type="button">Save</button>
+          </div>
+          <p id="settingsError" class="form-error"></p>
+          <dl class="details">
+            <div><dt>DEVICE ID</dt><dd id="deviceId">—</dd></div>
+            <div><dt>PHONE CONNECTION</dt><dd id="connectionStatus">Offline</dd></div>
+            <div><dt>GAME SCREEN</dt><dd id="gameScreen">—</dd></div>
+            <div><dt>PLAYER SESSION</dt><dd id="playerSession">Public spectator</dd></div>
+          </dl>
+          <button id="logoutPlayer" class="secondary hidden" type="button">Log out active player</button>
+        </article>
+      </div>
+
+      <div id="settings-tab-notifications" class="settings-tab">
+        <article class="panel settings-panel notification-settings-panel">
+          <span class="eyebrow">NOTIFICATIONS</span>
+          <h2>In-app notifications</h2>
+          <p class="muted">Choose which new companion notifications you want to receive.</p>
+          <form id="notificationSettingsForm" class="toggle-list">
+            <label><span><strong>Titles</strong><small>Newly unlocked player titles</small></span><input id="notifyTitles" type="checkbox" checked></label>
+            <label><span><strong>Achievements</strong><small>Newly unlocked achievements</small></span><input id="notifyAchievements" type="checkbox" checked></label>
+            <label><span><strong>Weekly score beaten</strong><small>Another player passes your weekly top-three score</small></span><input id="notifyWeekly" type="checkbox" checked></label>
+            <label><span><strong>Likes on my uploads</strong><small>Someone likes a song you uploaded</small></span><input id="notifyLikes" type="checkbox" checked></label>
+            <label><span><strong>Announcements</strong><small>In-app messages from the arcade admin</small></span><input id="notifyAnnouncements" type="checkbox" checked></label>
+            <button id="saveNotificationSettings" class="primary" type="submit">Save notification settings</button>
+            <p id="notificationSettingsStatus" class="form-error" aria-live="polite"></p>
+          </form>
+        </article>
+      </div>
+
+      <div id="settings-tab-data-tools" class="settings-tab">
+        <article class="panel settings-panel data-tools-panel">
+          <span class="eyebrow">DATA TOOLS</span>
+          <h2>Export Dogbeat Data</h2>
+          <p class="muted">Create a sync package you can import on another arcade PC.</p>
+          <form id="dataExportForm">
+            <div class="toggle-list data-export-options">
+              <label><span><strong>Profiles</strong><small>Portable profile identity and public profile data (required)</small></span><input id="exportProfiles" type="checkbox" checked disabled></label>
+              <label><span><strong>Profile pictures / avatars</strong><small>PNG avatars stored under portable profile IDs</small></span><input id="exportAvatars" type="checkbox" checked></label>
+              <label><span><strong>Scores / leaderboards</strong><small>Global all-time PlayerPrefs leaderboards as portable JSON</small></span><input id="exportLeaderboards" type="checkbox" checked></label>
+              <label><span><strong>Run attempts</strong><small>Saved clears, failures, quits, judgements, and progress</small></span><input id="exportRunAttempts" type="checkbox" checked></label>
+              <label><span><strong>Track stats / likes</strong><small>Play counters and portable liker identities where resolvable</small></span><input id="exportTrackStats" type="checkbox" checked></label>
+              <label><span><strong>Titles / achievements</strong><small>Selections and unlocked definition IDs</small></span><input id="exportTitlesAchievements" type="checkbox" checked></label>
+              <label><span><strong>Weekly challenge / history</strong><small>Current and archived challenge definitions</small></span><input id="exportWeeklyChallenges" type="checkbox" checked></label>
+              <label><span><strong>Uploaded track charts / metadata</strong><small>Sanitized metadata and generated chart JSON</small></span><input id="exportUploadedCharts" type="checkbox" checked></label>
+              <label><span><strong>Uploaded MP3 / audio files</strong><small>Original uploaded audio; disabled by default</small></span><input id="exportUploadedAudio" type="checkbox"></label>
+              <label><span><strong>Custom animations</strong><small>Private user presentation skins and PNG frames</small></span><input id="exportCustomAnimations" type="checkbox"></label>
+              <label><span><strong>Notifications</strong><small>Notification history and safe preferences</small></span><input id="exportNotifications" type="checkbox"></label>
+            </div>
+            <p id="dataExportAudioWarning" class="data-tools-warning hidden">Uploaded audio can make the export very large.</p>
+            <div id="dataExportEstimate" class="data-export-estimate muted">Open Data Tools while connected to estimate the export.</div>
+            <label class="field-label" for="dataExportPassword">ADMIN PASSWORD</label>
+            <input id="dataExportPassword" type="password" autocomplete="off" required>
+            <button id="dataExportButton" class="primary" type="submit">Create export package</button>
+            <p id="dataExportStatus" class="form-error" aria-live="polite"></p>
+          </form>
+        </article>
+        <article class="panel settings-panel data-tools-coming-soon">
+          <span class="eyebrow">PHASE B</span>
+          <h2>Import Dogbeat Data</h2>
+          <p class="muted">Safe preview and merge import is coming in Phase B. This version does not write imported packages.</p>
+        </article>
+      </div>
     </section>
 
     <section id="page-admin" class="page">

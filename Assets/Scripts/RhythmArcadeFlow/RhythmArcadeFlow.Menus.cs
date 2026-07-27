@@ -11,6 +11,18 @@ using UnityEngine.Video;
 public partial class RhythmArcadeFlow
 {
     private static readonly string[] TitleGameplayObstacleTypes = { "A", "B", "UP", "DOWN", "A_B", "A_UP", "B_DOWN" };
+    private bool enableMenuIdleReturn => menuContent != null && menuContent.EnableMenuIdleReturn;
+    private float menuIdleReturnSeconds => menuContent != null ? menuContent.MenuIdleReturnSeconds : 60f;
+    private MenuIdleReturnTarget idleReturnTarget => menuContent != null ? menuContent.IdleReturnTarget : MenuIdleReturnTarget.StartingMenu;
+    private bool enableAttractCycle => menuContent != null && menuContent.EnableAttractCycle;
+    private float attractCycleSeconds => menuContent != null ? menuContent.AttractCycleSeconds : 8f;
+    private bool enableTitleGameplayBackdrop => menuContent != null && menuContent.EnableTitleGameplayBackdrop;
+    private float titleGameplayDurationSeconds => menuContent != null ? menuContent.TitleGameplayDurationSeconds : 10f;
+    private float titleGameplayFadeSeconds => menuContent != null ? menuContent.TitleGameplayFadeSeconds : 1.25f;
+    private float titleGameplaySpawnInterval => menuContent != null ? menuContent.TitleGameplaySpawnInterval : 0.8f;
+    private float titleGameplayTravelSeconds => menuContent != null ? menuContent.TitleGameplayTravelSeconds : 2.8f;
+    private float previewStartNormalized => songPreview != null ? songPreview.DefaultStartNormalized : 0.45f;
+    private float previewVolume => songPreview != null ? songPreview.PreviewVolume : 0.6f;
 
     private void HandleMenuLoopScreenChanged(ScreenState oldState, ScreenState newState)
     {
@@ -29,7 +41,7 @@ public partial class RhythmArcadeFlow
         }
 
         if (newState == ScreenState.MainMenu)
-            SelectNextDogTip();
+            menuContent?.OnMainMenuEntered();
     }
 
     private void UpdateMenuLoopPresentation()
@@ -211,8 +223,8 @@ public partial class RhythmArcadeFlow
 
     private void SetTitleGameplayMusicVolume(float volume)
     {
-        if (titleGameplayBackdropActive && previewAudioSource != null)
-            previewAudioSource.volume = Mathf.Clamp01(volume);
+        if (titleGameplayBackdropActive)
+            songPreview?.SetOutputVolume(volume);
     }
 
     private void UpdateTitleAttractAnimation()
@@ -229,22 +241,7 @@ public partial class RhythmArcadeFlow
 
     private void UpdateDogTips()
     {
-        if (!HasConfiguredDogTips())
-        {
-            currentDogTipIndex = -1;
-            ApplyCurrentDogTip();
-            return;
-        }
-
-        EnsureDogTipSelected();
-        if (Time.unscaledTime >= nextDogTipChangeAt)
-        {
-            SelectNextDogTip();
-            ApplyCurrentDogTip();
-        }
-
-        float opacity = GetDogTipOpacity();
-        SetOpacity(root != null ? root.Q<VisualElement>("main-dog-tip-panel") : null, opacity);
+        menuContent?.UpdateDogTips(state == ScreenState.MainMenu);
     }
 
     private void StartTitleGameplayBackdrop()
@@ -307,6 +304,8 @@ public partial class RhythmArcadeFlow
         if (clip == null || clip.length <= 0.05f)
             return;
 
+        if (songPreview == null)
+            return;
         EnsurePreviewAudioSource();
         RhythmTrackMetadata metadata = selected.metadata;
         float normalized = metadata != null && metadata.previewStartNormalized >= 0f && metadata.previewStartNormalized <= 1f
@@ -321,12 +320,8 @@ public partial class RhythmArcadeFlow
             start = Mathf.Max(0f, clip.length - demoDuration - 0.05f);
 
         titleGameplayTargetVolume = Mathf.Clamp01(previewVolume);
-        previewAudioSource.Stop();
-        previewAudioSource.clip = clip;
-        previewAudioSource.time = Mathf.Clamp(start, 0f, Mathf.Max(0f, clip.length - 0.05f));
-        previewAudioSource.volume = 0f;
-        previewAudioSource.loop = false;
-        previewAudioSource.Play();
+        songPreview.PlayAttractPreview(
+            clip, start, gameController != null ? gameController.audioSource : null);
     }
 
     private void SpawnTitleGameplayObstacle(float now)
@@ -364,12 +359,8 @@ public partial class RhythmArcadeFlow
 
     private void StopTitleGameplayBackdrop()
     {
-        if (titleGameplayBackdropActive && previewAudioSource != null)
-        {
-            previewAudioSource.Stop();
-            previewAudioSource.volume = 0f;
-            previewAudioSource.clip = null;
-        }
+        if (titleGameplayBackdropActive)
+            songPreview?.StopImmediate();
         titleGameplayBackdropActive = false;
         titleGameplayTargetVolume = 0f;
 
@@ -385,93 +376,7 @@ public partial class RhythmArcadeFlow
         titleGameplayObstacles.Clear();
     }
 
-    private void EnsureDogTipSelected()
-    {
-        if (currentDogTipIndex < 0 || dogTips == null || currentDogTipIndex >= dogTips.Count ||
-            dogTips[currentDogTipIndex] == null || string.IsNullOrWhiteSpace(dogTips[currentDogTipIndex].text))
-        {
-            SelectNextDogTip();
-        }
-    }
-
-    private bool HasConfiguredDogTips()
-    {
-        return enableDogTips && dogTips != null && dogTips.Any(tip => tip != null && !string.IsNullOrWhiteSpace(tip.text));
-    }
-
-    private void SelectNextDogTip()
-    {
-        if (!HasConfiguredDogTips())
-        {
-            currentDogTipIndex = -1;
-            return;
-        }
-
-        List<int> valid = Enumerable.Range(0, dogTips.Count)
-            .Where(i => dogTips[i] != null && !string.IsNullOrWhiteSpace(dogTips[i].text))
-            .ToList();
-        float now = Time.unscaledTime;
-        List<int> candidates = valid.Where(i =>
-            (valid.Count == 1 || i != currentDogTipIndex) &&
-            (!dogTipLastShownAt.TryGetValue(i, out float lastShown) ||
-             now - lastShown >= Mathf.Max(0f, dogTips[i].minSecondsBetweenRepeats))).ToList();
-
-        if (candidates.Count == 0)
-            candidates = valid.Where(i => valid.Count == 1 || i != currentDogTipIndex).ToList();
-        if (candidates.Count == 0)
-            candidates = valid;
-
-        int selected;
-        if (dogTipRandomize)
-        {
-            float totalWeight = candidates.Sum(i => Mathf.Max(0f, dogTips[i].weight));
-            if (totalWeight <= 0f)
-            {
-                selected = candidates[UnityEngine.Random.Range(0, candidates.Count)];
-            }
-            else
-            {
-                float choice = UnityEngine.Random.value * totalWeight;
-                selected = candidates[candidates.Count - 1];
-                foreach (int candidate in candidates)
-                {
-                    choice -= Mathf.Max(0f, dogTips[candidate].weight);
-                    if (choice <= 0f)
-                    {
-                        selected = candidate;
-                        break;
-                    }
-                }
-            }
-        }
-        else
-        {
-            selected = candidates
-                .OrderBy(i => Mod(i - sequentialDogTipCursor - 1, dogTips.Count))
-                .First();
-            sequentialDogTipCursor = selected;
-        }
-
-        currentDogTipIndex = selected;
-        currentDogTipShownAt = now;
-        nextDogTipChangeAt = now + Mathf.Max(1f, dogTipChangeSeconds);
-        dogTipLastShownAt[selected] = now;
-    }
-
-    private float GetDogTipOpacity()
-    {
-        if (currentDogTipIndex < 0)
-            return 0f;
-        float duration = Mathf.Max(1f, dogTipChangeSeconds);
-        float fade = Mathf.Min(Mathf.Max(0f, dogTipFadeSeconds), duration * 0.45f);
-        if (fade <= 0f)
-            return 1f;
-        float elapsed = Time.unscaledTime - currentDogTipShownAt;
-        float fadeIn = Mathf.Clamp01(elapsed / fade);
-        float fadeOut = Mathf.Clamp01((duration - elapsed) / fade);
-        return Mathf.Min(fadeIn, fadeOut);
-    }
-
+#if false // Dog-tip rendering moved to RhythmMenuContentManager.
     private void ApplyCurrentDogTip()
     {
         bool visible = HasConfiguredDogTips() && currentDogTipIndex >= 0 && currentDogTipIndex < dogTips.Count;
@@ -492,6 +397,7 @@ public partial class RhythmArcadeFlow
             element.style.opacity = Mathf.Clamp01(opacity);
     }
 
+#endif
     private void ShowSelection(bool playlistMode, bool userMode = false)
     {
         RefreshSongCatalog();
@@ -555,10 +461,10 @@ public partial class RhythmArcadeFlow
         SetText("main-menu-description", mainMenuDescriptions[Mathf.Clamp(selectedMainItem, 0, mainMenuDescriptions.Length - 1)]);
         SetText("main-menu-prompt", "UP / DOWN: CHOOSE    " + GetKeyDisplayName(GetConfirmKey()) + ": ENTER");
         DrawCompanionJoinPanel();
-        EnsureDogTipSelected();
-        ApplyCurrentDogTip();
+        menuContent?.ApplyCurrentDogTip(true);
     }
 
+#if false // QR/player rendering moved to RhythmQrPlayerDisplayManager.
     private void DrawCompanionJoinPanel()
     {
         if (root == null) return;
@@ -648,6 +554,15 @@ public partial class RhythmArcadeFlow
                 ? "QR REFRESHED"
                 : string.Empty);
         SetText("companion-join-url", string.IsNullOrWhiteSpace(url) ? "PHONE COMPANION OFFLINE" : "SAME WI-FI NETWORK REQUIRED");
+    }
+
+#endif
+    private void DrawCompanionJoinPanel()
+    {
+        if (qrPlayerDisplay == null)
+            return;
+        qrPlayerDisplay.Bind(root, companionServer);
+        qrPlayerDisplay.Refresh();
     }
 
     private void ShowOptionsMenu() { selectedOptionsItem = Mathf.Clamp(selectedOptionsItem, 0, optionsItems.Length - 1); ShowOnly(ScreenState.Options); SetText("options-status", string.Empty); DrawOptionsMenu(); }

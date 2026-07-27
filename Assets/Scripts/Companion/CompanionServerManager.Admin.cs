@@ -829,7 +829,7 @@ public sealed partial class CompanionServerManager
         AnimationSkinRuntime skin = FindAccessibleSkin(user.deviceId, user.selectedSkinId);
         return new CompanionAdminUserSummary
         {
-            username = user.username, deviceId = user.deviceId, profileId = user.deviceId,
+            username = user.username, deviceId = user.deviceId, profileId = user.profileId,
             hasAvatar = !string.IsNullOrWhiteSpace(user.avatarFile),
             avatarUrl = string.IsNullOrWhiteSpace(user.avatarFile) ? string.Empty : "/api/profile/public-avatar?username=" + Uri.EscapeDataString(user.username),
             selectedTitleId = title?.id ?? user.selectedTitleId, selectedTitle = title?.displayName ?? string.Empty,
@@ -872,7 +872,7 @@ public sealed partial class CompanionServerManager
 
     private static CompanionUserRecord CloneAdminUser(CompanionUserRecord user) => user == null ? null : new CompanionUserRecord
     {
-        deviceId = user.deviceId, username = user.username, firstSeen = user.firstSeen, lastSeen = user.lastSeen,
+        profileId = user.profileId, deviceId = user.deviceId, username = user.username, firstSeen = user.firstSeen, lastSeen = user.lastSeen,
         avatarFile = user.avatarFile, selectedSkinId = user.selectedSkinId,
         selectedTitleId = user.selectedTitleId,
         featuredAchievementId = user.featuredAchievementId,

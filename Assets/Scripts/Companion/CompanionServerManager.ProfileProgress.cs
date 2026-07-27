@@ -45,6 +45,27 @@ public sealed partial class CompanionServerManager
             }
             runAttemptDatabase.attempts ??= new List<RunAttempt>();
             runAttemptDatabase.attempts.RemoveAll(x => x == null || string.IsNullOrWhiteSpace(x.attemptId));
+            Dictionary<string, string> portableIdsByDevice;
+            lock (usersLock)
+                portableIdsByDevice = userDatabase.users.Where(x => x != null &&
+                        !string.IsNullOrWhiteSpace(x.deviceId) && !string.IsNullOrWhiteSpace(x.profileId))
+                    .GroupBy(x => x.deviceId, StringComparer.Ordinal)
+                    .ToDictionary(x => x.Key, x => x.First().profileId, StringComparer.Ordinal);
+            int migratedAttempts = 0;
+            foreach (RunAttempt attempt in runAttemptDatabase.attempts)
+            {
+                if (!string.IsNullOrWhiteSpace(attempt.profileId) &&
+                    portableIdsByDevice.TryGetValue(attempt.profileId, out string portableProfileId))
+                {
+                    attempt.profileId = portableProfileId;
+                    migratedAttempts++;
+                }
+            }
+            if (migratedAttempts > 0)
+            {
+                SaveRunAttemptsLocked();
+                QueueLog("Migrated " + migratedAttempts + " run attempt profile binding(s) to portable profile IDs.");
+            }
         }
     }
 
@@ -135,9 +156,10 @@ public sealed partial class CompanionServerManager
                 deviceId = activePlayerSession.deviceId;
                 username = activePlayerSession.username;
             }
+        CompanionUserRecord activeUser = GetRegisteredUser(deviceId);
         RunAttempt attempt = new RunAttempt
         {
-            attemptId = Guid.NewGuid().ToString("N"), username = username, profileId = deviceId,
+            attemptId = Guid.NewGuid().ToString("N"), username = username, profileId = activeUser?.profileId ?? string.Empty,
             trackId = trackId ?? string.Empty, trackTitle = trackTitle ?? string.Empty,
             difficulty = RhythmChartGenerationDefaults.NormalizeDifficulty(difficulty),
             startedAtUtc = DateTime.UtcNow.ToString("O", CultureInfo.InvariantCulture), wasQrRegistered = !string.IsNullOrEmpty(deviceId)
@@ -169,7 +191,11 @@ public sealed partial class CompanionServerManager
                 runAttemptDatabase.attempts = runAttemptDatabase.attempts.OrderByDescending(x => x.endedAtUtc).Take(10000).ToList();
             SaveRunAttemptsLocked();
         }
-        if (!string.IsNullOrEmpty(attempt.profileId)) RefreshUnlocks(attempt.profileId);
+        if (!string.IsNullOrEmpty(attempt.profileId))
+        {
+            CompanionUserRecord owner = FindUserByPortableProfileId(attempt.profileId);
+            if (owner != null) RefreshUnlocks(owner.deviceId);
+        }
         return attempt.attemptId;
     }
 
@@ -202,9 +228,11 @@ public sealed partial class CompanionServerManager
 
     private List<RunAttempt> AttemptsFor(string deviceId)
     {
-        string safe = NormalizeDeviceId(deviceId);
+        CompanionUserRecord user = GetRegisteredUser(deviceId);
+        string portableProfileId = user?.profileId ?? string.Empty;
+        if (string.IsNullOrEmpty(portableProfileId)) return new List<RunAttempt>();
         lock (runAttemptsLock)
-            return runAttemptDatabase.attempts.Where(x => x != null && x.profileId == safe)
+            return runAttemptDatabase.attempts.Where(x => x != null && x.profileId == portableProfileId)
                 .OrderByDescending(x => x.endedAtUtc, StringComparer.Ordinal).ToList();
     }
 
@@ -565,6 +593,7 @@ public sealed partial class CompanionServerManager
         if (user == null) return null;
         return new CompanionUserRecord
         {
+            profileId = user.profileId,
             deviceId = user.deviceId,
             username = user.username,
             avatarFile = user.avatarFile,

@@ -8,14 +8,14 @@
                 <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-top"/>
                 <ui:VisualElement picking-mode="Ignore" class="screen-edge edge-bottom"/>
                 <ui:VisualElement name="attract-title-panel" class="attract-panel attract-title-panel">
-                    <ui:VisualElement name="title-animation" class="title-animation sketch-panel idle-target sprite-backed png-target skin-target">
-                        <ui:Label text="DOGBEAT" class="title-mark"/>
-                        <ui:Label text="ARCADE RHYTHM • BIG SCORE • GOOD DOG" class="title-kicker"/>
+                    <ui:VisualElement name="title-animation" class="title-animation sketch-panel idle-target sprite-backed png-target skin-target" style="height: 641px; width: 1102px; left: -127px; top: 2px;">
+                        <ui:Label text="DOGBEAT" name="Label" class="title-mark" style="background-size: 100% 100%; font-size: 146px;"/>
+                        <ui:Label text="COSì • WOOF WOOF • È LA VITA " class="title-kicker" style="font-size: 18px; bottom: 58px; right: 116px; left: 104px;"/>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label name="title-credits" text="DOGBEAT  •  A GAME BY MICHELANGELO" class="title-credits"/>
             </ui:VisualElement>
-            <ui:Label name="title-prompt" text="PRESS START / CONFIRM" class="title-prompt idle-target"/>
+            <ui:Label name="title-prompt" text="PRESS START / CONFIRM" class="title-prompt idle-target" style="top: 780px; right: 260px; left: 240px;"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

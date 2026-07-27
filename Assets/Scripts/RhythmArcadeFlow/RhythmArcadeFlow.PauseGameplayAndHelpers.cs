@@ -446,6 +446,34 @@ public partial class RhythmArcadeFlow
         companionServer.Bind(this);
     }
 
+    [ContextMenu("Find Child Managers")]
+    private void FindChildManagers()
+    {
+        judgementCallouts ??= GetComponentInChildren<RhythmJudgementCalloutManager>(true);
+        songPreview ??= GetComponentInChildren<RhythmSongPreviewManager>(true);
+        qrPlayerDisplay ??= GetComponentInChildren<RhythmQrPlayerDisplayManager>(true);
+        menuContent ??= GetComponentInChildren<RhythmMenuContentManager>(true);
+
+        judgementCallouts?.ConfigureRuntimeReferences(
+            scoreSystem, characterRenderer, characterPresentation, gameController);
+        songPreview?.EnsureAudioSource(gameController != null ? gameController.audioSource : null);
+        qrPlayerDisplay?.Bind(root, companionServer);
+        if (menuContent != null)
+            CacheInformationPageElements();
+    }
+
+    private void WarnForMissingFlowManagers()
+    {
+        if (judgementCallouts == null)
+            Debug.LogWarning("RhythmArcadeFlow: no RhythmJudgementCalloutManager assigned; judgement callouts are disabled.", this);
+        if (songPreview == null)
+            Debug.LogWarning("RhythmArcadeFlow: no RhythmSongPreviewManager assigned; song and title-attract preview audio are disabled.", this);
+        if (qrPlayerDisplay == null)
+            Debug.LogWarning("RhythmArcadeFlow: no RhythmQrPlayerDisplayManager assigned; the Unity QR/player card is disabled. Phone-free play remains available.", this);
+        if (menuContent == null)
+            Debug.LogWarning("RhythmArcadeFlow: no RhythmMenuContentManager assigned; dog tips, attract/idle content, How To Play, and About content are disabled.", this);
+    }
+
     private void AnimateResultCharacter()
     {
         RefreshCharacterSprite();
