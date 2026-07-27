@@ -595,6 +595,7 @@ public sealed partial class CompanionServerManager
         {
             profileId = user.profileId,
             deviceId = user.deviceId,
+            isImportedUnbound = user.isImportedUnbound,
             username = user.username,
             avatarFile = user.avatarFile,
             selectedTitleId = user.selectedTitleId,

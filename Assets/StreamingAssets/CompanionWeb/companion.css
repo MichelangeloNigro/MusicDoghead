@@ -969,7 +969,7 @@ button.weekly-rank-row:hover, button.weekly-rank-row:focus-visible { border-colo
 .settings-tab { display: none; }
 .settings-tab.active { display: block; animation: page-in .18s ease both; }
 .settings-tabs { margin-bottom: 14px; }
-.data-tools-panel h2, .data-tools-coming-soon h2 { margin: 5px 0 8px; }
+.data-tools-panel h2, .data-tools-import h2 { margin: 5px 0 8px; }
 .data-export-options { margin-bottom: 14px; }
 .data-tools-warning {
   margin: 12px 0;
@@ -989,7 +989,13 @@ button.weekly-rank-row:hover, button.weekly-rank-row:focus-visible { border-colo
   line-height: 1.5;
 }
 .data-tools-panel .primary { width: 100%; margin-top: 12px; }
-.data-tools-coming-soon { margin-top: 14px; opacity: .82; }
+.data-tools-import { margin-top: 14px; }
+.data-import-report { margin: 12px 0; padding: 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--panel-2); }
+.data-import-report dl { margin: 0; }
+.data-import-report ul { margin: 9px 0 0; padding-left: 20px; color: var(--muted); }
+.data-import-report .ok { color: #74e9ae; }
+.data-import-report .warn { color: var(--accent); }
+.data-import-options { margin-bottom: 13px; }
 .profile-card { text-align: center; }
 .profile-card-avatar-wrap { position: relative; width: 132px; margin: 4px auto 14px; }
 .profile-card-avatar {

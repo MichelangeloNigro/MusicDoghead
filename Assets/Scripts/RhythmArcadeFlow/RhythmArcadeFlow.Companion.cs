@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using UnityEngine;
 
 public partial class RhythmArcadeFlow
@@ -59,6 +62,106 @@ public partial class RhythmArcadeFlow
             }
         }
         return result;
+    }
+
+    public CompanionLeaderboardMergeResult MergeCompanionAllTimeLeaderboards(
+        IEnumerable<CompanionLeaderboardMergeCandidate> candidates)
+    {
+        CompanionLeaderboardMergeResult result = new();
+        List<(string key, string json, bool existed, string original)> writes = new();
+        foreach (IGrouping<string, CompanionLeaderboardMergeCandidate> group in
+                 (candidates ?? Enumerable.Empty<CompanionLeaderboardMergeCandidate>())
+                 .Where(x => x != null)
+                 .GroupBy(x => (x.trackId ?? string.Empty) + "\n" +
+                               RhythmChartGenerationDefaults.NormalizeDifficulty(x.difficulty),
+                     StringComparer.OrdinalIgnoreCase))
+        {
+            CompanionLeaderboardMergeCandidate first = group.First();
+            string trackId = first.trackId?.Trim() ?? string.Empty;
+            string difficulty = RhythmChartGenerationDefaults.NormalizeDifficulty(first.difficulty);
+            if (string.IsNullOrEmpty(trackId) || string.IsNullOrEmpty(difficulty))
+            {
+                result.unsupported += group.Count();
+                continue;
+            }
+
+            List<ScoreEntry> scores = LoadScores(trackId, difficulty);
+            HashSet<string> runIds = new(scores.Where(x => !string.IsNullOrWhiteSpace(x.runId))
+                .Select(x => x.runId), StringComparer.Ordinal);
+            HashSet<string> legacy = new(scores.Where(x => string.IsNullOrWhiteSpace(x.runId))
+                .Select(x => CompanionLegacyScoreFingerprint(trackId, difficulty, x.name, x.score,
+                    x.timestampUtc, x.wasQrRegistered)), StringComparer.Ordinal);
+            foreach (CompanionLeaderboardMergeCandidate candidate in group)
+            {
+                string username = (candidate.username ?? string.Empty).Trim().ToUpperInvariant();
+                if (username.Length != 5 || username.Any(x => x is < 'A' or > 'Z' && x is < '0' or > '9') ||
+                    candidate.score < 0)
+                {
+                    result.unsupported++;
+                    continue;
+                }
+                string runId = candidate.runId?.Trim() ?? string.Empty;
+                string fingerprint = string.IsNullOrEmpty(runId)
+                    ? CompanionLegacyScoreFingerprint(trackId, difficulty, username, candidate.score,
+                        candidate.timestampUtc, candidate.wasQrRegistered)
+                    : string.Empty;
+                if ((!string.IsNullOrEmpty(runId) && !runIds.Add(runId)) ||
+                    (string.IsNullOrEmpty(runId) && !legacy.Add(fingerprint)))
+                {
+                    result.duplicates++;
+                    continue;
+                }
+                scores.Add(new ScoreEntry
+                {
+                    name = username,
+                    score = candidate.score,
+                    timestampUtc = candidate.timestampUtc ?? string.Empty,
+                    runId = runId,
+                    wasQrRegistered = candidate.wasQrRegistered
+                });
+                result.added++;
+            }
+            scores = scores.OrderByDescending(x => x.score)
+                .ThenBy(x => x.timestampUtc, StringComparer.Ordinal)
+                .ThenBy(x => x.name, StringComparer.OrdinalIgnoreCase).ToList();
+            string key = LeaderboardKey(trackId, difficulty);
+            writes.Add((key, JsonUtility.ToJson(new ScoreTable { entries = scores }),
+                PlayerPrefs.HasKey(key), PlayerPrefs.GetString(key, string.Empty)));
+        }
+        try
+        {
+            foreach (var write in writes)
+                PlayerPrefs.SetString(write.key, write.json);
+            PlayerPrefs.Save();
+        }
+        catch
+        {
+            foreach (var write in writes)
+            {
+                if (write.existed) PlayerPrefs.SetString(write.key, write.original);
+                else PlayerPrefs.DeleteKey(write.key);
+            }
+            PlayerPrefs.Save();
+            throw;
+        }
+        return result;
+    }
+
+    private static string CompanionLegacyScoreFingerprint(string trackId, string difficulty, string username,
+        int score, string timestampUtc, bool wasQrRegistered)
+    {
+        string canonical = string.Join("\n", new[]
+        {
+            trackId ?? string.Empty,
+            difficulty ?? string.Empty,
+            (username ?? string.Empty).Trim().ToUpperInvariant(),
+            Math.Max(0, score).ToString(CultureInfo.InvariantCulture),
+            timestampUtc ?? string.Empty,
+            wasQrRegistered ? "1" : "0"
+        });
+        using SHA256 sha = SHA256.Create();
+        return string.Concat(sha.ComputeHash(Encoding.UTF8.GetBytes(canonical))
+            .Select(x => x.ToString("x2", CultureInfo.InvariantCulture)));
     }
 
     public string GetCompanionUrl()

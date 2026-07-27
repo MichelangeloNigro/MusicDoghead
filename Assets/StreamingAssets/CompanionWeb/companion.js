@@ -51,6 +51,7 @@
     previewState: 'idle',
     previewError: '',
     dataExportInfo: null,
+    dataImportPreview: null,
     maxUploadMegabytes: 0,
     capabilitiesLoading: false,
     generationBusy: false,
@@ -934,6 +935,181 @@
     } finally {
       requestBody = '';
       button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  }
+  function resetDataImportPreview(message = '') {
+    app.dataImportPreview = null;
+    $('dataImportConfirmForm').classList.add('hidden');
+    $('dataImportConfirmButton').disabled = true;
+    $('dataImportPreview').classList.add('hidden');
+    $('dataImportFinalReport').classList.add('hidden');
+    $('dataImportStatus').textContent = message;
+  }
+  function importCountRows(counts = {}) {
+    const labels = {
+      profiles: 'Profiles', avatars: 'Avatars', scores: 'Scores', runAttempts: 'Run attempts',
+      trackStats: 'Track stats', weeklyChallenges: 'Weekly challenges',
+      uploadedTracks: 'Uploaded tracks', uploadedAudio: 'Uploaded audio files',
+      customAnimations: 'Custom animations', notifications: 'Notifications'
+    };
+    return Object.entries(labels).map(([key, label]) =>
+      `<div><dt>${label}</dt><dd>${Math.max(0, Number(counts[key]) || 0).toLocaleString()}</dd></div>`).join('');
+  }
+  function warningList(items) {
+    const warnings = Array.isArray(items) ? items.filter(Boolean) : [];
+    return warnings.length
+      ? `<ul>${warnings.map(item => `<li>${escapeHtml(item)}</li>`).join('')}</ul>`
+      : '';
+  }
+  function renderDataImportPreview(preview) {
+    $('dataImportPreview').innerHTML = `
+      <strong class="ok">Package validated. No live data was changed.</strong>
+      <dl class="details">
+        <div><dt>SCHEMA</dt><dd>${escapeHtml(preview.schemaVersion || '—')}</dd></div>
+        <div><dt>EXPORTED</dt><dd>${escapeHtml(preview.exportedAtUtc || '—')}</dd></div>
+        <div><dt>SECTIONS</dt><dd>${escapeHtml((preview.includedSections || []).join(', ') || 'profiles')}</dd></div>
+        <div><dt>UPLOADED AUDIO</dt><dd>${preview.includesUploadedAudio ? 'Included (import off by default)' : 'Not included'}</dd></div>
+        <div><dt>ESTIMATED SIZE</dt><dd>${formatDataSize(preview.estimatedImportBytes)}</dd></div>
+        <div><dt>ADDITIONS</dt><dd>${Math.max(0, Number(preview.additions) || 0)}</dd></div>
+        <div><dt>DUPLICATES</dt><dd>${Math.max(0, Number(preview.duplicatesSkipped) || 0)}</dd></div>
+        <div><dt>CONFLICTS</dt><dd>${Math.max(0, Number(preview.conflicts) || 0)}</dd></div>
+        <div><dt>UNSUPPORTED</dt><dd>${Math.max(0, Number(preview.unsupportedRecords) || 0)}</dd></div>
+        ${importCountRows(preview.counts)}
+      </dl>
+      ${warningList(preview.warnings)}`;
+    $('dataImportPreview').classList.remove('hidden');
+    $('dataImportConfirmForm').classList.remove('hidden');
+    $('dataImportConfirmButton').disabled = false;
+  }
+  async function submitDataImportPreview(event) {
+    event.preventDefault();
+    resetDataImportPreview();
+    const file = $('dataImportFile').files?.[0];
+    let password = $('dataImportPassword').value;
+    if (!file || !password) {
+      $('dataImportStatus').textContent = 'Select a DogbeatData ZIP and enter the admin password.';
+      return;
+    }
+    const button = $('dataImportPreviewButton');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    $('dataImportStatus').textContent = 'Validating package and calculating a dry run…';
+    const form = new FormData();
+    form.append('deviceId', app.deviceId);
+    form.append('username', app.username);
+    form.append('password', password);
+    form.append('file', file, file.name);
+    password = '';
+    $('dataImportPassword').value = '';
+    try {
+      const response = await fetch(query('/api/settings/data-tools/import-preview'), {
+        method: 'POST',
+        body: form,
+        cache: 'no-store'
+      });
+      const data = await response.json().catch(() => ({ error: `Preview failed (${response.status}).` }));
+      if (!response.ok) throw new Error(data.error || `Preview failed (${response.status}).`);
+      app.dataImportPreview = data;
+      $('dataImportStatus').textContent = 'Preview complete. Review the report and options before confirming.';
+      renderDataImportPreview(data);
+    } catch (error) {
+      resetDataImportPreview(error.message || 'The import package could not be previewed.');
+    } finally {
+      form.delete('password');
+      button.disabled = false;
+      button.removeAttribute('aria-busy');
+    }
+  }
+  function selectedDataImportOptions() {
+    return {
+      mergeProfiles: true,
+      importAvatars: $('importAvatars').checked,
+      importLeaderboards: $('importLeaderboards').checked,
+      importRunAttempts: $('importRunAttempts').checked,
+      importTrackStats: $('importTrackStats').checked,
+      importTitlesAchievements: $('importTitlesAchievements').checked,
+      importWeeklyChallenges: $('importWeeklyChallenges').checked,
+      replaceActiveWeekly: $('importReplaceActiveWeekly').checked && $('importWeeklyChallenges').checked,
+      importUploadedTracks: $('importUploadedTracks').checked,
+      importUploadedAudio: $('importUploadedAudio').checked && $('importUploadedTracks').checked,
+      importCustomAnimations: $('importCustomAnimations').checked,
+      importNotifications: $('importNotifications').checked
+    };
+  }
+  function renderDataImportReport(report) {
+    const rows = {
+      'Profiles added': report.profilesAdded, 'Profiles merged': report.profilesMerged,
+      'Profile conflicts skipped': report.profileConflictsSkipped,
+      'Avatars imported': report.avatarsImported, 'Existing avatars preserved': report.avatarsSkippedLocalExists,
+      'Scores added': report.scoresAdded, 'Duplicate scores skipped': report.duplicateScoresSkipped,
+      'Run attempts added': report.runAttemptsAdded, 'Duplicate attempts skipped': report.duplicateRunAttemptsSkipped,
+      'Track stats merged': report.trackStatsMerged,
+      'Weekly challenges imported': report.weeklyChallengesImported,
+      'Weekly challenges skipped': report.weeklyChallengesSkipped,
+      'Uploaded tracks imported': report.uploadedTracksImported,
+      'Uploaded tracks skipped': report.uploadedTracksSkipped,
+      'Audio files imported': report.audioFilesImported,
+      'Audio files skipped': report.audioFilesSkipped,
+      'Custom animations imported': report.customAnimationsImported,
+      'Custom animations skipped': report.customAnimationsSkipped,
+      'Notifications imported': report.notificationsImported,
+      'Notifications skipped': report.notificationsSkipped,
+      'Unsupported records': report.unsupportedRecords
+    };
+    $('dataImportFinalReport').innerHTML = `
+      <strong class="${report.success ? 'ok' : 'warn'}">${report.success ? 'Import completed.' : 'Import failed.'}</strong>
+      <dl class="details">
+        ${Object.entries(rows).map(([label, value]) =>
+          `<div><dt>${label}</dt><dd>${Math.max(0, Number(value) || 0).toLocaleString()}</dd></div>`).join('')}
+        <div><dt>BACKUP ID</dt><dd>${escapeHtml(report.backupId || '—')}</dd></div>
+        <div><dt>IMPORT LOG ID</dt><dd>${escapeHtml(report.importLogId || '—')}</dd></div>
+      </dl>
+      ${warningList([...(report.warnings || []), ...(report.errors || [])])}`;
+    $('dataImportFinalReport').classList.remove('hidden');
+  }
+  async function submitDataImportConfirm(event) {
+    event.preventDefault();
+    const previewToken = app.dataImportPreview?.previewToken || '';
+    if (!previewToken) {
+      resetDataImportPreview('Preview the ZIP again before importing.');
+      return;
+    }
+    const button = $('dataImportConfirmButton');
+    button.disabled = true;
+    button.setAttribute('aria-busy', 'true');
+    $('dataImportStatus').textContent = 'Creating backup and applying the safe merge…';
+    try {
+      const response = await fetch(query('/api/settings/data-tools/import-confirm'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          deviceId: app.deviceId,
+          username: app.username,
+          previewToken,
+          options: selectedDataImportOptions()
+        }),
+        cache: 'no-store'
+      });
+      const report = await response.json().catch(() => ({ success: false, errors: [`Import failed (${response.status}).`] }));
+      if (response.status === 409) {
+        $('dataImportStatus').textContent = report.error || 'Finish the active game before importing.';
+        return;
+      }
+      app.dataImportPreview = null;
+      $('dataImportConfirmForm').classList.add('hidden');
+      $('dataImportStatus').textContent = report.success ? 'Import completed.' : 'Import did not complete.';
+      renderDataImportReport(report);
+      if (!response.ok || !report.success) return;
+      await Promise.allSettled([
+        loadProfile(), loadNotifications(), loadWeeklyChallenge(), loadTracks(), loadDataExportInfo()
+      ]);
+    } catch (error) {
+      app.dataImportPreview = null;
+      $('dataImportConfirmForm').classList.add('hidden');
+      $('dataImportStatus').textContent = error.message || 'The import could not be applied.';
+    } finally {
+      button.disabled = !app.dataImportPreview?.previewToken;
       button.removeAttribute('aria-busy');
     }
   }
@@ -2757,6 +2933,18 @@
   $('dataExportForm').addEventListener('submit', submitDataExport);
   document.querySelectorAll('#dataExportForm input[type="checkbox"]').forEach(input =>
     input.addEventListener('change', updateDataExportEstimate));
+  $('dataImportPreviewForm').addEventListener('submit', submitDataImportPreview);
+  $('dataImportConfirmForm').addEventListener('submit', submitDataImportConfirm);
+  $('dataImportFile').addEventListener('change', () => resetDataImportPreview());
+  $('importUploadedTracks').addEventListener('change', () => {
+    if (!$('importUploadedTracks').checked) $('importUploadedAudio').checked = false;
+    $('importUploadedAudio').disabled = !$('importUploadedTracks').checked;
+  });
+  $('importUploadedAudio').disabled = true;
+  $('importWeeklyChallenges').addEventListener('change', () => {
+    if (!$('importWeeklyChallenges').checked) $('importReplaceActiveWeekly').checked = false;
+    $('importReplaceActiveWeekly').disabled = !$('importWeeklyChallenges').checked;
+  });
   $('uploadForm').addEventListener('submit', submitUpload);
   $('mp3Input').addEventListener('change', refreshUploadPreflight);
   $('uploadDifficulty').addEventListener('change', refreshUploadPreflight);

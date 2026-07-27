@@ -491,10 +491,38 @@
             <p id="dataExportStatus" class="form-error" aria-live="polite"></p>
           </form>
         </article>
-        <article class="panel settings-panel data-tools-coming-soon">
-          <span class="eyebrow">PHASE B</span>
+        <article class="panel settings-panel data-tools-import">
+          <span class="eyebrow">SAFE MERGE IMPORT</span>
           <h2>Import Dogbeat Data</h2>
-          <p class="muted">Safe preview and merge import is coming in Phase B. This version does not write imported packages.</p>
+          <p class="muted">Merge only — local data will not be deleted or overwritten by default.</p>
+          <form id="dataImportPreviewForm">
+            <label class="field-label" for="dataImportFile">DOGBEATDATA ZIP</label>
+            <input id="dataImportFile" type="file" accept=".zip,application/zip" required>
+            <label class="field-label" for="dataImportPassword">ADMIN PASSWORD</label>
+            <input id="dataImportPassword" type="password" autocomplete="off" required>
+            <button id="dataImportPreviewButton" class="primary" type="submit">Preview Import</button>
+          </form>
+          <p id="dataImportStatus" class="form-error" aria-live="polite"></p>
+          <div id="dataImportPreview" class="data-import-report hidden" aria-live="polite"></div>
+          <form id="dataImportConfirmForm" class="hidden">
+            <h3>Import options</h3>
+            <div class="toggle-list data-import-options">
+              <label><span><strong>Merge profiles</strong><small>Required; portable profile IDs are matched safely</small></span><input id="importProfiles" type="checkbox" checked disabled></label>
+              <label><span><strong>Missing profile pictures / avatars</strong><small>Existing local avatars are preserved</small></span><input id="importAvatars" type="checkbox" checked></label>
+              <label><span><strong>Scores / leaderboards</strong><small>Duplicate global all-time scores are skipped</small></span><input id="importLeaderboards" type="checkbox" checked></label>
+              <label><span><strong>Run attempts</strong><small>Duplicate attempt IDs are skipped</small></span><input id="importRunAttempts" type="checkbox" checked></label>
+              <label><span><strong>Track stats / likes</strong><small>Aggregate counters use the larger value</small></span><input id="importTrackStats" type="checkbox" checked></label>
+              <label><span><strong>Titles / achievements</strong><small>Unlock IDs are unioned; local choices are preserved</small></span><input id="importTitlesAchievements" type="checkbox" checked></label>
+              <label><span><strong>Weekly challenge / history</strong><small>History is merged by challenge ID</small></span><input id="importWeeklyChallenges" type="checkbox" checked></label>
+              <label><span><strong>Replace active weekly challenge</strong><small>Off by default; otherwise the local active challenge stays</small></span><input id="importReplaceActiveWeekly" type="checkbox"></label>
+              <label><span><strong>Uploaded track charts / metadata</strong><small>Off by default; conflicting upload IDs are skipped</small></span><input id="importUploadedTracks" type="checkbox"></label>
+              <label><span><strong>Uploaded MP3 / audio files</strong><small>Off by default and requires uploaded tracks</small></span><input id="importUploadedAudio" type="checkbox"></label>
+              <label><span><strong>Custom animations</strong><small>Off by default; existing and system skins are preserved</small></span><input id="importCustomAnimations" type="checkbox"></label>
+              <label><span><strong>Notifications</strong><small>Off by default; duplicate notification IDs are skipped</small></span><input id="importNotifications" type="checkbox"></label>
+            </div>
+            <button id="dataImportConfirmButton" class="primary" type="submit" disabled>Confirm Import</button>
+          </form>
+          <div id="dataImportFinalReport" class="data-import-report hidden" aria-live="polite"></div>
         </article>
       </div>
     </section>

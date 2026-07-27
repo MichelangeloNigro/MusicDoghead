@@ -145,6 +145,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
         streamingCompanionAudioRoot = SafeRoot(Path.Combine(Application.streamingAssetsPath, "CompanionAudio"));
         defaultAnalyzerScript = Path.Combine(projectRoot, "Tools", "analyze_song.py");
         InitializeDataExport();
+        InitializeDataImport();
         LoadUsers();
         InitializeNotifications();
         InitializeProfileProgress();
@@ -578,14 +579,27 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 string.Equals(x.deviceId, deviceId, StringComparison.Ordinal));
             if (user == null)
             {
-                user = new CompanionUserRecord
+                List<CompanionUserRecord> importedMatches = userDatabase.users.Where(x => x != null &&
+                    x.isImportedUnbound && string.Equals(x.username, username, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (importedMatches.Count == 1)
                 {
-                    profileId = CreatePortableProfileId(),
-                    deviceId = deviceId,
-                    firstSeen = now,
-                    createdAt = now
-                };
-                userDatabase.users.Add(user);
+                    user = importedMatches[0];
+                    if (!TryRebindImportedProfileFiles(user.deviceId, deviceId))
+                        return ErrorJson("The imported profile could not be bound to this browser.", out statusCode, 500);
+                    user.deviceId = deviceId;
+                    user.isImportedUnbound = false;
+                }
+                else
+                {
+                    user = new CompanionUserRecord
+                    {
+                        profileId = CreatePortableProfileId(),
+                        deviceId = deviceId,
+                        firstSeen = now,
+                        createdAt = now
+                    };
+                    userDatabase.users.Add(user);
+                }
             }
             user.username = username;
             user.lastSeen = now;
@@ -775,6 +789,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             CompanionTrackStatsRecord stats = GetOrCreateTrackStatsLocked(trackId);
             stats.likedByDeviceIds ??= new List<string>();
             stats.likedByUsernames ??= new List<string>();
+            stats.likedByProfileIds ??= new List<string>();
             if (!stats.likedByDeviceIds.Contains(deviceId, StringComparer.Ordinal))
             {
                 stats.likedByDeviceIds.Add(deviceId);
@@ -782,6 +797,9 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                                    !stats.likedByUsernames.Contains(user.username, StringComparer.OrdinalIgnoreCase);
                 if (newUsername)
                     stats.likedByUsernames.Add(user.username);
+                if (!string.IsNullOrWhiteSpace(user?.profileId) &&
+                    !stats.likedByProfileIds.Contains(user.profileId, StringComparer.Ordinal))
+                    stats.likedByProfileIds.Add(user.profileId);
                 if (newUsername || string.IsNullOrWhiteSpace(user?.username))
                     stats.likesTotal++;
                 stats.likesTotal = Math.Max(stats.likesTotal, stats.likedByUsernames.Count);
@@ -1894,6 +1912,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             {
                 profileId = user.profileId,
                 deviceId = user.deviceId,
+                isImportedUnbound = user.isImportedUnbound,
                 username = user.username,
                 firstSeen = user.firstSeen,
                 lastSeen = user.lastSeen,
@@ -1990,6 +2009,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
                 stats.timesPlayedByDifficulty ??= new List<CompanionDifficultyPlayCount>();
                 stats.likedByDeviceIds ??= new List<string>();
                 stats.likedByUsernames ??= new List<string>();
+                stats.likedByProfileIds ??= new List<string>();
                 int knownUniqueLikes = stats.likedByUsernames.Count > 0
                     ? stats.likedByUsernames.Distinct(StringComparer.OrdinalIgnoreCase).Count()
                     : stats.likedByDeviceIds.Distinct(StringComparer.Ordinal).Count();
@@ -2059,6 +2079,7 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             likesTotal = source.likesTotal,
             likedByDeviceIds = source.likedByDeviceIds?.ToList() ?? new List<string>(),
             likedByUsernames = source.likedByUsernames?.ToList() ?? new List<string>(),
+            likedByProfileIds = source.likedByProfileIds?.ToList() ?? new List<string>(),
             lastPlayedAt = source.lastPlayedAt,
             weeklyChallengeCount = source.weeklyChallengeCount,
             featuredCount = source.featuredCount
@@ -2346,6 +2367,30 @@ public sealed partial class CompanionServerManager : MonoBehaviour
             }
             else if (request.method == "POST" && request.path == "/api/settings/data-tools/export")
                 await ServeDataExport(stream, request);
+            else if (request.method == "POST" && request.path == "/api/settings/data-tools/import-preview")
+            {
+                if (!TryParseMultipartFiles(request, out Dictionary<string, string> fields,
+                        out List<MultipartFile> files, out string parseError) ||
+                    files.Count != 1)
+                    await WriteResponse(stream, 400, "application/json",
+                        JsonUtility.ToJson(new CompanionErrorResponse
+                        {
+                            success = false,
+                            error = string.IsNullOrEmpty(parseError)
+                                ? "Select exactly one DogbeatData ZIP."
+                                : parseError
+                        }));
+                else
+                {
+                    json = owner.PreviewDataImport(fields, files[0].data, files[0].fileName, out status);
+                    await WriteResponse(stream, status, "application/json", json);
+                }
+            }
+            else if (request.method == "POST" && request.path == "/api/settings/data-tools/import-confirm")
+            {
+                json = owner.ConfirmDataImport(request.body, out status);
+                await WriteResponse(stream, status, "application/json", json);
+            }
             else if (request.method == "POST" && request.path == "/api/admin/login")
             {
                 json = owner.AdminLogin(request.body, out status);

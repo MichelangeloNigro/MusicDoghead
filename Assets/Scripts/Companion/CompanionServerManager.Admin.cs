@@ -872,7 +872,8 @@ public sealed partial class CompanionServerManager
 
     private static CompanionUserRecord CloneAdminUser(CompanionUserRecord user) => user == null ? null : new CompanionUserRecord
     {
-        profileId = user.profileId, deviceId = user.deviceId, username = user.username, firstSeen = user.firstSeen, lastSeen = user.lastSeen,
+        profileId = user.profileId, deviceId = user.deviceId, isImportedUnbound = user.isImportedUnbound,
+        username = user.username, firstSeen = user.firstSeen, lastSeen = user.lastSeen,
         avatarFile = user.avatarFile, selectedSkinId = user.selectedSkinId,
         selectedTitleId = user.selectedTitleId,
         featuredAchievementId = user.featuredAchievementId,

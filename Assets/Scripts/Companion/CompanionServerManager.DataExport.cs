@@ -178,6 +178,8 @@ public sealed partial class CompanionServerManager
             .GroupBy(x => NormalizeUsername(x.username), StringComparer.OrdinalIgnoreCase)
             .Where(x => x.Count() == 1)
             .ToDictionary(x => x.Key, x => x.First().profileId, StringComparer.OrdinalIgnoreCase);
+        HashSet<string> knownPortableProfileIds =
+            new(users.Select(x => x.profileId), StringComparer.Ordinal);
 
         List<RunAttempt> attempts = SnapshotRunAttempts();
         List<CompanionTrackStatsRecord> trackStats = SnapshotTrackStats();
@@ -261,8 +263,12 @@ public sealed partial class CompanionServerManager
             foreach (RunAttempt attempt in attempts.Where(x => x != null))
             {
                 string portableProfileId = NormalizePortableProfileId(attempt.profileId);
-                if (string.IsNullOrEmpty(portableProfileId))
+                if (string.IsNullOrEmpty(portableProfileId) ||
+                    !knownPortableProfileIds.Contains(portableProfileId))
+                {
+                    portableProfileId = string.Empty;
                     portableAttempts.unresolvedProfileCount++;
+                }
                 portableAttempts.attempts.Add(new PortableRunAttempt
                 {
                     attemptId = SafeOpaqueId(attempt.attemptId, 80),
@@ -301,6 +307,11 @@ public sealed partial class CompanionServerManager
             foreach (CompanionTrackStatsRecord stats in trackStats.Where(x => x != null))
             {
                 HashSet<string> likerIds = new(StringComparer.Ordinal);
+                foreach (string profileId in stats.likedByProfileIds ?? new List<string>())
+                {
+                    string normalized = NormalizePortableProfileId(profileId);
+                    if (knownPortableProfileIds.Contains(normalized)) likerIds.Add(normalized);
+                }
                 foreach (string username in stats.likedByUsernames ?? new List<string>())
                     if (portableByUniqueUsername.TryGetValue(NormalizeUsername(username), out string profileId))
                         likerIds.Add(profileId);
@@ -395,7 +406,7 @@ public sealed partial class CompanionServerManager
                 else
                 {
                     using FileStream input = new(source.sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-                    input.CopyTo(destination);
+                    CopyExportSourceAndVerify(input, destination, source);
                 }
             }
         }
@@ -410,6 +421,24 @@ public sealed partial class CompanionServerManager
             path = temporaryPath,
             filename = "DogbeatData_" + DateTime.Now.ToString("yyyy-MM-dd_HH-mm", CultureInfo.InvariantCulture) + ".zip"
         };
+    }
+
+    private static void CopyExportSourceAndVerify(Stream input, Stream destination, ExportSourceEntry expected)
+    {
+        byte[] buffer = new byte[64 * 1024];
+        long bytesWritten = 0;
+        using IncrementalHash hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        int read;
+        while ((read = input.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            bytesWritten += read;
+            hash.AppendData(buffer, 0, read);
+            destination.Write(buffer, 0, read);
+        }
+        string actualHash = ToLowerHex(hash.GetHashAndReset());
+        if (bytesWritten != expected.byteSize ||
+            !string.Equals(actualHash, expected.sha256, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("An export source file changed while the package was being created.");
     }
 
     private PortableLeaderboardDatabase BuildPortableLeaderboards(
@@ -722,6 +751,7 @@ public sealed partial class CompanionServerManager
         {
             profileId = user.profileId,
             deviceId = user.deviceId,
+            isImportedUnbound = user.isImportedUnbound,
             username = user.username,
             firstSeen = user.firstSeen,
             lastSeen = user.lastSeen,
@@ -903,9 +933,15 @@ public sealed partial class CompanionServerManager
 
     private static string ValidatePackagePath(string value)
     {
-        string path = (value ?? string.Empty).Replace('\\', '/').Trim('/');
-        if (string.IsNullOrEmpty(path) || Path.IsPathRooted(path) || path.Contains("../", StringComparison.Ordinal) ||
-            path.Contains("/..", StringComparison.Ordinal) || path.Contains(':') || path.Any(char.IsControl))
+        string rawPath = (value ?? string.Empty).Replace('\\', '/');
+        if (string.IsNullOrEmpty(rawPath) || rawPath.StartsWith("/", StringComparison.Ordinal) ||
+            Path.IsPathRooted(rawPath))
+            throw new InvalidDataException("Unsafe export package path.");
+        string path = rawPath.Trim('/');
+        if (string.IsNullOrEmpty(path) || path.Contains("../", StringComparison.Ordinal) ||
+            path.Contains("/..", StringComparison.Ordinal) ||
+            path.Split('/').Any(segment => segment is "." or "..") ||
+            path.Contains(':') || path.Any(char.IsControl))
             throw new InvalidDataException("Unsafe export package path.");
         return path;
     }

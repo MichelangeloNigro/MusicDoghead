@@ -207,6 +207,9 @@ public sealed class CompanionUserRecord
     public string profileId = string.Empty;
     // Local browser/device binding. This must never be included in an export.
     public string deviceId = string.Empty;
+    // Local-only marker for a profile imported before a browser claims it.
+    // This flag and its synthetic binding are never exported.
+    public bool isImportedUnbound;
     public string username = string.Empty;
     public string firstSeen = string.Empty;
     public string lastSeen = string.Empty;
@@ -350,6 +353,27 @@ public sealed class CompanionPublicBestScoreInfo
     public int score;
     public int rankPosition = -1;
     public string timestampUtc = string.Empty;
+}
+
+[Serializable]
+public sealed class CompanionLeaderboardMergeCandidate
+{
+    public string runId = string.Empty;
+    public string legacyFingerprint = string.Empty;
+    public string username = string.Empty;
+    public string trackId = string.Empty;
+    public string trackTitle = string.Empty;
+    public string difficulty = string.Empty;
+    public int score;
+    public string timestampUtc = string.Empty;
+    public bool wasQrRegistered;
+}
+
+public sealed class CompanionLeaderboardMergeResult
+{
+    public int added;
+    public int duplicates;
+    public int unsupported;
 }
 
 [Serializable]
@@ -636,6 +660,7 @@ public sealed class CompanionTrackStatsRecord
     public int likesTotal;
     public List<string> likedByDeviceIds = new();
     public List<string> likedByUsernames = new();
+    public List<string> likedByProfileIds = new();
     public string lastPlayedAt = string.Empty;
     public int weeklyChallengeCount;
     public int featuredCount;
