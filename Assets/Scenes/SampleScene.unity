@@ -601,14 +601,14 @@ MonoBehaviour:
   forms:
   - form: 0
     displayName: Worm
-    baseSprite: {fileID: 0}
-    gameplayAnimatorController: {fileID: 0}
+    baseSprite: {fileID: -3259381817145097022, guid: 9d35440640f82c0498cacb49f68e058c, type: 3}
+    gameplayAnimatorController: {fileID: 9100000, guid: f48723729762f5f439bf063ee33c1eec, type: 2}
     resultAnimatorController: {fileID: 0}
     leaderboardAnimatorController: {fileID: 0}
   - form: 1
     displayName: Frog
-    baseSprite: {fileID: 0}
-    gameplayAnimatorController: {fileID: 0}
+    baseSprite: {fileID: -3259381817145097022, guid: 9d35440640f82c0498cacb49f68e058c, type: 3}
+    gameplayAnimatorController: {fileID: 9100000, guid: baa1e21eeccb88c4187e4383a2addc01, type: 2}
     resultAnimatorController: {fileID: 0}
     leaderboardAnimatorController: {fileID: 0}
   - form: 2
@@ -619,8 +619,8 @@ MonoBehaviour:
     leaderboardAnimatorController: {fileID: 0}
   - form: 3
     displayName: Queen
-    baseSprite: {fileID: 0}
-    gameplayAnimatorController: {fileID: 0}
+    baseSprite: {fileID: -3259381817145097022, guid: 9d35440640f82c0498cacb49f68e058c, type: 3}
+    gameplayAnimatorController: {fileID: 9100000, guid: 6376da85fca6e58408a9b9954c1d4d8b, type: 2}
     resultAnimatorController: {fileID: 0}
     leaderboardAnimatorController: {fileID: 0}
   warnAboutMissingTriggers: 1
@@ -2909,7 +2909,8 @@ MonoBehaviour:
   scalePunch: 1.15
   duration: 0.45
   maxActive: 8
-  showDebugGizmos: 1
+  judgementCalloutDebugGizmos: 1
+  judgementCalloutDebugLogging: 0
 --- !u!1 &1130838848
 GameObject:
   m_ObjectHideFlags: 0
