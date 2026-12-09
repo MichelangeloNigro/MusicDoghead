@@ -1,0 +1,135 @@
+{
+    "source": "C:\\Users\\miche\\Documents\\_scripts\\Unity\\MusicDoghead\\Assets\\Music\\Gravity.mp3",
+    "difficulty": "easy",
+    "tempo": 144.05470275878907,
+    "duration": 108.28802490234375,
+    "events": [
+        {
+            "time": 5.0,
+            "type": "A",
+            "intensity": 0.5080000162124634,
+            "travelTime": 1.0,
+            "rotateOnApproach": false,
+            "spawnRotationDegrees": 0.0
+        },
+        {
+            "time": 5.5,
+            "type": "B",
+            "intensity": 0.8659999966621399,
+            "travelTime": 3.0,
+            "rotateOnApproach": false,
+            "spawnRotationDegrees": 0.0
+        }
+    ],
+    "eventsPerTime": [],
+    "sections": [
+        {
+            "start": 0.0,
+            "end": 16.0,
+            "type": "calm",
+            "energy": 0.17399999499320985
+        },
+        {
+            "start": 16.0,
+            "end": 20.0,
+            "type": "normal",
+            "energy": 0.42100000381469729
+        },
+        {
+            "start": 20.0,
+            "end": 24.0,
+            "type": "calm",
+            "energy": 0.335999995470047
+        },
+        {
+            "start": 24.0,
+            "end": 32.0,
+            "type": "normal",
+            "energy": 0.6940000057220459
+        },
+        {
+            "start": 32.0,
+            "end": 36.0,
+            "type": "chorus",
+            "energy": 0.9350000023841858
+        },
+        {
+            "start": 36.0,
+            "end": 48.0,
+            "type": "normal",
+            "energy": 0.8500000238418579
+        },
+        {
+            "start": 48.0,
+            "end": 52.0,
+            "type": "chorus",
+            "energy": 0.9369999766349793
+        },
+        {
+            "start": 52.0,
+            "end": 60.0,
+            "type": "normal",
+            "energy": 0.8199999928474426
+        },
+        {
+            "start": 60.0,
+            "end": 64.0,
+            "type": "chaotic",
+            "energy": 1.0
+        },
+        {
+            "start": 64.0,
+            "end": 68.0,
+            "type": "chorus",
+            "energy": 0.9089999794960022
+        },
+        {
+            "start": 68.0,
+            "end": 72.0,
+            "type": "normal",
+            "energy": 0.8019999861717224
+        },
+        {
+            "start": 72.0,
+            "end": 76.0,
+            "type": "chorus",
+            "energy": 0.9520000219345093
+        },
+        {
+            "start": 76.0,
+            "end": 80.0,
+            "type": "normal",
+            "energy": 0.8930000066757202
+        },
+        {
+            "start": 80.0,
+            "end": 84.0,
+            "type": "calm",
+            "energy": 0.39399999380111697
+        },
+        {
+            "start": 84.0,
+            "end": 92.0,
+            "type": "chorus",
+            "energy": 0.9509999752044678
+        },
+        {
+            "start": 92.0,
+            "end": 100.0,
+            "type": "chaotic",
+            "energy": 0.9879999756813049
+        },
+        {
+            "start": 100.0,
+            "end": 104.0,
+            "type": "chorus",
+            "energy": 0.9290000200271606
+        },
+        {
+            "start": 104.0,
+            "end": 108.28800201416016,
+            "type": "calm",
+            "energy": 0.1459999978542328
+        }
+    ]
+}

@@ -308,14 +308,14 @@ public partial class RhythmGameController
 
     private void RebuildStateAtTime(float songTime)
     {
-        if (chart == null || chart.events == null)
+        if (chart == null || chart.eventsPerTime == null)
             return;
 
         nextEventIndex = 0;
 
-        while (nextEventIndex < chart.events.Count)
+        while (nextEventIndex < chart.eventsPerTime.Count)
         {
-            RhythmEvent rhythmEvent = chart.events[nextEventIndex];
+            RhythmEvent rhythmEvent = chart.eventsPerTime[nextEventIndex];
 
             float eventTravelTime = GetTravelTimeForEvent(rhythmEvent);
             float spawnTime = rhythmEvent.time - eventTravelTime;

@@ -9,6 +9,8 @@ public class RhythmChart
     public float tempo;
     public float duration;
     public List<RhythmEvent> events;
+    public List<RhythmEvent> eventsPerTime;
+
     public List<RhythmSection> sections;
 }
 

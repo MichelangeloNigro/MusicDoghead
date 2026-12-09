@@ -14,11 +14,12 @@ public partial class RhythmGameController
 
         return travelTime;
     }
+    //Here the next note to be played is decided going by index number in the list, this is not right.
     private void SpawnDueObstacles(float songTime)
     {
-        while (nextEventIndex < chart.events.Count)
+        while (nextEventIndex < chart.eventsPerTime.Count)
         {
-            RhythmEvent rhythmEvent = chart.events[nextEventIndex];
+            RhythmEvent rhythmEvent = chart.eventsPerTime[nextEventIndex];
 
             float eventTravelTime = GetTravelTimeForEvent(rhythmEvent);
             float spawnTime = rhythmEvent.time - eventTravelTime;

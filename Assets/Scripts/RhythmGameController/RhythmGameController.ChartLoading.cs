@@ -24,7 +24,10 @@ public partial class RhythmGameController
         }
 
         chart.events.Sort((a, b) => a.time.CompareTo(b.time));
-
+        chart.eventsPerTime = new List<RhythmEvent>(chart.events);
+        chart.eventsPerTime.Sort((a, b) =>
+            (a.time - GetTravelTimeForEvent(a))
+                .CompareTo(b.time - GetTravelTimeForEvent(b)));
         if (autoAssignAudioClipFromChart)
             TryAssignAudioClipFromChart();
 
